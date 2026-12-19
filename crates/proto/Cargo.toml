@@ -1,0 +1,15 @@
+[package]
+name = "kermanich-proto"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+[dependencies]
+kermanich-model.workspace = true
+serde.workspace = true
+minicbor-serde.workspace = true
+tokio.workspace = true
+thiserror.workspace = true
+zeroize.workspace = true
+[lints]
+workspace = true

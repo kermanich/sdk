@@ -1,0 +1,37 @@
+definition: core/Service
+version: 1.0.0
+about: Copies of a program that run all the time, with one stable address.
+spec:
+  copies: {type: int, min: 0, max: 10000, default: 1, about: How many copies run.}
+  ports:
+    about: What callers use. Each one leads to a named port of a container.
+    type: list
+    of:
+      type: object
+      fields:
+        name: {type: text, max: 50, about: "Default: the protocol."}
+        port: {type: int, min: 1, max: 65535, required: true, about: The port that callers use.}
+        to: {type: text, max: 50, required: true, onChange: newVersion, about: Name of a port of the main container.}
+        protocol: {type: enum, values: [http, grpc, tcp, udp], default: tcp, onChange: newVersion}
+  pod: {type: any, required: true, onChange: newVersion, about: "The containers. See `explain Pod`."}
+  uses: {type: any, onChange: newVersion, about: "What the program connects to. See `explain Uses`."}
+  maxDown: {type: count, default: 0, about: Copies that may be down during a change.}
+  maxExtra: {type: count, default: 25%, about: "Extra copies during a change, at least one."}
+  oneVersionOnly: {type: bool, default: false, about: Stop all old copies before a new one starts.}
+  rollout:
+    type: object
+    about: How a new version replaces the old one.
+    fields:
+      firstCopyFor: {type: duration, default: 1m, about: How long the first new copy must stay healthy alone.}
+      deadline: {type: duration, default: 10m, about: The rollout stops after this time without progress.}
+      before: {type: any, since: 2}
+      after: {type: any, since: 2}
+      steps: {type: any, since: 2}
+      hold: {type: duration, since: 2}
+      watch: {type: duration, since: 2}
+      checks: {type: any, since: 2}
+      onFailure: {type: any, since: 2}
+  scale: {type: any, since: 2}
+  near: {type: any, since: 2}
+  spread: {type: any, since: 4}
+  requires: {type: any, since: 4}

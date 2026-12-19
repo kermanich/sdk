@@ -1,0 +1,19 @@
+definition: core/Volume
+version: 1.0.0
+about: A disk that keeps its content. One copy writes to it at a time.
+holdsData: true
+spec:
+  size: {type: size, required: true, growOnly: true, about: At least this much. It can only grow.}
+  filesystem: {type: enum, values: [ext4, none], default: ext4, onChange: refused}
+  keepAfterDelete: {type: duration, default: 7d, smallerLoses: time to undo a delete}
+  mode: {type: enum, values: [disk], default: disk, onChange: refused}
+  maxSize: {type: size, since: 5}
+  performance: {type: any, since: 3}
+  encryption: {type: any, since: 4}
+  snapshots: {type: any, since: 5}
+  backup: {type: any, since: 5}
+  from: {type: any, since: 5}
+  requires: {type: any, since: 5}
+  provider: {type: any, since: 3}
+operations:
+  destroy: {loses: everything on the disk}

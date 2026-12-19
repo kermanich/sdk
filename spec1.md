@@ -6,6 +6,8 @@ Status: ready to build, 2026-12-19. Nothing here exists yet. Numbers marked *(es
 
 **Builds on:** [`IDEA.md`](https://github.com/kermanich/design/blob/main/IDEA.md) sections 4, 7, 10 and 13, and the base resource designs.
 
+> **Changed while building (2026-12-19).** Messages are Rust types in deterministic-length CBOR frames over Unix sockets, not protobuf over gRPC: every program is Rust, and this needs no generated code. The meaning of every message is as below. The `Engine` trait lives in `kermanich-proto`. Time comes from `tokio`'s paused clock in tests, instead of a trait `World`. What programs agree on beyond the types is in [`CONTRACT.md`](CONTRACT.md).
+
 ## 1. Scope
 
 **In:** the definition format, the file format, the engine protocol, the node protocol, the client API, the secret protocol, the deterministic simulator with a simulated cloud, and the conformance tests.
@@ -24,7 +26,7 @@ Status: ready to build, 2026-12-19. Nothing here exists yet. Numbers marked *(es
 | `kermanich-conform` | conformance tests, as a library and a program | `sim` |
 | `kermanich-types` | base definitions as data, and Rust structs generated from them | `model` |
 
-Edition 2024. Dependencies are pinned in `Cargo.lock`; a new one needs a line in `DEPENDENCIES.md` with licence and last release. Licence check in CI: Apache-2.0, MIT, BSD, ISC, Unicode, Zlib. MPL-2.0 only in files listed by name.
+Edition 2024. Dependencies are pinned in `Cargo.lock`; a new one needs a line in `DEPENDENCIES.md` with licence and last release. Licence check in CI: Apache-2.0, MIT, BSD, ISC, Unicode, Zlib, BlueOak-1.0.0 (permissive, used by `minicbor`). MPL-2.0 only in files listed by name.
 
 ## 3. Values and objects
 

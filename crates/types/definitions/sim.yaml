@@ -1,0 +1,21 @@
+definition: sim/Database
+version: 1.0.0
+about: Only for tests. Created with a token.
+holdsData: true
+spec:
+  size: {type: int, min: 1, default: 1, growOnly: true}
+  engine: {type: text, default: a, onChange: replace}
+  password: {type: text, readable: false}
+---
+definition: sim/Bucket
+version: 1.0.0
+about: Only for tests. Created by name.
+holdsData: true
+spec:
+  public: {type: bool, default: false}
+---
+definition: sim/Network
+version: 1.0.0
+about: Only for tests. No safe way to repeat a create.
+spec:
+  label: {type: text, default: x}

@@ -1,0 +1,40 @@
+definition: postgres/Postgres
+version: 1.0.0
+about: One PostgreSQL database with its roles.
+holdsData: true
+spec:
+  version: {type: text, max: 10, default: "18", onChange: refused}
+  class: {type: enum, values: [dev, external], default: dev, onChange: refused}
+  extensions: {type: list, of: {type: text, max: 63}}
+  access:
+    type: list
+    about: "Who may use it and as what. Same namespace: app and reader without asking."
+    of:
+      type: object
+      fields:
+        to: {type: ref, required: true}
+        role: {type: enum, values: [app, reader, owner], required: true}
+  external:
+    type: object
+    onChange: refused
+    about: A server that you already run.
+    fields:
+      host: {type: text, max: 253, required: true}
+      port: {type: int, min: 1, max: 65535, default: 5432}
+      database: {type: text, max: 63, required: true}
+      adminSecret: {type: ref, kinds: [Secret], required: true}
+      create: {type: bool, default: false, about: Create the database when it is missing.}
+      tls: {type: enum, values: [verify, "off"], default: verify}
+  requires: {type: any, since: 5}
+  compute: {type: any, since: 5}
+  parameters: {type: any, since: 5}
+  locale: {type: any, since: 5}
+  backup: {type: any, since: 5}
+  deletion: {type: any, since: 5}
+  maintenance: {type: any, since: 5}
+  readers: {type: any, since: 5}
+  pooling: {type: any, since: 5}
+operations:
+  rotate: {loses: nothing}
+  adopt: {loses: nothing}
+  drop: {loses: the whole database}

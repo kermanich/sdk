@@ -1,0 +1,32 @@
+definition: core/Route
+version: 1.0.0
+about: Brings requests from outside to a Service.
+spec:
+  hosts: {type: list, required: true, of: {type: text, max: 253}}
+  to: {type: ref, kinds: [Service], about: Short form for one rule.}
+  entry: {type: ref, kinds: [Entry]}
+  rules:
+    type: list
+    of:
+      type: object
+      fields:
+        match:
+          type: object
+          fields:
+            path: {type: text, max: 1000, about: "Exact, or a prefix when it ends in `/`."}
+            method: {type: any, since: 2}
+            headers: {type: any, since: 2}
+            query: {type: any, since: 2}
+        to: {type: ref, kinds: [Service], required: true}
+        port: {type: text, max: 50, about: "Name of a port of the Service. Default: the only one."}
+        timeout: {type: duration, default: 60s}
+        rewrite: {type: any, since: 2}
+        redirect: {type: any, since: 2}
+        limit: {type: any, since: 2}
+        auth: {type: any, since: 2}
+  http: {type: enum, values: [redirect, serve, "off"], default: redirect, about: What plain HTTP does.}
+  sticky: {type: any, since: 2}
+  tls: {type: any, since: 2}
+  tcp: {type: any, since: 2}
+  auth: {type: any, since: 2}
+  limit: {type: any, since: 2}

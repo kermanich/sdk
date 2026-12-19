@@ -1,0 +1,12 @@
+definition: core/Entry
+version: 1.0.0
+about: Where requests from outside arrive. A machine has one named `public` by default.
+spec:
+  httpPort: {type: int, min: 1, max: 65535, default: 80}
+  httpsPort: {type: int, min: 1, max: 65535, default: 443}
+  allow: {type: list, of: {type: text, max: 500}, about: "Namespaces that may attach. Default: all."}
+  addresses: {type: any, since: 4}
+  nodes: {type: any, since: 4}
+  announce: {type: any, since: 4}
+  tcpPorts: {type: any, since: 4}
+  class: {type: any, since: 4}
