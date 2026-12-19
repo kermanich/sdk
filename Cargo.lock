@@ -275,7 +275,11 @@ dependencies = [
 name = "kermanich-sim"
 version = "0.1.0"
 dependencies = [
+ "fastrand",
  "kermanich-model",
+ "kermanich-proto",
+ "kermanich-types",
+ "tokio",
 ]
 
 [[package]]
