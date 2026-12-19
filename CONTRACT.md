@@ -30,6 +30,7 @@ The types are in `crates/proto`. This file holds what types cannot say. A change
 - **The core reads before it asks `next`.** With a handle it calls `read`; without one it may skip it. A `NotFound` reaches `next` only after it was believed: first seen at least `longest_call_seconds + listing_delay_seconds` ago, with nothing else in between.
 - `engine_state` and `status` of every `Next` are stored, in the same commit as the intent if the step is a `Call`.
 - `Subject.answers` and `Subject.operation` are given to `next` until one `Next` that saw them is stored, and then never again. What an engine needs later it keeps in its `engine_state`. So an old answer cannot agree to a second loss.
+- `Refused` and `Throttled` speak only about this attempt. If an earlier attempt of the same create was unclear, the intent stays, with its token and name. Any other call is decided afresh. (The simulator lost objects for both reasons.)
 - **Shared children** (`Child.shared`): the first parent that names one creates it, later ones find it. It appears in `Subject.children` of each. It is planned as a delete only when no object names it any more.
 - **A parent may use the values of its child `Secret` objects** (`Placements.uses`), without `access`. Deleting a `Secret` with `onLoss: reissue` loses nothing.
 - A stray found by `list` (owner mark of an object that does not know this handle) is removed through the engine as well: the core asks `next` for a copy of the object with `state: Retiring`, no `engine_state` and the stray's handle. The gate sees the call like any other.

@@ -125,16 +125,19 @@ fn paused<F: Future>(f: F) -> F::Output {
     tokio::task::LocalSet::new().block_on(&rt, f)
 }
 
-fn world(rules: Rules, seed: u64, n: u64) -> (Sum, Vec<kermanich_sim::Entry>) {
+fn world(rules: Rules, faults: Faults, seed: u64, n: u64) -> (Sum, Vec<kermanich_sim::Entry>) {
     paused(async move {
-        let cloud = Cloud::new(seed, Faults::HOSTILE);
+        let cloud = Cloud::new(seed, faults);
         let store = Store::default();
         let drive = {
             let (cloud, store) = (cloud.clone(), store.clone());
             move |id: Id| {
-                let dice = fastrand::Rng::with_seed(
-                    seed ^ id.as_str().bytes().fold(7, |h: u64, b| h * 33 % (1 << 40) + b as u64),
-                );
+                // FNV: a weaker hash gave two objects the same dice, and so the same tokens.
+                let hash = id
+                    .as_str()
+                    .bytes()
+                    .fold(0xcbf2_9ce4_8422_2325, |h: u64, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3));
+                let dice = fastrand::Rng::with_seed(seed ^ hash);
                 let d = Driver { cloud: cloud.clone(), store: store.clone(), rules, id, dice };
                 tokio::task::spawn_local(d.run(END));
             }
@@ -163,7 +166,7 @@ fn world(rules: Rules, seed: u64, n: u64) -> (Sum, Vec<kermanich_sim::Entry>) {
         (sum, cloud.log())
     })
 }
-fn many(rules: Rules, worlds: u64, n: u64) -> Sum {
+fn many(rules: Rules, faults: Faults, worlds: u64, n: u64) -> Sum {
     let threads = std::thread::available_parallelism().map_or(4, |x| x.get() as u64);
     let mut all = Sum::default();
     std::thread::scope(|s| {
@@ -171,7 +174,9 @@ fn many(rules: Rules, worlds: u64, n: u64) -> Sum {
             .map(|t| {
                 s.spawn(move || {
                     let mut sum = Sum::default();
-                    (t..worlds).step_by(threads as usize).for_each(|w| sum.join(world(rules, w + 1, n).0));
+                    (t..worlds)
+                        .step_by(threads as usize)
+                        .for_each(|w| sum.join(world(rules, faults, w + 1, n).0));
                     sum
                 })
             })
@@ -183,7 +188,7 @@ fn many(rules: Rules, worlds: u64, n: u64) -> Sum {
 
 #[test]
 fn a_hundred_thousand_objects_without_damage() {
-    let s = many(ALL, 500, 200);
+    let s = many(ALL, Faults::HOSTILE, 500, 200);
     println!("{s:?}");
     assert!(s.objects >= 100_000);
     assert_eq!(s.damage(), 0, "{s:?}");
@@ -192,16 +197,23 @@ fn a_hundred_thousand_objects_without_damage() {
 
 #[test]
 fn every_missing_protection_is_found() {
-    let cases: [(&str, Rules, fn(&Sum) -> bool); 6] = [
+    type Found = fn(&Sum) -> bool;
+    let cases: [(&str, Rules, Found); 7] = [
         ("intent", Rules { intent: false, ..ALL }, |s| s.duplicates > 0 && s.orphans > 0),
         ("settle time", Rules { settle: false, ..ALL }, |s| s.duplicates > 0),
-        ("token and fresh name", Rules { same_token: false, ..ALL }, |s| s.damage() > 0),
+        // The sweep repairs duplicates, so it has to be off to see them.
+        ("token", Rules { same_token: false, sweep: false, ..ALL }, |s| s.duplicates > 0),
+        ("unique name", Rules { same_token: false, ..ALL }, |s| s.unordered > 0),
         ("owner sweep", Rules { sweep: false, ..ALL }, |s| s.orphans > 0),
         ("confirm missing", Rules { confirm_missing: false, ..ALL }, |s| s.lost > 0),
         ("parking", Rules { park: false, ..ALL }, |s| s.duplicates > 0),
     ];
+    // A cloud that breaks its own time limit now and then: only the sweep helps against that.
+    let faults = Faults { very_late: 0.03, ..Faults::HOSTILE };
+    let s = many(ALL, faults, 100, 200);
+    assert_eq!(s.damage(), 0, "with every protection: {s:?}");
     for (name, rules, found) in cases {
-        let s = many(rules, 100, 200);
+        let s = many(rules, faults, 100, 200);
         println!("without {name}: {s:?}");
         assert!(found(&s), "nothing found without {name}: {s:?}");
     }
@@ -209,8 +221,8 @@ fn every_missing_protection_is_found() {
 
 #[test]
 fn one_seed_is_one_history() {
-    assert_eq!(world(ALL, 42, 60), world(ALL, 42, 60));
-    assert_ne!(world(ALL, 42, 60).1, world(ALL, 43, 60).1);
+    assert_eq!(world(ALL, Faults::HOSTILE, 42, 60), world(ALL, Faults::HOSTILE, 42, 60));
+    assert_ne!(world(ALL, Faults::HOSTILE, 42, 60).1, world(ALL, Faults::HOSTILE, 43, 60).1);
 }
 
 fn perform(o: &kermanich_model::Object, call: Call, token: &str) -> Perform {

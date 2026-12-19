@@ -329,7 +329,11 @@ impl State {
                         };
                         let mark =
                             (o.kind != "Network").then(|| (p.subject.installation.clone(), o.id.clone()));
-                        self.judge_create(o);
+                        // An older attempt of the same call that lands after a stranger's delete is
+                        // nobody's decision.
+                        if !self.tokens.contains_key(&p.token) {
+                            self.judge_create(o);
+                        }
                         self.create(&o.kind, h.clone(), values, mark, Some(o.id.clone()));
                         self.tokens.insert(p.token.clone(), h.clone());
                         (Some(h), true)

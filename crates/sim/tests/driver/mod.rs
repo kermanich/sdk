@@ -263,12 +263,14 @@ impl Driver {
                 });
                 0
             }
-            // It certainly did not happen, so the next round decides afresh.
-            Outcome::Refused { .. } | Outcome::Throttled { .. } if i.call.again == Again::Never => {
-                self.save(|r| r.intent = None);
+            // This attempt did not happen, but an earlier one may still land. So a create keeps its
+            // token and name until it is clear, and anything else is decided afresh.
+            Outcome::Refused { .. } | Outcome::Throttled { .. } => {
+                if i.call.effect != Effect::Create || i.call.again == Again::Never {
+                    self.save(|r| r.intent = None);
+                }
                 5_000
             }
-            Outcome::Refused { .. } | Outcome::Throttled { .. } => 5_000,
             Outcome::Unclear { .. } => 1_000,
         })
     }
