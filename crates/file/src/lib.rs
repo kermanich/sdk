@@ -1,4 +1,5 @@
 //! Reads, merges and writes kermanich files. No I/O: callers pass contents.
+pub mod edit;
 pub mod format;
 pub mod load;
 pub mod yaml;

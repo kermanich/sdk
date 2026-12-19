@@ -1,6 +1,9 @@
 //! What the command line asks the core.
-use crate::{node::SessionEvent, secrets::Hidden};
-use kermanich_model::{Id, Object, PlanLine, Value};
+use crate::{
+    node::{SessionEvent, Size},
+    secrets::Hidden,
+};
+use kermanich_model::{Answer, Id, Object, PlanLine, State, Value};
 use serde::{Deserialize, Serialize};
 
 /// File name and content, relative to the target's repository.
@@ -79,6 +82,9 @@ pub enum Request {
         namespace: String,
         label: String,
         container: Option<String>,
+        /// ID of one copy. Without it the core picks one.
+        #[serde(default)]
+        copy: Option<String>,
         tail: u32,
         follow: bool,
     },
@@ -88,6 +94,14 @@ pub enum Request {
         container: Option<String>,
         command: Vec<String>,
         input: Vec<u8>,
+        #[serde(default)]
+        copy: Option<String>,
+        /// Runs on a terminal of this size.
+        #[serde(default)]
+        terminal: Option<Size>,
+        /// `Input` messages follow on the same connection, after `input`.
+        #[serde(default)]
+        more: bool,
     },
     Undelete {
         namespace: String,
@@ -99,6 +113,54 @@ pub enum Request {
         label: String,
         operation: String,
     },
+    /// A question in the name of somebody else. Only the web console may do this: it knows who is
+    /// signed in there. The audit log says `<person> (ui)`.
+    As {
+        person: String,
+        request: Box<Request>,
+    },
+    /// Streams `Reply::Changes`: first every object, then what changes, until the caller leaves.
+    /// Reads only, so it costs an idle installation nothing.
+    Watch,
+    /// The audit log of everything, oldest first: the last `limit` entries before this time (0: now).
+    Activity {
+        before: u64,
+        limit: u32,
+    },
+    /// Runs of a `Job`, oldest first.
+    Runs {
+        namespace: String,
+        label: String,
+    },
+    /// What copies and nodes use. Measured by the nodes, kept for an hour in memory only.
+    Usage {
+        /// Namespace and label. `None`: everything, with the last value only.
+        of: Option<(String, String)>,
+    },
+    /// Files of one target as its repository has them, from the core's own copy.
+    Source {
+        repository: String,
+        folder: String,
+        /// Another branch of the same trusted repository, to plan it. Nothing is applied from it.
+        #[serde(default)]
+        branch: Option<String>,
+        /// Fetch first.
+        #[serde(default)]
+        fresh: bool,
+    },
+    /// Newest commits that touched this target or a package of it.
+    Commits {
+        repository: String,
+        folder: String,
+        limit: u32,
+    },
+}
+/// Follows `Request::Exec` with `more`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Input {
+    Bytes(Vec<u8>),
+    End,
+    Size(Size),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -113,6 +175,119 @@ pub enum Reply {
     Text(String),
     Operation(Operation),
     Session(SessionEvent),
+    Changes(Changes),
+    Runs(Vec<Value>),
+    Usage(Usage),
+    Source(Box<Source>),
+    Commits(Vec<Commit>),
+}
+
+/// One object in a few words: enough for lists and trees of ten thousand.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Brief {
+    pub id: Id,
+    pub namespace: String,
+    pub kind: String,
+    pub name: String,
+    pub state: State,
+    /// The condition `Ready`.
+    pub ready: Answer,
+    pub reason: String,
+    pub text: String,
+    pub since: u64,
+    pub owner: Option<Id>,
+    /// Also those that several parents share.
+    pub children: Vec<Id>,
+    /// Labels in the same namespace.
+    pub uses: Vec<String>,
+    pub target: Option<Id>,
+    pub commit: String,
+    pub version: String,
+    /// Copies that serve, and how many there should be.
+    pub copies: Option<(u32, u32)>,
+    pub restarts: u32,
+    pub created: u64,
+    /// Waits for a person.
+    pub waits: bool,
+}
+#[derive(Clone, Debug, PartialEq, Default, Serialize, Deserialize)]
+pub struct Changes {
+    pub revision: u64,
+    /// Forget everything known before: the complete list begins here.
+    pub restart: bool,
+    /// The list goes on in the next message.
+    pub more: bool,
+    pub objects: Vec<Brief>,
+    pub gone: Vec<Id>,
+}
+
+#[derive(Clone, Debug, PartialEq, Default, Serialize, Deserialize)]
+pub struct Usage {
+    pub nodes: Vec<NodeUsage>,
+    pub copies: Vec<CopyUsage>,
+    /// Milliseconds between two points.
+    pub every: u64,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct NodeUsage {
+    pub name: String,
+    pub cpu_milli: u64,
+    pub memory: u64,
+    pub disk: u64,
+    pub points: Vec<Point>,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CopyUsage {
+    pub copy: Id,
+    /// Of the object that the copy belongs to.
+    pub object: Id,
+    pub cpu_max_milli: Option<u64>,
+    pub memory_max: Option<u64>,
+    pub out_of_memory: u64,
+    pub points: Vec<Point>,
+}
+/// Means since the point before.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Point {
+    pub at: u64,
+    pub cpu_milli: u32,
+    pub memory_kib: u32,
+    /// Requests through the edge proxy, in thousandths a second. `None`: not counted there.
+    pub requests_milli: Option<u32>,
+    pub failed_milli: Option<u32>,
+    /// Of a node: KiB in use on the disk.
+    #[serde(default)]
+    pub disk_kib: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Source {
+    pub repository: String,
+    pub folder: String,
+    pub branch: String,
+    pub commit: String,
+    /// Those of the target and of its packages. Only YAML files have their content here.
+    pub files: Files,
+    /// Every target in the trusted folders of this repository.
+    pub targets: Vec<SourceTarget>,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SourceTarget {
+    pub folder: String,
+    pub installation: String,
+    pub namespace: String,
+    /// Folder of each package, and the commit it is pinned to.
+    pub packages: Vec<(String, Option<String>)>,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Commit {
+    pub id: String,
+    pub author: String,
+    /// Differs from the author when a program made the commit.
+    pub committer: String,
+    pub at: u64,
+    pub subject: String,
+    pub files: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -133,6 +308,11 @@ pub struct Operation {
     /// Exactly what will be lost.
     pub loses: Vec<String>,
     pub state: String,
+    /// Set when this is a question. `kermanich answer` takes one of `answers`.
+    #[serde(default)]
+    pub question: String,
+    #[serde(default)]
+    pub answers: Vec<String>,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Listed {

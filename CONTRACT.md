@@ -10,6 +10,8 @@ The types are in `crates/proto`. This file holds what types cannot say. A change
 | | | `/run/kermanich/node.sock` (`wire::Link<ToNode, FromNode>`) | root |
 | `kermanich-courier` | `kermanich-secrets` | `/run/kermanich/courier.sock` (`secrets::Request`) | see below |
 | `kermanich-engine-postgres` | `kermanich-postgres` | `/run/kermanich/engines/postgres.sock` (`engine::Request`) | `kermanich` |
+| `kermanich-ui` | `kermanich-ui` | `127.0.0.1:7600` (HTTP, loopback only) | whoever signed in with `kermanich ui` |
+| | | `/run/kermanich-ui/login.sock` | root and group `kermanich` |
 | OpenBao 2.7.4 | `openbao` | `/run/openbao/bao.sock` | `kermanich-secrets` |
 | `kermanich-node` | root | – | – |
 
@@ -57,6 +59,16 @@ The types are in `crates/proto`. This file holds what types cannot say. A change
 
 The version of a workload is the digest of its pod, port mappings and the exact versions of what it uses. `copies`, limits and `rollout` are not part of it.
 
+## Watching, sessions and the web console
+
+- **`Watch`** first gives every object as a `Brief`, then what changes. The core keeps nothing for a caller and writes nothing. If a caller is too slow, the complete list comes again, with `restart`. There is no "since revision": a caller that lost the connection starts anew.
+- **`Brief` is for lists.** Whatever somebody decides on is read again with `Get`, `Operation` or `Plan`.
+- **A name is taken from `As` only when the caller is the user `kermanich-ui`.** The audit log then says `<person> (ui)`. The core trusts that program to tell the truth about who signed in, as it trusts the kernel about the users of the command line.
+- **Sessions** (`Logs`, `Exec`) have a window of 256 KiB in both directions. `SessionOrder::Taken` confirms output, `SessionEvent::Taken` confirms input. The core does both; callers of `client.sock` only see that the socket takes nothing more for a while.
+- `Exec` with `more` is followed by `client::Input` messages on the same connection. A caller that closes the connection ends the session, and with it every process that it started.
+- **Usage** comes with each `Pulse`, as counters from control groups. It is kept for an hour in memory and is never written down. A missing number is unknown, never 0.
+- **`Source` and `Commits`** read the core's own copy of a trusted repository. `branch` names another branch of it, for a plan only. The core has no way to write to a repository.
+
 ## Status fields that others read
 
 | Kind | Fields |
@@ -70,5 +82,7 @@ The version of a workload is the digest of its pod, port mappings and the exact 
 Every object has the condition `Ready`. When it is not `Yes`, its `text` is the sentence that `kermanich why` prints, and `fix` the next step.
 
 ## Prior art
+
+Watch that begins with the complete list: `WatchList` of Kubernetes `5a0d3e2f`, `client-go/tools/cache/reflector.go`. It can also continue from a revision, which saves a list after each reconnect; on one machine that list takes milliseconds. Sizes and end of terminal sessions: the same commit, `kubectl/pkg/util/term/resize.go` and `kubelet/pkg/cri/streaming/remotecommand`. Windows for both directions: HTTP/2 does the same for every stream.
 
 Socket users from the kernel instead of a token: the same idea as `SO_PEERCRED` in systemd and Docker. "Remove from traffic, confirm, then stop": Kubernetes `1218fe6f`, `pkg/proxy`, leaves this open and programs need a sleep in `preStop`.

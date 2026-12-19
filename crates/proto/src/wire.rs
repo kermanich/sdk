@@ -7,7 +7,10 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{io, marker::PhantomData, path::Path, sync::Arc};
 use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
-    net::{UnixListener, UnixStream, unix::UCred},
+    net::{
+        UnixListener, UnixStream,
+        unix::{OwnedReadHalf, OwnedWriteHalf, UCred},
+    },
     sync::mpsc,
 };
 
@@ -92,22 +95,43 @@ enum Answer<T> {
 
 /// One question on a fresh connection. `next` gives each answer; the last one is followed by `None`.
 pub struct Answers<T> {
-    s: UnixStream,
+    r: OwnedReadHalf,
+    /// Closing this side means: nobody listens any more.
+    _open: Option<OwnedWriteHalf>,
     over: bool,
     t: PhantomData<T>,
 }
-pub async fn ask<Q: Serialize, A: DeserializeOwned>(path: &Path, q: &Q) -> Result<Answers<A>, Fault> {
+/// Says more after a question. Dropping it ends the conversation.
+pub struct More<I>(OwnedWriteHalf, PhantomData<I>);
+impl<I: Serialize> More<I> {
+    pub async fn send(&mut self, i: &I) -> io::Result<()> {
+        send(&mut self.0, i).await
+    }
+}
+async fn dial<Q: Serialize>(path: &Path, q: &Q) -> Result<(OwnedReadHalf, OwnedWriteHalf), Fault> {
     let no = |e: io::Error| Fault::new("Unreachable", format!("cannot reach {}: {e}", path.display()));
-    let mut s = UnixStream::connect(path).await.map_err(no)?;
-    send(&mut s, q).await.map_err(no)?;
-    Ok(Answers { s, over: false, t: PhantomData })
+    let (r, mut w) = UnixStream::connect(path).await.map_err(no)?.into_split();
+    send(&mut w, q).await.map_err(no)?;
+    Ok((r, w))
+}
+pub async fn ask<Q: Serialize, A: DeserializeOwned>(path: &Path, q: &Q) -> Result<Answers<A>, Fault> {
+    let (r, w) = dial(path, q).await?;
+    Ok(Answers { r, _open: Some(w), over: false, t: PhantomData })
+}
+/// A question that more messages follow, for `serve_talk`.
+pub async fn talk<Q: Serialize, I: Serialize, A: DeserializeOwned>(
+    path: &Path,
+    q: &Q,
+) -> Result<(More<I>, Answers<A>), Fault> {
+    let (r, w) = dial(path, q).await?;
+    Ok((More(w, PhantomData), Answers { r, _open: None, over: false, t: PhantomData }))
 }
 impl<T: DeserializeOwned> Answers<T> {
     pub async fn next(&mut self) -> Result<Option<T>, Fault> {
         if self.over {
             return Ok(None);
         }
-        match receive::<Answer<T>>(&mut self.s).await {
+        match receive::<Answer<T>>(&mut self.r).await {
             Ok(Some(Answer::Item(t))) => Ok(Some(t)),
             Ok(Some(Answer::Last(t))) => {
                 self.over = true;
@@ -134,6 +158,10 @@ impl<T> Early<T> {
     }
 }
 
+/// For callers that say nothing after their question. Whatever they send means that they left.
+#[derive(Deserialize)]
+enum Nothing {}
+
 /// Answers questions until the listener fails. `f` gets the caller's user ID from the kernel.
 /// When a caller hangs up, the future that works for it is dropped.
 pub async fn serve<Q, A, F, Fut>(l: UnixListener, f: F) -> io::Result<()>
@@ -141,6 +169,18 @@ where
     Q: DeserializeOwned + Send + 'static,
     A: Serialize + Send + Sync + 'static,
     F: Fn(UCred, Q, Early<A>) -> Fut + Send + Sync + 'static,
+    Fut: Future<Output = Result<A, Fault>> + Send,
+{
+    serve_talk(l, move |who, q, early, _: mpsc::Receiver<Nothing>| f(who, q, early)).await
+}
+/// The same for callers that may say more. What the handler does not take in stays in the socket, so
+/// a fast caller waits.
+pub async fn serve_talk<Q, I, A, F, Fut>(l: UnixListener, f: F) -> io::Result<()>
+where
+    Q: DeserializeOwned + Send + 'static,
+    I: DeserializeOwned + Send + 'static,
+    A: Serialize + Send + Sync + 'static,
+    F: Fn(UCred, Q, Early<A>, mpsc::Receiver<I>) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = Result<A, Fault>> + Send,
 {
     let f = Arc::new(f);
@@ -160,16 +200,23 @@ where
                 }
             };
             let (tx, mut rx) = mpsc::channel(64);
-            let work = f(who, q, Early(tx));
-            tokio::pin!(work);
-            let mut probe = [0u8; 1];
+            let (more, inbox) = mpsc::channel(4);
+            let work = f(who, q, Early(tx), inbox);
+            let left = until_left(r, more);
+            tokio::pin!(work, left);
             let last = loop {
                 tokio::select! {
                     biased;
-                    Some(a) = rx.recv() => if send(&mut w, &Answer::Item(a)).await.is_err() { return },
+                    Some(a) = rx.recv() => {
+                        // A caller that leaves while it is not reading must be noticed too.
+                        let a = Answer::Item(a);
+                        tokio::select! {
+                            sent = send(&mut w, &a) => if sent.is_err() { return },
+                            () = &mut left => return,
+                        }
+                    }
                     x = &mut work => break x,
-                    // The caller sends nothing more, so anything here means it hung up.
-                    _ = r.read(&mut probe) => return,
+                    () = &mut left => return,
                 }
             };
             while let Ok(a) = rx.try_recv() {
@@ -179,6 +226,28 @@ where
             }
             let _ = send(&mut w, &last.map_or_else(Answer::Fault, Answer::Last)).await;
         });
+    }
+}
+/// Passes messages on, and returns when the caller has left or says something that nobody expects.
+async fn until_left<I: DeserializeOwned>(mut r: OwnedReadHalf, to: mpsc::Sender<I>) {
+    while let Ok(Some(m)) = receive::<I>(&mut r).await {
+        let sent = to.send(m);
+        tokio::pin!(sent);
+        loop {
+            tokio::select! {
+                s = &mut sent => match s {
+                    Ok(()) => break,
+                    Err(_) => return,
+                },
+                // Unread messages hide the end of the stream, so the kernel is asked for it.
+                () = tokio::time::sleep(std::time::Duration::from_secs(1)) => {
+                    let state = r.ready(tokio::io::Interest::READABLE);
+                    if state.await.is_ok_and(|x| x.is_read_closed()) {
+                        return;
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -215,6 +284,53 @@ mod tests {
         }
         assert_eq!(a.next().await.unwrap_err().fix, "take six");
         assert_eq!(call::<_, u32>(&path("none"), &0u32).await.unwrap_err().code, "Unreachable");
+    }
+    #[tokio::test]
+    async fn a_conversation_and_its_end() {
+        struct Ends(mpsc::UnboundedSender<u32>, u32);
+        impl Drop for Ends {
+            fn drop(&mut self) {
+                let _ = self.0.send(self.1);
+            }
+        }
+        let p = path("talk");
+        let l = UnixListener::bind(&p).unwrap();
+        let (ended, mut end) = mpsc::unbounded_channel();
+        tokio::spawn(serve_talk(l, move |_, q: u32, early: Early<u32>, mut more: mpsc::Receiver<u32>| {
+            let e = Ends(ended.clone(), q);
+            async move {
+                let _e = e;
+                if q == 2 {
+                    early.send(0).await;
+                    std::future::pending::<()>().await; // Never takes anything in.
+                }
+                let mut sum = 0;
+                while let Some(i) = more.recv().await {
+                    if i == 0 {
+                        return Ok(sum);
+                    }
+                    sum += i;
+                    early.send(i).await;
+                }
+                Ok(99)
+            }
+        }));
+        let (mut say, mut hear) = talk::<_, u32, u32>(&p, &1u32).await.unwrap();
+        say.send(&5).await.unwrap();
+        assert_eq!(hear.next().await.unwrap(), Some(5));
+        say.send(&6).await.unwrap();
+        say.send(&0).await.unwrap();
+        assert_eq!((hear.next().await.unwrap(), hear.next().await.unwrap()), (Some(6), Some(11)));
+        assert_eq!(end.recv().await, Some(1));
+        // Somebody who leaves ends the work, also with messages that nobody has read.
+        let (mut say, mut hear) = talk::<_, u32, u32>(&p, &2u32).await.unwrap();
+        assert_eq!(hear.next().await.unwrap(), Some(0));
+        for i in 1..50 {
+            say.send(&i).await.unwrap();
+        }
+        drop((say, hear));
+        let limit = std::time::Duration::from_secs(5);
+        assert_eq!(tokio::time::timeout(limit, end.recv()).await.unwrap(), Some(2));
     }
     #[tokio::test]
     async fn link_both_ways() {

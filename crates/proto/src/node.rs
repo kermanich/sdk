@@ -93,6 +93,22 @@ pub struct Pulse {
     pub disk_free: u64,
     pub disk_size: u64,
     pub clock: u64,
+    /// Microseconds of all CPUs since the machine started.
+    #[serde(default)]
+    pub cpu_usec: u64,
+    #[serde(default)]
+    pub copies: Vec<CopyUse>,
+}
+/// Read from the control group of a copy. Counters only rise, so a lost pulse loses nothing.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CopyUse {
+    pub copy: Id,
+    pub cpu_usec: u64,
+    /// Without files that the kernel can drop at any time.
+    pub memory: u64,
+    pub out_of_memory: u64,
+    /// Through the edge proxy, if a `Route` leads here: all, and those that failed.
+    pub requests: Option<(u64, u64)>,
 }
 
 // ---- copies ----
@@ -364,14 +380,49 @@ pub struct EdgeRule {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SessionOrder {
-    Logs { copy: Id, container: String, tail: u32, follow: bool },
-    Exec { copy: Id, container: String, command: Vec<String>, terminal: bool },
+    Logs {
+        copy: Id,
+        container: String,
+        tail: u32,
+        follow: bool,
+    },
+    Exec {
+        copy: Id,
+        container: String,
+        command: Vec<String>,
+        terminal: bool,
+        #[serde(default)]
+        size: Option<Size>,
+    },
     Input(Vec<u8>),
     EndOfInput,
+    Size(Size),
+    /// The caller has passed on this many bytes of output.
+    Taken(u64),
     Close,
+}
+/// Each side of a session sends at most this much that the other has not confirmed with `Taken`.
+/// So a slow reader slows the program down, and fills nobody's memory.
+pub const WINDOW: u64 = 256 << 10;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Size {
+    pub rows: u16,
+    pub cols: u16,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SessionEvent {
-    Output { error: bool, bytes: Vec<u8> },
-    Ended { exit_code: Option<i32>, why: String },
+    Output {
+        error: bool,
+        bytes: Vec<u8>,
+        /// Of a log line: when it was written, in milliseconds since 1970.
+        #[serde(default)]
+        at: u64,
+    },
+    /// The program has taken this many bytes of input.
+    Taken(u64),
+    Ended {
+        exit_code: Option<i32>,
+        why: String,
+    },
 }

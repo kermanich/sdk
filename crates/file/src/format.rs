@@ -80,6 +80,10 @@ pub fn format(
     Ok(out)
 }
 
+pub(crate) fn count_comments(file: &str, text: &[u8]) -> Result<usize, FileError> {
+    let p = parse_all(file, text)?;
+    Ok(find_comments(std::str::from_utf8(text).unwrap_or_default(), &p.scalars).len())
+}
 struct Comment {
     line: u32,
     alone: bool,
@@ -129,13 +133,17 @@ fn attach(doc: &Doc, comments: Vec<Comment>) -> Comments {
     c
 }
 
-struct Writer<'a> {
+pub(crate) struct Writer<'a> {
     out: String,
     c: Comments,
     d: Option<&'a Definition>,
 }
-impl Writer<'_> {
-    fn rank(&self, path: &Path, key: &str) -> (u32, u32) {
+impl<'a> Writer<'a> {
+    /// Only for the order of fields and for values on one line.
+    pub(crate) fn ranks(d: Option<&'a Definition>) -> Writer<'a> {
+        Writer { out: String::new(), c: Comments::default(), d }
+    }
+    pub(crate) fn rank(&self, path: &Path, key: &str) -> (u32, u32) {
         if path.is_empty() {
             let i = ["definition", "version", "target", "kind", "name", "installation", "namespace", "spec"]
                 .iter()
@@ -182,7 +190,7 @@ impl Writer<'_> {
         let commented = inner.into_iter().any(|p| p.len() > path.len() && p.starts_with(path));
         (one.len() + used <= WIDTH && !commented).then_some(one)
     }
-    fn inline(&self, v: &Value, path: &Path) -> String {
+    pub(crate) fn inline(&self, v: &Value, path: &Path) -> String {
         match v {
             Value::List(l) => {
                 format!("[{}]", l.iter().map(|x| self.inline(x, path)).collect::<Vec<_>>().join(", "))
