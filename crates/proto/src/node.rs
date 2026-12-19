@@ -397,13 +397,17 @@ pub enum SessionOrder {
     Input(Vec<u8>),
     EndOfInput,
     Size(Size),
-    /// The caller has passed on this many bytes of output.
+    /// The caller has passed on output of this `cost`.
     Taken(u64),
     Close,
 }
 /// Each side of a session sends at most this much that the other has not confirmed with `Taken`.
 /// So a slow reader slows the program down, and fills nobody's memory.
 pub const WINDOW: u64 = 256 << 10;
+/// What a message with this many bytes takes of the window. Short ones cost memory too.
+pub fn cost(bytes: usize) -> u64 {
+    (bytes as u64 + 1024).min(WINDOW)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Size {
@@ -419,7 +423,7 @@ pub enum SessionEvent {
         #[serde(default)]
         at: u64,
     },
-    /// The program has taken this many bytes of input.
+    /// The program has taken input of this `cost`.
     Taken(u64),
     Ended {
         exit_code: Option<i32>,

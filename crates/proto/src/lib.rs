@@ -3,6 +3,7 @@ pub mod client;
 pub mod engine;
 pub mod node;
 pub mod secrets;
+pub mod web;
 pub mod wire;
 
 use serde::{Deserialize, Serialize};
