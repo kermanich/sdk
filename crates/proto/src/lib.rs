@@ -3,6 +3,7 @@ pub mod client;
 pub mod engine;
 pub mod node;
 pub mod secrets;
+pub mod tls;
 pub mod web;
 pub mod wire;
 
