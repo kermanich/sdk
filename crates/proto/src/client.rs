@@ -93,6 +93,12 @@ pub enum Request {
         namespace: String,
         label: String,
     },
+    /// Starts an operation of the definition, such as `rotate` of a `Postgres`.
+    Operate {
+        namespace: String,
+        label: String,
+        operation: String,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
