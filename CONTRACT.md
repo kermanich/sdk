@@ -25,6 +25,15 @@ The types are in `crates/proto`. This file holds what types cannot say. A change
 - The core writes `secrets::Placements` to `/var/lib/kermanich/placements.cbor` (temporary file, flush, rename; readable by the courier) **before** it sends an `Assign` or calls an engine that needs a secret. The courier reads the file again for each `Envelope` and `Use`.
 - An envelope is an HPKE message to the node's X25519 key. `info` is `kermanich envelope 1`. `bound_to` is the CBOR of `(installation, copy ID, node ID)`. The plaintext is the CBOR of `secrets::Opened`.
 
+## Engines
+
+- **The core reads before it asks `next`.** With a handle it calls `read`; without one it may skip it. A `NotFound` reaches `next` only after it was believed: first seen at least `longest_call_seconds + listing_delay_seconds` ago, with nothing else in between.
+- `engine_state` and `status` of every `Next` are stored, in the same commit as the intent if the step is a `Call`.
+- `Subject.answers` and `Subject.operation` are given to `next` until one `Next` that saw them is stored, and then never again. What an engine needs later it keeps in its `engine_state`. So an old answer cannot agree to a second loss.
+- **Shared children** (`Child.shared`): the first parent that names one creates it, later ones find it. It appears in `Subject.children` of each. It is planned as a delete only when no object names it any more.
+- **A parent may use the values of its child `Secret` objects** (`Placements.uses`), without `access`. Deleting a `Secret` with `onLoss: reissue` loses nothing.
+- A stray found by `list` (owner mark of an object that does not know this handle) is removed through the engine as well: the core asks `next` for a copy of the object with `state: Retiring`, no `engine_state` and the stray's handle. The gate sees the call like any other.
+
 ## Copies and traffic
 
 - The node makes the directory and IDs of copies from what it gets; it never invents a copy.

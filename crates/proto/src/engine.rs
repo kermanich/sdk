@@ -40,6 +40,12 @@ pub struct Subject {
     pub used: BTreeMap<String, Object>,
     /// Steps finished since the spec last changed, oldest first.
     pub done: Vec<DoneStep>,
+    /// What people chose, by the code of the `Ask`. See `CONTRACT.md` for how long it stays.
+    #[serde(default)]
+    pub answers: BTreeMap<String, String>,
+    /// An operation of the definition that a person started, such as `rotate`.
+    #[serde(default)]
+    pub operation: Option<String>,
     /// Milliseconds since 1970. Engines never read a clock themselves.
     pub now: u64,
 }
@@ -100,6 +106,9 @@ pub struct Child {
     pub kind: String,
     pub name: String,
     pub spec: Value,
+    /// Belongs to the namespace. Every parent that names it shares the one object.
+    #[serde(default)]
+    pub shared: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
