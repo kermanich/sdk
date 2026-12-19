@@ -37,4 +37,3 @@ spec:
 operations:
   rotate: {loses: nothing}
   adopt: {loses: nothing}
-  drop: {loses: the whole database}
