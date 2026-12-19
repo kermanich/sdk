@@ -5,6 +5,13 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 [dependencies]
+kermanich-file.workspace = true
 kermanich-model.workspace = true
+kermanich-proto.workspace = true
+kermanich-sim.workspace = true
+kermanich-types.workspace = true
+tokio = { workspace = true, features = ["process"] }
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
 [lints]
 workspace = true
