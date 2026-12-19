@@ -1,6 +1,6 @@
 # sdk, build 1: types, protocols, simulator
 
-Status: ready to build, 2026-12-19. Nothing here exists yet. Numbers marked *(estimate)* are ours.
+Status: built, 2026-12-19. Numbers marked *(estimate)* are ours.
 
 `sdk` is the only thing the other repositories share. It is written first in the build and then frozen: from hour 2 on, a change to it needs the coordinating agent.
 
