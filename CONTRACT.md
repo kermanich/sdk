@@ -63,6 +63,7 @@ The version of a workload is the digest of its pod, port mappings and the exact 
 | `Service` | `address`, `version`, `copies`, `ready`, `names` (list) |
 | `Job` | `lastRun`: `{id, state, startedAt, endedAt}` |
 | `Config`, `Secret` | `version` |
+| `Secret` | `holders`: how many copies that still exist were given any version of it. An engine locks an old login only at 0. When it is missing, the engine waits 5 minutes |
 | `Volume` | `node`, `state` |
 
 Every object has the condition `Ready`. When it is not `Yes`, its `text` is the sentence that `kermanich why` prints, and `fix` the next step.

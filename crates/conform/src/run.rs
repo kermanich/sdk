@@ -231,6 +231,7 @@ impl<'a> Run<'a> {
                 self.finished(&i.call);
             }
             Outcome::Unclear { .. } => {
+                tokio::time::sleep(Duration::from_millis(100)).await;
                 i.unclear = true;
                 self.intent = Some(i);
             }
