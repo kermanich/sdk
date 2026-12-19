@@ -188,6 +188,8 @@ pub struct Port {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Scratch {
     pub path: String,
+    /// A file name of ASCII letters, digits, `-`, `_` and `.`. Containers of one copy that use the
+    /// same name share the space.
     pub name: String,
     pub bytes: u64,
     pub memory: bool,

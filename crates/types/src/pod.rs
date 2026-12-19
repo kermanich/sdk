@@ -379,6 +379,9 @@ fn check_pod(pod: &Pod, uses: &[Use], no: &mut impl FnMut(&str, String)) {
         }
         for (path, s) in &c.scratch {
             absolute(&at, path, no);
+            if s.name.as_ref().is_some_and(|n| !kermanich_file::load::valid_name(n)) {
+                no(&format!("{at}.scratch.{path}"), "has a name that is not like `shared-cache`".into());
+            }
             if s.size.as_ref().is_some_and(|s| units::size(s).is_none()) {
                 no(&format!("{at}.scratch.{path}"), "has a size that is not like 1Gi".into());
             }
