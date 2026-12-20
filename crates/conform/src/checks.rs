@@ -205,7 +205,7 @@ impl<'a> Checks<'a> {
         let mut number = 0;
         loop {
             let mut reached = false;
-            for kill in [Kill::Before(number), Kill::After(number)] {
+            for kill in [Kill::Before(number), Kill::After(number), Kill::Slower(number)] {
                 let mut run = self.fresh()?;
                 run.kill = Some(kill);
                 let mut end = run.settle().await;
@@ -213,8 +213,16 @@ impl<'a> Checks<'a> {
                     && let Some(spec) = change
                 {
                     self.alone(&run.object, kill).await;
+                    let before = Some(run.subject());
                     run.change(spec.clone());
+                    let after = Some(run.object.clone());
+                    let input = PlanInput { before, after, namespace_path: "/conform".into() };
+                    let lines = self.engine.plan(&input).await.unwrap_or_default();
                     end = run.settle().await;
+                    if end == End::Settled {
+                        // An order that got lost on the way also looks settled.
+                        self.came_true(&run, &lines, false);
+                    }
                 }
                 reached |= run.kill.is_none();
                 match end {

@@ -42,6 +42,12 @@ pub struct Peer {
     /// Lasting addresses of copies that run there now.
     pub lasting: Vec<Ipv4Addr>,
 }
+/// Whether this can be a public key of WireGuard. It ends up in a file of settings on every node, so
+/// anything else, such as a line break, must not get there.
+pub fn is_tunnel_key(k: &str) -> bool {
+    let plain = |c: u8| c.is_ascii_alphanumeric() || c == b'+' || c == b'/';
+    matches!(k.as_bytes(), [rest @ .., b'='] if rest.len() == 43 && rest.iter().all(|c| plain(*c)))
+}
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CopyAt {
     pub copy: Id,

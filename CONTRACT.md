@@ -77,6 +77,23 @@ The version of a workload is the digest of its pod, port mappings and the exact 
 - **`Allow` no longer permits anything.** `Approval` gives the bytes to sign, `Approve` brings them back with the signature. The core keeps nothing in between: it reads the bytes again and compares each field with the operation as it is now. A signature counts once.
 - The signer's machine shows `approval::Content::decode(bytes)`, and nothing that the core says beside it. `kermanich-sign` reads and writes the signatures.
 
+## Clouds (build 3)
+The messages are in `proto::cloud`. Only AWS so far.
+
+| What | Where | Rule |
+|---|---|---|
+| A target for a cloud | `aws: {account, region, manage, drift}` in `target.yaml` | `manage` is false unless written: the objects are read and never changed. `drift` is `report` or `correct` |
+| Account of an object | `Place` | never changes. A move to another account is an error, not a delete and a create |
+| Type packages | `/etc/kermanich/types.yaml`, or `KERMANICH_TYPES` | names each file with its SHA-256. Core, engine and emptying program read the same list |
+| Broker | `/run/kermanich/broker.sock` | only the core (`KERMANICH_CALLERS`) may borrow. Its accounts are in `/etc/kermanich/accounts.yaml` |
+| Credentials | `InCloud.credential` in each request | reader for everything except `Perform`. Never written down, and printing one shows nothing. Missing means "cannot tell" |
+| Budgets | `/run/kermanich/budget.sock` | an engine asks before every call and says when the cloud answered "slower". The core owns the numbers |
+| Adoption | `adopt: <identifier>` on an object | the object is taken over as it is. The first plan is empty or an error of ours |
+| `Outcome::Working` | answer of `Perform` | accepted and still running. The same call with the same token continues it |
+| `Next.drift` | answer of `next` | a difference that nobody ordered. Reported; put right only if `InCloud.correct` is set |
+
+An engine may remember something as done only after the call is done. A call can be turned away, and then nothing has happened.
+
 ## Health and versions
 
 - **`health::Answer::judge` is the only way from an answer to a decision.** Only `Value` within the limit is good, `Partial` can only be bad, everything else is unknown.

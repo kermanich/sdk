@@ -1,6 +1,8 @@
 # sdk, build 3: thousands of types as data
 
-Status: scope, interfaces and final test are fixed, 2026-12-19. Details follow from `LESSONS2.md`.
+Status: built in the night of 2026-12-20, without an AWS account. Deviations are in section 8.
+
+Importer, data list and the simulated Cloud Control live in the [`aws`](https://github.com/kermanich/aws) repository, because they are about AWS only.
 
 ## 1. Scope
 
@@ -56,3 +58,20 @@ A property that the importer does not understand makes the type "read only", and
 All usable types load in under 1 s and under 20 MiB, and the replacement rules agree with the prototype's comparison (91% with the Terraform provider) or better.
 
 **Order:** hours 0–2, then frozen. **Cut first:** who changed it. **Never cut:** `unsure` counts as yes. Size: 2,500–3,500 lines *(estimate)*.
+
+## 8. As built
+
+| Spec | Built |
+|---|---|
+| package is mapped into memory | read into memory: 2.7 MiB for 1,957 types, open in 6.3 ms. Mapping would save nothing |
+| a new package is planned like a change | **missing.** The hash is pinned; which objects get other rules is not shown |
+| `Budget` | the engine asks before every call over a socket of the core |
+| `Drift` with who changed it | path, wanted, found, since when. Who changed it was cut |
+| maturity `generic`, `verified` | also `simulated`: in depth, but only tested against a simulation |
+| `simcloud` with a Cloud Control mode | a simulated AWS of its own in `aws/crates/sim`, as an HTTP server |
+| agreement of the replacement rules: 91% | 90.7% with the Terraform provider. The rest is unexplained: no list of reasons for each difference |
+| 104 yes, 99 unsure | 122 yes, 228 unsure, 1,607 no. **No person has reviewed the list** |
+
+New in the conformance kit: adoption writes nothing, an adopted object is not drift, every call is turned away once with "slower", and after every interruption the result is compared with what the plan promised.
+
+**Prior art read:** the prototype's `types.rs`; `tf-awscc` `4578184e`, `internal/provider/all_schemas.hcl`, for suppressed types (what came of it is in `aws/spec3.md`, section 11); `tf-aws` `2e4ba701` through the list of facts that the prototype extracted. Reading only, nothing ported. `normalize_obj.go` of OpenTofu was not read.

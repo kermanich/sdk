@@ -12,6 +12,8 @@ use std::{
 pub enum Kill {
     Before(usize),
     After(usize),
+    /// Nobody dies, but this call is turned away with "slower" and has no effect.
+    Slower(usize),
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum End {
@@ -30,6 +32,8 @@ struct Intent {
     fresh_name: String,
     /// The controller died around it, so nobody knows what happened.
     unclear: bool,
+    /// An earlier try was accepted and still runs. Being turned away now does not undo it.
+    accepted: bool,
 }
 
 pub struct Run<'a> {
@@ -136,7 +140,13 @@ impl<'a> Run<'a> {
                     self.numbers += 1;
                     let id = format!("{}-{}", self.object.id.short(), self.numbers);
                     let token = format!("{}-{}", self.object.id, self.numbers);
-                    let i = Intent { call, token, fresh_name: format!("c-{id}"), unclear: false };
+                    let i = Intent {
+                        call,
+                        token,
+                        fresh_name: format!("c-{id}"),
+                        unclear: false,
+                        accepted: false,
+                    };
                     self.perform(i).await;
                 }
                 Step::Children(list) => {
@@ -227,6 +237,11 @@ impl<'a> Run<'a> {
             self.intent = Some(i);
             return;
         }
+        if self.kill == Some(Kill::Slower(number)) {
+            self.kill = None;
+            self.intent = ((i.unclear || i.accepted) && i.call.effect == Effect::Create).then_some(i);
+            return;
+        }
         let before = self.world.destroyed().await;
         let out = self.engine.perform(&self.request(&i)).await;
         self.calls.push(i.call.clone());
@@ -249,16 +264,17 @@ impl<'a> Run<'a> {
             }
             // Accepted and still running: the same call with the same token continues it.
             Outcome::Working { after_seconds, .. } => {
+                i.accepted = true;
                 tokio::time::sleep(Duration::from_secs(after_seconds as u64)).await;
                 self.intent = Some(i);
             }
             Outcome::Throttled { after_seconds } => {
                 tokio::time::sleep(Duration::from_secs(after_seconds as u64)).await;
-                self.intent = (i.unclear && i.call.effect == Effect::Create).then_some(i);
+                self.intent = ((i.unclear || i.accepted) && i.call.effect == Effect::Create).then_some(i);
             }
             Outcome::Refused { .. } | Outcome::NeedsReplacement { .. } => {
                 tokio::time::sleep(Duration::from_secs(1)).await;
-                self.intent = (i.unclear && i.call.effect == Effect::Create).then_some(i);
+                self.intent = ((i.unclear || i.accepted) && i.call.effect == Effect::Create).then_some(i);
             }
         }
     }
