@@ -260,6 +260,14 @@ impl ClientCertVerifier for ByKey {
 pub type Dialed = tokio_rustls::client::TlsStream<TcpStream>;
 pub type Accepted = tokio_rustls::server::TlsStream<TcpStream>;
 
+/// A machine that lost its power says no farewell. Whoever only listens would wait for ever, so the kernel
+/// asks: after 10 s of silence, and three times more within 15 s.
+fn tune(tcp: &TcpStream) -> io::Result<()> {
+    tcp.set_nodelay(true)?;
+    let ask = socket2::TcpKeepalive::new().with_time(Duration::from_secs(10));
+    let ask = ask.with_interval(Duration::from_secs(5)).with_retries(3);
+    socket2::SockRef::from(tcp).set_tcp_keepalive(&ask)
+}
 /// Makes connections under one key.
 #[derive(Clone)]
 pub struct Dialer {
@@ -289,7 +297,7 @@ impl Dialer {
         let name = ServerName::try_from(NAME).expect("a fixed name");
         let connect = async {
             let tcp = TcpStream::connect(address).await?;
-            tcp.set_nodelay(true)?;
+            tune(&tcp)?;
             tokio_rustls::TlsConnector::from(Arc::new(c)).connect(name, tcp).await
         };
         let late = || io::Error::new(io::ErrorKind::TimedOut, format!("{address} does not answer"));
@@ -319,7 +327,7 @@ impl Answerer {
     /// The handshake of one connection. The key is proven; whether it may do anything is for the
     /// caller to decide.
     pub async fn accept(&self, tcp: TcpStream) -> io::Result<(Accepted, PublicKey, Purpose)> {
-        tcp.set_nodelay(true)?;
+        tune(&tcp)?;
         let late = || io::Error::new(io::ErrorKind::TimedOut, "the handshake took too long");
         let s = tokio::time::timeout(PATIENCE, self.0.accept(tcp)).await.map_err(|_| late())??;
         let state = s.get_ref().1;
