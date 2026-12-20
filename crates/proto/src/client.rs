@@ -218,6 +218,8 @@ pub enum Request {
     },
     /// Nodes, and members of the store.
     Cluster(ClusterRequest),
+    /// What pages of the web console show. Reads only.
+    Look(crate::look::Question),
 }
 
 /// Follows `Request::Exec` with `more`.
@@ -251,6 +253,7 @@ pub enum Reply {
     WorkflowRuns(Vec<RunView>),
     Cloud(crate::cloud::CloudReply),
     Cluster(ClusterReply),
+    Look(crate::look::Told),
 }
 
 /// One object in a few words: enough for lists and trees of ten thousand.
