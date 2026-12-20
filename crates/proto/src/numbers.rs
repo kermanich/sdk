@@ -48,7 +48,9 @@ pub struct HttpCounts {
     pub client_errors: u64,
     /// Requests that are running now. The only number that can fall.
     pub active: u64,
-    /// Upper bound in milliseconds, and how many requests took at most that long.
+    /// Upper bound in milliseconds, and how many requests took at most that long. The last bound is
+    /// `u32::MAX` and counts all whose time is known: the proxy counts times some seconds later than
+    /// `requests`, so only this number may be compared with the others.
     pub millis: Vec<(u32, u64)>,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

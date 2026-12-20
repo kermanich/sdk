@@ -34,6 +34,18 @@ const PATIENCE: Duration = Duration::from_secs(5);
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct PublicKey(pub [u8; 32]);
 impl PublicKey {
+    /// All of it, for a person to carry.
+    pub fn hex(&self) -> String {
+        self.0.iter().map(|b| format!("{b:02x}")).collect()
+    }
+    pub fn from_hex(t: &str) -> Option<PublicKey> {
+        if t.len() != 64 || !t.is_ascii() {
+            return None;
+        }
+        let byte = |i: usize| u8::from_str_radix(&t[2 * i..2 * i + 2], 16).ok();
+        let all: Option<Vec<u8>> = (0..32).map(byte).collect();
+        Some(PublicKey(all?.try_into().ok()?))
+    }
     pub fn fingerprint(&self) -> String {
         let hash = ring::digest::digest(&ring::digest::SHA256, &self.0);
         let hex: String = hash.as_ref().iter().map(|b| format!("{b:02x}")).collect();

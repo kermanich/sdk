@@ -1,6 +1,6 @@
 # sdk, build 2: operations, workflows, signatures, health
 
-Status: planned in detail, 2026-12-19. Corrected by `LESSONS1.md` before work starts.
+Status: built in the night to 2026-12-20. What differs from this text is in section 10; what is open is in `core/CUT2.md`.
 
 ## 1. Scope
 
@@ -99,7 +99,10 @@ run/01k9…:             run.yaml         definition, inputs, home, current step
 | OpenTofu `1e91994`: `tfplugin6.10.proto`, `PlanAction` and `InvokeAction` | actions are planned before they run | an operation is stored and can be resumed |
 | Our prototype: `rollout.rs`, and the table in [`LESSONS.md`](https://github.com/kermanich/design/blob/main/LESSONS.md) section 7 | every rule whose absence caused damage | – |
 
-**Read before coding:** Argo Rollouts' analysis results, Temporal's rules for versions of running workflows. Add file and commit.
+| Argo Rollouts `0c1c2cd9`: `analysis/analysis.go:623-733` | four outcomes of a measurement, and `Inconclusive` as one of its own | there, an analysis that is stopped before its first measurement counts as `Successful`, and five errors in a row count as a failure. Here, no number is never good and never bad: it waits, and then a person is asked |
+| Temporal documentation `dddd1f24`: `docs/encyclopedia/workflow/workflow-definition.mdx:198-269`, `docs/develop/go/workflows/versioning.mdx` | what ran already is not run again; its recorded result is used | there, changed code breaks running workflows on replay. Here, a run stores its whole definition when it starts, and a newer definition is for the next run only |
+
+The two files of Temporal and Argo Rollouts were read after the code was written, and nothing had to change.
 
 ## 9. Tests
 
@@ -108,3 +111,12 @@ run/01k9…:             run.yaml         definition, inputs, home, current step
 - Old build 1 messages are still understood.
 
 **Order:** hours 0–2, one agent, then frozen. **Cut first:** `call`, `forEach` with more than one at once. **Never cut:** the signed content, the five health states, deadlines. Size: 3,000–4,000 lines *(estimate)*.
+
+## 10. Decided while building
+
+| Text above | What the contract does | Why |
+|---|---|---|
+| `CallStats` on the live path | `FromNode::Numbers` every 5 s, counters that only rise, with the time since when they count | a lost message loses nothing |
+| a missing number | `Measured::Missing` with a reason, different from a known 0 | 0 errors of 0 requests is not health |
+| – | an error is HTTP 5xx, a reset, a timeout, or a gRPC status that means a fault of the server, and the last only for calls that are gRPC | a proxy for both kinds counted every plain answer as `UNKNOWN`, found on the first real VMs |
+| one branch per run | one branch per run *and* installation | see `core/spec2.md`, section 12 |

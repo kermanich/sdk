@@ -68,6 +68,15 @@ pub enum ClusterRequest {
         person: String,
         namespace: String,
     },
+    /// Whoever proves this key over the network is this person. Answered with `Token`: where the cores are.
+    AddKey {
+        person: String,
+        key: PublicKey,
+    },
+    RemoveKey {
+        fingerprint: String,
+    },
+    Keys,
 }
 /// Each one may do what those before it may.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -119,6 +128,16 @@ pub enum ClusterReply {
         members: Vec<PublicKey>,
     },
     Grants(Vec<GrantView>),
+    Keys(Vec<KeyView>),
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct KeyView {
+    pub person: String,
+    pub fingerprint: String,
+    pub by: String,
+    pub since: u64,
+    /// Last hour in which it was used, or 0.
+    pub used: u64,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GrantView {
