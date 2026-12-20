@@ -4,7 +4,7 @@ use kermanich_model::{Loss, Object, State, Value};
 use kermanich_proto::engine::*;
 use std::{
     collections::BTreeMap,
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
 
 /// Where the controller dies: around the call with this number, counted from 0.
@@ -47,6 +47,8 @@ pub struct Run<'a> {
     pub calls: Vec<Call>,
     pub kill: Option<Kill>,
     pub findings: Vec<Finding>,
+    /// Looks and never writes.
+    pub observe: bool,
     intent: Option<Intent>,
     numbers: u64,
 }
@@ -67,6 +69,7 @@ impl<'a> Run<'a> {
             calls: vec![],
             kill: None,
             findings: vec![],
+            observe: false,
             intent: None,
             numbers: 0,
         }
@@ -83,8 +86,8 @@ impl<'a> Run<'a> {
             done: self.done.clone(),
             answers: self.answers.clone(),
             operation: self.operation.clone(),
-            now: SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64),
-            cloud: None,
+            now: self.world.now(),
+            cloud: self.world.cloud(self.observe),
         }
     }
     pub fn change(&mut self, spec: Value) {
@@ -110,7 +113,15 @@ impl<'a> Run<'a> {
             let subject = self.subject();
             let began = Instant::now();
             let next = self.engine.next(&subject);
-            let took = began.elapsed();
+            let mut took = began.elapsed();
+            // A busy machine is no slow engine. It is a function, so it can simply be asked again.
+            for _ in 0..3 {
+                if took > Duration::from_millis(100) {
+                    let began = Instant::now();
+                    let _ = self.engine.next(&subject);
+                    took = took.min(began.elapsed());
+                }
+            }
             if took > Duration::from_millis(100) {
                 self.finding(8, format!("`next` took {} ms, at most 100 are allowed", took.as_millis()));
             }

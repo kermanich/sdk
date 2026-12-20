@@ -257,6 +257,136 @@ pub fn tidy(v: &Value) -> Value {
     }
 }
 
+/// Did a line of a plan come true? `path` is without `spec.`. `None`: nobody can tell from this
+/// reading.
+pub fn came_true(
+    d: &crate::Definition,
+    path: &str,
+    before: &Value,
+    after: &Value,
+    real: &Value,
+) -> Option<bool> {
+    let tags = d.cloud.as_ref().map(|c| c.tags.property.as_str()).filter(|t| !t.is_empty());
+    // The owner mark is in the same list, and tools of the cloud add tags of their own.
+    if tags == Some(path) {
+        let pairs = |v: &Value| -> Vec<(Value, Value)> {
+            match v {
+                Value::List(l) => {
+                    l.iter().filter_map(|t| Some((tidy(t.get("Key")?), tidy(t.get("Value")?)))).collect()
+                }
+                Value::Map(m) => m.iter().map(|(k, v)| (Value::text(k), tidy(v))).collect(),
+                _ => vec![],
+            }
+        };
+        let (want, old, now) = (pairs(after), pairs(before), pairs(real.get(path).unwrap_or(&Value::Null)));
+        let gone = old.iter().filter(|o| !want.iter().any(|w| w.0 == o.0));
+        return Some(want.iter().all(|w| now.contains(w)) && gone.into_iter().all(|o| !now.contains(o)));
+    }
+    if let Some(key) = tags.and_then(|t| path.strip_prefix(t)?.strip_prefix('.')) {
+        let all = real.get(tags?).cloned().unwrap_or_default();
+        let found = match &all {
+            Value::List(l) => l
+                .iter()
+                .find(|t| t.get("Key").and_then(Value::as_text) == Some(key))
+                .and_then(|t| t.get("Value")),
+            Value::Map(m) => m.get(key),
+            _ => None,
+        };
+        return Some(found.map_or(*after == Value::Null, |f| tidy(f) == tidy(after)));
+    }
+    step(&d.spec, &path.split('.').collect::<Vec<_>>(), before, after, Some(real))
+}
+fn step(
+    f: &crate::Field,
+    path: &[&str],
+    before: &Value,
+    after: &Value,
+    real: Option<&Value>,
+) -> Option<bool> {
+    use crate::Type;
+    let Some((first, rest)) = path.split_first() else {
+        let none = Value::Null;
+        let real = real.unwrap_or(&none);
+        // What nobody writes any more gets a value that the cloud chooses.
+        return if *after == Value::Null && *real != Value::Null { None } else { covers(f, after, real) };
+    };
+    match (f.shape(), real) {
+        (Type::Object(m), _) => {
+            step(m.get(*first)?, rest, before, after, real.and_then(|r| r.as_map()?.get(*first)))
+        }
+        (Type::Map(i), _) => step(i, rest, before, after, real.and_then(|r| r.as_map()?.get(*first))),
+        // Without an order the number of an element says nothing about where it is now.
+        (Type::List(i), Some(Value::List(l))) if f.compare == Compare::Set => {
+            let one = |x: &Value| step(i, rest, before, after, Some(x));
+            if rest.is_empty() && *after == Value::Null {
+                return Some(!l.iter().any(|x| covers(i, before, x) == Some(true)));
+            }
+            let all: Vec<Option<bool>> = l.iter().map(one).collect();
+            if all.contains(&Some(true)) {
+                Some(true)
+            } else if all.contains(&None) {
+                None
+            } else {
+                Some(false)
+            }
+        }
+        (Type::List(i), Some(Value::List(l))) => {
+            step(i, rest, before, after, l.get(first.parse::<usize>().ok()?))
+        }
+        (Type::List(_), _) => Some(*after == Value::Null),
+        _ => None,
+    }
+}
+/// Everything that is wanted is there. What the cloud adds does not count.
+fn covers(f: &crate::Field, wanted: &Value, real: &Value) -> Option<bool> {
+    use crate::Type;
+    // What a link means is known only to who resolved it.
+    if !f.readable || !wanted.is_known() || Link::of(wanted).is_some() {
+        return None;
+    }
+    if f.compare == Compare::Document {
+        let mut inside = vec![];
+        links(wanted, "", &mut inside);
+        return if inside.is_empty() { same(f.compare, wanted, real) } else { None };
+    }
+    let all = |x: Vec<Option<bool>>| {
+        if x.contains(&Some(false)) {
+            Some(false)
+        } else if x.contains(&None) {
+            None
+        } else {
+            Some(true)
+        }
+    };
+    match (f.shape(), wanted, real) {
+        (Type::Object(m), Value::Map(a), Value::Map(b)) => all(a
+            .iter()
+            .filter_map(|(k, v)| Some(covers(m.get(k)?, v, b.get(k).unwrap_or(&Value::Null))))
+            .collect()),
+        (Type::List(i), Value::List(a), Value::List(b)) if f.compare == Compare::Set => {
+            let one = |w: &Value| {
+                let x: Vec<Option<bool>> = b.iter().map(|r| covers(i, w, r)).collect();
+                if x.contains(&Some(true)) {
+                    Some(true)
+                } else if x.contains(&None) {
+                    None
+                } else {
+                    Some(false)
+                }
+            };
+            if a.len() != b.len() { Some(false) } else { all(a.iter().map(one).collect()) }
+        }
+        (Type::List(i), Value::List(a), Value::List(b)) => {
+            if a.len() != b.len() {
+                Some(false)
+            } else {
+                all(a.iter().zip(b).map(|(x, y)| covers(i, x, y)).collect())
+            }
+        }
+        _ => same(f.compare, wanted, real),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

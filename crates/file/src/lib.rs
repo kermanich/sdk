@@ -5,5 +5,5 @@ pub mod load;
 pub mod yaml;
 
 pub use format::{format, write};
-pub use load::{Account, Desired, Files, Loaded, Read, Target, load};
+pub use load::{Account, Desired, Files, Loaded, Read, Target, load, valid_name};
 pub use yaml::{Doc, FileError, parse};

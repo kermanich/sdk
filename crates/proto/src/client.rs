@@ -202,6 +202,8 @@ pub enum Request {
         name: String,
         inputs: Vec<(String, String)>,
     },
+    /// Import, budgets, drift and rights in accounts of a cloud.
+    Cloud(crate::cloud::CloudRequest),
     /// Runs of workflows and promotions, newest last.
     WorkflowRuns {
         /// Namespace and label. `None`: all.
@@ -240,6 +242,7 @@ pub enum Reply {
     Approvers(Vec<Approver>),
     Operations(Vec<Operation>),
     WorkflowRuns(Vec<RunView>),
+    Cloud(crate::cloud::CloudReply),
     Cluster(ClusterReply),
 }
 

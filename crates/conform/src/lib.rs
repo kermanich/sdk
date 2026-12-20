@@ -46,6 +46,16 @@ pub trait World: Send + Sync {
     fn by_hand<'a>(&'a self, o: &'a Object) -> BoxFuture<'a, Option<String>>;
     /// Makes the children exist, as a core would.
     fn children<'a>(&'a self, parent: &'a Object, list: &'a [Child]) -> BoxFuture<'a, Vec<Object>>;
+    /// The account, for an engine that works in a cloud. `observe`: only to be looked at.
+    fn cloud(&self, observe: bool) -> Option<kermanich_proto::cloud::InCloud> {
+        let _ = observe;
+        None
+    }
+    /// Milliseconds since 1970, for worlds with a clock of their own.
+    fn now(&self) -> u64 {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        now.map_or(0, |d| d.as_millis() as u64)
+    }
     /// How long `NotFound` must last before it is believed. Default: what the manifest says.
     fn settle(&self) -> Option<Duration> {
         None

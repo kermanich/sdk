@@ -28,6 +28,13 @@ impl std::fmt::Display for Place {
     }
 }
 
+impl Place {
+    /// The outside identity of an object: `123456789012/eu-north-1/vpc-1`.
+    pub fn handle(&self, identifier: &str) -> String {
+        format!("{}/{}/{identifier}", self.account, self.region)
+    }
+}
+
 /// Short-lived keys for one call, or for at most an hour. They travel in requests, are never
 /// written down, and cannot be printed.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -232,4 +239,67 @@ impl ImportReport {
     pub fn link(label: &str, field: &str) -> Value {
         Link { from: label.into(), field: field.into(), suffix: String::new() }.value()
     }
+}
+
+// ---- what the command line asks about clouds ----
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum CloudRequest {
+    /// Reads a whole account and writes nothing anywhere.
+    Import {
+        place: Place,
+        /// Folder of the new target, such as `targets/aws-test`.
+        folder: String,
+        /// Empty: every kind that can be listed.
+        kinds: Vec<String>,
+    },
+    Status,
+    /// Checks credentials and rights. `None`: every account that a target names.
+    Doctor {
+        place: Option<Place>,
+    },
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum CloudReply {
+    Import(Box<ImportReport>),
+    Status(CloudStatus),
+    Doctor(Vec<RoleCheck>),
+}
+#[derive(Clone, Debug, PartialEq, Default, Serialize, Deserialize)]
+pub struct CloudStatus {
+    pub accounts: Vec<AccountUse>,
+    pub budgets: Vec<BudgetUse>,
+    /// Object, its differences, and how often they were put right within a day.
+    pub drift: Vec<(String, Vec<Drift>, u32)>,
+    pub strays: Vec<Stray>,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AccountUse {
+    pub place: Place,
+    pub folder: String,
+    pub manage: bool,
+    pub correct: bool,
+    pub objects: u32,
+    /// The oldest last look at an object, in milliseconds since 1970. 0: one was never looked at
+    /// since the core started.
+    pub oldest_look: u64,
+}
+/// Something outside with our mark that no object knows. Only reported.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Stray {
+    pub place: Place,
+    pub what: String,
+    /// The object in its mark.
+    pub object: String,
+    pub since: u64,
+}
+/// One role of one account.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RoleCheck {
+    pub place: Place,
+    pub role: Role,
+    /// It cannot be used at all, or nobody could find out.
+    pub problem: Option<Fault>,
+    /// Names of rights that it lacks.
+    pub missing: Vec<String>,
 }

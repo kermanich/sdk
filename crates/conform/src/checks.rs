@@ -1,5 +1,5 @@
 use crate::{Case, End, Kill, Run, World, object};
-use kermanich_model::{Action, Certainty, Object, PlanLine, Value};
+use kermanich_model::{Action, Certainty, Object, PlanLine, Value, cloud::came_true};
 use kermanich_proto::engine::*;
 use std::{
     fmt,
@@ -156,7 +156,12 @@ impl<'a> Checks<'a> {
         let Some(Reading::Found { values, .. }) = &run.reading else { return };
         for l in lines.iter().filter(|l| l.certainty == Certainty::Exact && !l.path.is_empty()) {
             let path = l.path.strip_prefix("spec.").unwrap_or(&l.path);
-            if values.get(path) != Some(&l.after) {
+            let cloud = kermanich_types::get(&run.object.kind).filter(|d| d.cloud.is_some());
+            let wrong = match cloud {
+                Some(d) => came_true(d, path, &l.before, &l.after, values) == Some(false),
+                None => values.get(path) != Some(&l.after),
+            };
+            if wrong {
                 self.say(
                     4,
                     format!(
@@ -247,6 +252,8 @@ impl<'a> Checks<'a> {
         if run.handle.is_none() {
             return Ok(());
         }
+        // In a cloud an adopted object is only observed until somebody says otherwise.
+        run.observe = true;
         let end = run.settle().await;
         self.take(&mut run);
         if end != End::Settled {
@@ -254,6 +261,9 @@ impl<'a> Checks<'a> {
         }
         if let Some(c) = run.calls.first() {
             self.say(7, format!("an adopted object that matches was changed by `{}`", c.step));
+        }
+        if let Some(d) = run.next.iter().flat_map(|n| &n.drift).next() {
+            self.say(7, format!("an adopted object that matches has the difference {}", d.path));
         }
         Ok(())
     }
