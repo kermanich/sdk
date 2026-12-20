@@ -61,15 +61,16 @@ One question for rollouts, upgrades and alerts. Request, answer and the meaning 
 What is signed, as deterministic CBOR:
 
 ```
-purpose "kermanich-approval-1" | installation fingerprint | operation ID | plan hash |
-list of {object ID, kind, name, what is lost} | not before | not after (at most 24 h)
+purpose "kermanich-approval-2" | installation fingerprint | operation ID | plan hash |
+list of {object ID, namespace path, kind, name, what is lost} | not before | not after (at most 24 h)
 ```
 
 - Signature format: SSH signatures (`SSHSIG`) with the namespace `kermanich-approval`, made by `ssh-keygen -Y sign`. Security keys (`sk-ssh-ed25519`) show that a person touched them. Passkeys in a browser come with the console.
 - The root configuration lists approvers with public key, allowed namespaces, and `hardware: true`. A plain key is accepted only if the entry says `hardware: false`, and the plan shows "signed with a software key".
 - **The signer's computer shows the list itself**, decoded from the signed bytes, and not a text sent by the server.
 - A signature is used once. Another plan hash makes it worthless.
-- Adding an approver needs two signatures, or one where only one approver exists.
+- Adding an approver needs two signatures, or one where only one approver for `/` exists. Removing one that may approve for `/` needs the same, otherwise one person removes the others first and then adds whom they like. Two approvers of whom one has lost the key can therefore change nothing: have three.
+- The namespace is the path at the time of signing. After a move, only somebody who may approve in the new path **and** in every earlier path of that namespace may sign. A move is an ordinary commit, and it must not choose the signer.
 
 ## 6. State repository
 

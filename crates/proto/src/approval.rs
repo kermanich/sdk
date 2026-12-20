@@ -5,7 +5,7 @@
 use kermanich_model::{Id, Value, cbor};
 use serde::{Deserialize, Serialize};
 
-pub const PURPOSE: &str = "kermanich-approval-1";
+pub const PURPOSE: &str = "kermanich-approval-2";
 /// Namespace of the SSH signature. A signature made for something else has another one.
 pub const NAMESPACE: &str = "kermanich-approval";
 pub const LONGEST_MS: u64 = 24 * 3_600_000;
@@ -13,6 +13,9 @@ pub const LONGEST_MS: u64 = 24 * 3_600_000;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Lost {
     pub object: Id,
+    /// Path of its namespace when the content was made. Decides who may sign.
+    #[serde(default)]
+    pub namespace: String,
     pub kind: String,
     pub name: String,
     pub what: String,
@@ -33,6 +36,7 @@ impl Content {
         let lost = |l: &Lost| {
             Value::List(vec![
                 l.object.as_str().into(),
+                l.namespace.as_str().into(),
                 l.kind.as_str().into(),
                 l.name.as_str().into(),
                 l.what.as_str().into(),
@@ -61,9 +65,10 @@ impl Content {
             return Err("this was made for another purpose".into());
         }
         let one = |l: &Value| {
-            let Some([object, kind, name, what]) = l.as_list() else { return Err(odd()) };
+            let Some([object, namespace, kind, name, what]) = l.as_list() else { return Err(odd()) };
             let object = object.as_text().and_then(Id::parse).ok_or_else(odd)?;
-            Ok(Lost { object, kind: text(kind)?, name: text(name)?, what: text(what)? })
+            let (namespace, kind) = (text(namespace)?, text(kind)?);
+            Ok(Lost { object, namespace, kind, name: text(name)?, what: text(what)? })
         };
         let c = Content {
             installation: text(installation)?,
@@ -96,6 +101,7 @@ mod tests {
     fn one_encoding_and_nothing_else() {
         let l = Lost {
             object: Id::from_parts(1, 2),
+            namespace: "/shop".into(),
             kind: "Volume".into(),
             name: "x".into(),
             what: "all".into(),
