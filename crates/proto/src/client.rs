@@ -2,6 +2,7 @@
 use crate::{
     approval::Approver,
     change::{ClaimKind, Details, RolloutOrder, RunView},
+    cluster::{ClusterReply, ClusterRequest},
     node::{SessionEvent, Size},
     secrets::Hidden,
 };
@@ -206,6 +207,8 @@ pub enum Request {
         /// Namespace and label. `None`: all.
         of: Option<(String, String)>,
     },
+    /// Nodes, and members of the store.
+    Cluster(ClusterRequest),
 }
 
 /// Follows `Request::Exec` with `more`.
@@ -237,6 +240,7 @@ pub enum Reply {
     Approvers(Vec<Approver>),
     Operations(Vec<Operation>),
     WorkflowRuns(Vec<RunView>),
+    Cluster(ClusterReply),
 }
 
 /// One object in a few words: enough for lists and trees of ten thousand.

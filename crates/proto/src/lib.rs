@@ -3,6 +3,7 @@ pub mod approval;
 pub mod change;
 pub mod client;
 pub mod cloud;
+pub mod cluster;
 pub mod engine;
 pub mod exchange;
 pub mod health;

@@ -1,0 +1,25 @@
+definition: core/NodeService
+version: 1.0.0
+about: One copy of a program on every node that matches.
+spec:
+  nodes:
+    type: object
+    about: "Which nodes. Default: all."
+    fields:
+      labels: {type: map, of: {type: text, max: 63}, about: All of these must be there.}
+  ports:
+    about: Callers reach the copy on their own node.
+    type: list
+    of:
+      type: object
+      fields:
+        name: {type: text, max: 50, about: "Default: the protocol."}
+        port: {type: int, min: 1, max: 65535, required: true, about: The port that callers use.}
+        to: {type: text, max: 50, required: true, onChange: newVersion, about: Name of a port of the main container.}
+        protocol: {type: enum, values: [http, grpc, tcp, udp], default: tcp, onChange: newVersion}
+  pod: {type: any, required: true, onChange: newVersion, about: "The containers. See `explain Pod`."}
+  uses: {type: any, onChange: newVersion, about: "What the program connects to. See `explain Uses`."}
+  update: {type: enum, values: [overlap, replace], default: overlap, about: Whether the new copy starts before the old one stops.}
+  atOnce: {type: count, default: 10%, about: "Nodes that change at the same time, at least one. The first one goes alone."}
+  firstCopyFor: {type: duration, default: 1m, about: How long the first new copy must stay healthy alone.}
+  hostAccess: {type: any, since: 5}

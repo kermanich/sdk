@@ -1,0 +1,18 @@
+definition: core/NetworkPolicy
+version: 1.0.0
+about: Who may connect to whom, besides what `uses` already allows. With one policy anywhere, every other connection is refused.
+spec:
+  mode: {type: enum, values: [enforce, report], default: enforce, about: "`report`: this policy does not close anything."}
+  allow:
+    type: list
+    about: "Ends are `Kind/name`, {namespace: /path}, {addresses: [10.0.0.0/8]}, `outside`, or `any` workload."
+    of:
+      type: object
+      fields:
+        from: {type: any, required: true}
+        to: {type: any, required: true}
+        port: {type: int, min: 1, max: 65535, about: "Of the container, not of the service. Default: all."}
+        protocol: {type: enum, values: [tcp, udp], default: tcp}
+        why: {type: text, max: 500, required: true}
+        until: {type: text, max: 10, about: "Last day, such as 2027-03-31."}
+  deny: {type: any, since: 5}

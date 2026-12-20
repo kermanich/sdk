@@ -84,6 +84,14 @@ pub enum Request {
         copy: Id,
         node: Id,
     },
+    /// For a node: a certificate that names the workload of this copy. The private key stays on the
+    /// node. Whatever name the request contains is ignored: the courier takes it from `Placements`.
+    Certificate {
+        copy: Id,
+        node: Id,
+        /// PKCS #10, as DER.
+        csr: Vec<u8>,
+    },
     /// Registers the public key of a node (X25519, 32 bytes). Refused if another key is known.
     NodeKey {
         node: Id,
@@ -104,8 +112,20 @@ pub enum Reply {
     Ok,
     Values(Vec<(String, Hidden)>),
     Envelope(Sealed),
+    Certificate(Certificate),
     Exists(bool),
     Health(Result<String, Fault>),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Certificate {
+    /// PEM: the certificate, then everything between it and the authority.
+    pub chain: String,
+    /// PEM: every authority that callers have to trust, the next one as well while it changes.
+    pub ca: String,
+    /// In milliseconds, by the courier's clock.
+    pub from: u64,
+    pub until: u64,
 }
 
 /// HPKE (X25519, HKDF-SHA256, ChaCha20-Poly1305). `bound_to` is authenticated with the content.

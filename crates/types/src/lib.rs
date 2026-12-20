@@ -13,7 +13,7 @@ use std::{
     sync::{Arc, LazyLock, RwLock},
 };
 
-const FILES: [(&str, &str); 10] = [
+const FILES: [(&str, &str); 13] = [
     ("service.yaml", include_str!("../definitions/service.yaml")),
     ("job.yaml", include_str!("../definitions/job.yaml")),
     ("config.yaml", include_str!("../definitions/config.yaml")),
@@ -23,6 +23,9 @@ const FILES: [(&str, &str); 10] = [
     ("entry.yaml", include_str!("../definitions/entry.yaml")),
     ("postgres.yaml", include_str!("../definitions/postgres.yaml")),
     ("workflow.yaml", include_str!("../definitions/workflow.yaml")),
+    ("stateful-service.yaml", include_str!("../definitions/stateful-service.yaml")),
+    ("node-service.yaml", include_str!("../definitions/node-service.yaml")),
+    ("network-policy.yaml", include_str!("../definitions/network-policy.yaml")),
     ("sim.yaml", include_str!("../definitions/sim.yaml")),
 ];
 
@@ -130,7 +133,7 @@ mod tests {
 
     #[test]
     fn all_definitions_load() {
-        assert_eq!(all().len(), 14);
+        assert_eq!(all().len(), 17);
         let s = get("Service").unwrap();
         assert_eq!(s.name, "core/Service");
         let Type::Object(f) = &s.spec.ty else { panic!() };

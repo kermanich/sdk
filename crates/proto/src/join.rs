@@ -68,7 +68,7 @@ pub struct Accepted {
 
 const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 /// The variant for URLs, without padding, so that a double click selects all of it.
-fn base64(b: &[u8]) -> String {
+pub(crate) fn base64(b: &[u8]) -> String {
     let mut out = String::new();
     for c in b.chunks(3) {
         let n = c.iter().fold(0u32, |n, b| n << 8 | u32::from(*b)) << (8 * (3 - c.len()));
@@ -76,7 +76,7 @@ fn base64(b: &[u8]) -> String {
     }
     out
 }
-fn unbase64(t: &str) -> Option<Vec<u8>> {
+pub(crate) fn unbase64(t: &str) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     for c in t.as_bytes().chunks(4) {
         let mut n = 0u32;

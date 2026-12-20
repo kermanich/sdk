@@ -1,0 +1,126 @@
+//! Questions about the machines of an installation: its nodes, and the members of the store.
+use crate::{node::CoreAt, tls::PublicKey, wire};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ClusterRequest {
+    Nodes,
+    /// Answered with a token for one machine, once, within 15 minutes.
+    AddNode {
+        name: String,
+        labels: BTreeMap<String, String>,
+    },
+    /// A person has compared the fingerprint with the one on the machine's screen.
+    AcceptNode {
+        name: String,
+        fingerprint: String,
+    },
+    Label {
+        name: String,
+        set: BTreeMap<String, String>,
+        remove: Vec<String>,
+    },
+    /// The node gets no new copies, and its copies move. Ends by itself after `for_ms`.
+    Drain {
+        name: String,
+        reason: String,
+        for_ms: u64,
+    },
+    Undrain {
+        name: String,
+    },
+    /// A person states that this machine is off, in the boot with this ID, and will not come back by
+    /// itself. Volumes may then be used elsewhere.
+    ConfirmDead {
+        name: String,
+        boot: String,
+        reason: String,
+    },
+    /// Refused while anything is left on it.
+    RemoveNode {
+        name: String,
+    },
+    Members,
+    /// Answered with a token for one more member of the store.
+    AddMember {
+        name: String,
+    },
+    /// From a machine that wants to become a member. Asking again is the same request.
+    JoinMember(Box<JoinMember>),
+    /// Refused if two or four voting members would remain.
+    RetireMember {
+        name: String,
+    },
+    /// Another member takes the lead.
+    HandOver,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JoinMember {
+    pub secret: String,
+    /// Made together with the empty store.
+    pub id: u64,
+    pub name: String,
+    /// `host:port` for the other members.
+    pub address: String,
+    pub key: PublicKey,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum ClusterReply {
+    Nodes(Vec<NodeView>),
+    Members(Vec<MemberView>),
+    Token(String),
+    /// What the new member will have to know.
+    Joined {
+        installation: String,
+        members: Vec<PublicKey>,
+    },
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct NodeView {
+    pub name: String,
+    pub id: String,
+    /// `joining`, `ready`, `closed`, `silent`, `unreachable`, `lost`, `dead`
+    pub state: String,
+    pub why: String,
+    pub since: u64,
+    pub labels: BTreeMap<String, String>,
+    pub copies: u32,
+    pub cpu_milli: (u64, u64),
+    pub memory_bytes: (u64, u64),
+    pub address: String,
+    pub boot: String,
+    /// Of its key. Compare it before accepting.
+    pub fingerprint: String,
+    /// What still stands in the way of a drain.
+    pub left: Vec<String>,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MemberView {
+    pub name: String,
+    pub id: u64,
+    pub address: String,
+    pub leads: bool,
+    pub votes: bool,
+    /// Last record that it has applied, and milliseconds since it said so.
+    pub applied: Option<(u64, u64)>,
+}
+
+/// What `kermanich member add` prints, as `kc1.` and base64 of CBOR.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemberToken {
+    pub cores: Vec<CoreAt>,
+    pub installation: String,
+    pub name: String,
+    pub secret: String,
+}
+const MARK: &str = "kc1.";
+impl MemberToken {
+    pub fn write(&self) -> std::io::Result<String> {
+        Ok(format!("{MARK}{}", crate::join::base64(&wire::encode(self)?)))
+    }
+    pub fn read(text: &str) -> Option<MemberToken> {
+        wire::decode(&crate::join::unbase64(text.trim().strip_prefix(MARK)?)?).ok()
+    }
+}

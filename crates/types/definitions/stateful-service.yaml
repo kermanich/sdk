@@ -1,0 +1,37 @@
+definition: core/StatefulService
+version: 1.0.0
+about: Numbered copies of a program. Each keeps its name, address and disks when it restarts. Never two of one number.
+holdsData: true
+spec:
+  copies: {type: int, min: 0, max: 1000, default: 1, about: How many copies run.}
+  ports:
+    about: What callers of the whole set use. Each one leads to a named port of a container.
+    type: list
+    of:
+      type: object
+      fields:
+        name: {type: text, max: 50, about: "Default: the protocol."}
+        port: {type: int, min: 1, max: 65535, required: true, about: The port that callers use.}
+        to: {type: text, max: 50, required: true, onChange: newVersion, about: Name of a port of the main container.}
+        protocol: {type: enum, values: [http, grpc, tcp, udp], default: tcp, onChange: newVersion}
+  pod: {type: any, required: true, onChange: newVersion, about: "The containers. See `explain Pod`."}
+  uses: {type: any, onChange: newVersion, about: "What the program connects to. See `explain Uses`."}
+  volumes:
+    type: map
+    about: Disks of each copy. They stay with its number.
+    of:
+      type: object
+      fields:
+        size: {type: size, required: true, growOnly: true, about: Of each copy. It can only grow.}
+        mount: {type: text, max: 200, required: true, onChange: newVersion, about: Path in the container.}
+        container: {type: text, max: 50, onChange: newVersion, about: "Default: the main container."}
+        filesystem: {type: enum, values: [ext4, none], default: ext4, onChange: refused}
+        keepAfterDelete: {type: duration, default: 7d, smallerLoses: time to undo a delete}
+  maxDown: {type: int, min: 1, max: 1000, default: 1, about: "Copies that may be down at a time, whatever the reason."}
+  start: {type: enum, values: [together, oneByOne], default: together, about: "Order of the very first start. After a power cut all start together."}
+  spread: {type: any, since: 5}
+  questions: {type: any, since: 5}
+  move: {type: any, since: 5}
+  order: {type: any, since: 5}
+operations:
+  replace: {loses: what only the copies on machines that a person confirmed dead had}

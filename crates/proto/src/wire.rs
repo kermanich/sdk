@@ -149,6 +149,20 @@ pub async fn call<Q: Serialize, A: DeserializeOwned>(path: &Path, q: &Q) -> Resu
     a.next().await?.ok_or_else(|| Fault::new("Interrupted", "no answer"))
 }
 
+/// One question, one answer, on a connection that exists already.
+pub async fn call_over<Q: Serialize, A: DeserializeOwned>(
+    mut s: impl AsyncRead + AsyncWrite + Unpin,
+    q: &Q,
+) -> Result<A, Fault> {
+    let broken = |e: io::Error| Fault::new("Interrupted", format!("the connection broke: {e}"));
+    send(&mut s, q).await.map_err(broken)?;
+    match receive::<Answer<A>>(&mut s).await.map_err(broken)? {
+        Some(Answer::Item(t) | Answer::Last(t)) => Ok(t),
+        Some(Answer::Fault(f)) => Err(f),
+        None => Err(Fault::new("Interrupted", "the other side closed before it answered")),
+    }
+}
+
 /// Sends answers before the last one.
 pub struct Early<T>(mpsc::Sender<T>);
 impl<T> Early<T> {
@@ -189,44 +203,60 @@ where
         let f = f.clone();
         tokio::spawn(async move {
             let Ok(who) = s.peer_cred() else { return };
-            let (mut r, mut w) = s.into_split();
-            let q = match receive::<Q>(&mut r).await {
-                Ok(Some(q)) => q,
-                Ok(None) => return,
-                Err(e) => {
-                    let bad = Fault::new("BadRequest", format!("cannot read the request: {e}"));
-                    let _ = send(&mut w, &Answer::<A>::Fault(bad)).await;
-                    return;
-                }
-            };
-            let (tx, mut rx) = mpsc::channel(64);
-            let (more, inbox) = mpsc::channel(4);
-            let work = f(who, q, Early(tx), inbox);
-            let left = until_left(r, more);
-            tokio::pin!(work, left);
-            let last = loop {
-                tokio::select! {
-                    biased;
-                    Some(a) = rx.recv() => {
-                        // A caller that leaves while it is not reading must be noticed too.
-                        let a = Answer::Item(a);
-                        tokio::select! {
-                            sent = send(&mut w, &a) => if sent.is_err() { return },
-                            () = &mut left => return,
-                        }
-                    }
-                    x = &mut work => break x,
-                    () = &mut left => return,
-                }
-            };
-            while let Ok(a) = rx.try_recv() {
-                if send(&mut w, &Answer::Item(a)).await.is_err() {
-                    return;
-                }
+            if let Some((s, q)) = question::<Q>(s).await {
+                answer(s, |early, more| f(who, q, early, more)).await;
             }
-            let _ = send(&mut w, &last.map_or_else(Answer::Fault, Answer::Last)).await;
         });
     }
+}
+/// The question that a caller begins with. `None`: there is none, and the caller knows.
+pub async fn question<Q: DeserializeOwned>(mut s: UnixStream) -> Option<(UnixStream, Q)> {
+    match receive::<Q>(&mut s).await {
+        Ok(q) => q.map(|q| (s, q)),
+        Err(e) => {
+            let bad = Fault::new("BadRequest", format!("cannot read the request: {e}"));
+            refuse(s, bad).await;
+            None
+        }
+    }
+}
+pub async fn refuse(mut s: UnixStream, f: Fault) {
+    let _ = send(&mut s, &Answer::<()>::Fault(f)).await;
+}
+/// Answers one question that has been read already.
+pub async fn answer<I, A, Fut>(s: UnixStream, f: impl FnOnce(Early<A>, mpsc::Receiver<I>) -> Fut)
+where
+    I: DeserializeOwned,
+    A: Serialize,
+    Fut: Future<Output = Result<A, Fault>>,
+{
+    let (r, mut w) = s.into_split();
+    let (tx, mut rx) = mpsc::channel(64);
+    let (more, inbox) = mpsc::channel(4);
+    let work = f(Early(tx), inbox);
+    let left = until_left(r, more);
+    tokio::pin!(work, left);
+    let last = loop {
+        tokio::select! {
+            biased;
+            Some(a) = rx.recv() => {
+                // A caller that leaves while it is not reading must be noticed too.
+                let a = Answer::Item(a);
+                tokio::select! {
+                    sent = send(&mut w, &a) => if sent.is_err() { return },
+                    () = &mut left => return,
+                }
+            }
+            x = &mut work => break x,
+            () = &mut left => return,
+        }
+    };
+    while let Ok(a) = rx.try_recv() {
+        if send(&mut w, &Answer::Item(a)).await.is_err() {
+            return;
+        }
+    }
+    let _ = send(&mut w, &last.map_or_else(Answer::Fault, Answer::Last)).await;
 }
 /// Passes messages on, and returns when the caller has left or says something that nobody expects.
 async fn until_left<I: DeserializeOwned>(mut r: OwnedReadHalf, to: mpsc::Sender<I>) {
