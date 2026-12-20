@@ -1,0 +1,12 @@
+definition: core/Domain
+version: 1.0.0
+about: One more name inside the installation for something that has an address. Nothing is published outside yet.
+spec:
+  dnsName: {type: text, min: 3, max: 253, required: true, onChange: refused, about: "The full name, such as orders.internal.example."}
+  visibility: {type: enum, values: [internal], default: internal, about: Who gets an answer.}
+  to: {type: text, max: 200, required: true, about: "Whose address is answered, such as Service/orders of the same namespace."}
+  records: {type: any, since: 5}
+  certificate: {type: any, since: 5}
+  zone: {type: any, since: 5}
+  grants: {type: any, since: 5}
+  dns: {type: any, since: 5}

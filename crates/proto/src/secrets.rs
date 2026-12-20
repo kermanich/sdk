@@ -105,6 +105,10 @@ pub enum Request {
     Exists {
         what: VersionRef,
     },
+    /// The OpenBao at this IP address is gone for good and counts no more. From the core only.
+    RetireMember {
+        address: String,
+    },
     Health,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -155,6 +159,9 @@ pub struct PlacedCopy {
     pub copy: Id,
     pub node: Id,
     pub secrets: Vec<VersionRef>,
+    /// Whose name its certificates carry. `None`: it gets none.
+    #[serde(default)]
+    pub identity: Option<Id>,
 }
 
 #[cfg(test)]

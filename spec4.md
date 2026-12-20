@@ -1,6 +1,6 @@
 # sdk, build 4: many nodes, one truth
 
-Status: scope, interfaces and final test are fixed, 2026-12-19. Details follow from `LESSONS3.md`.
+Status: built, 2026-12-20. Section 10 says where the messages differ from this text. What is missing is listed in `CUT4.md` of `core` and `node`.
 
 Protocol details are those of [`node.md`](https://github.com/kermanich/design/blob/main/base-resources/node.md) and [`node-network.md`](https://github.com/kermanich/design/blob/main/base-resources/node-network.md), section 6 of each.
 
@@ -78,3 +78,15 @@ The protocol rules were checked against Kubernetes, Cilium, WireGuard and nftabl
 10,000 seeds run without a violation, and each rule above, switched off once, is detected.
 
 **Order:** hours 0–2, one agent, then frozen. **Cut first:** checksums every hour, roles finer than four. **Never cut:** terms, explicit stop, the simulator checks. Size: 4,000–5,000 lines including tests *(estimate)*.
+
+## 10. As built
+
+- **The messages are Rust types in CBOR** (`crates/proto/src/{node,cluster,secrets,client}.rs`), as in the builds before. The proto listings above give their meaning.
+- **Joining is one message that may be repeated**, over TLS 1.3 with the keys of both sides. The handshake proves the node's key, so there is no challenge of our own.
+- **Every connection uses keys instead of a certificate authority** (`crates/proto/src/tls.rs`). Who may connect is the list of nodes and members in the store.
+- **Lists of the network are sent whole** when something in them changed, not as entries. At 3 machines this is nothing; at thousands it has to change. Assignments are sent one by one, as before.
+- **The checksum every hour** is not built.
+- **Roles** are four and live in `crates/proto/src/cluster.rs`. `Role`, `Grant`, `NodeGroup`, `NodeNetwork` and `HostAccessGrant` have no definition for files yet.
+- **Identity:** `Request::Certificate{copy, node, csr}` to the courier. Tokens are not built.
+- **The simulator** for the store is in `core/crates/store/src/sim`, the one for many nodes in `core/crates/control/src/tests/cluster.rs`. Links cut in one direction exist for the store only.
+- **Seeds:** more than 30,000 of the store, of which 10,000 with five members, each 30 s long. No violation.

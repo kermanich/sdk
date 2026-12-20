@@ -7,6 +7,19 @@ use std::collections::{BTreeMap, BTreeSet};
 #[serde(deny_unknown_fields)]
 pub struct Pod {
     pub containers: BTreeMap<String, Container>,
+    #[serde(default)]
+    pub identity: Identity,
+}
+/// Who the copies are for others.
+#[derive(Clone, Debug, PartialEq, Default, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Identity {
+    /// `Identity/billing` of the same namespace. Default: the workload itself.
+    #[serde(rename = "as")]
+    pub acts_as: Option<String>,
+    /// `tls.crt`, `tls.key` and `ca.crt` in `/run/identity`, renewed there.
+    #[serde(default)]
+    pub certificate: bool,
 }
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -307,6 +320,11 @@ pub fn read(spec: &Value) -> Result<(Pod, Vec<Use>), Vec<Problem>> {
 }
 
 fn check_pod(pod: &Pod, uses: &[Use], no: &mut impl FnMut(&str, String)) {
+    if let Some(a) = &pod.identity.acts_as
+        && !a.strip_prefix("Identity/").is_some_and(kermanich_file::load::valid_name)
+    {
+        no("spec.pod.identity.as", "names an `Identity/<name>` of the same namespace".into());
+    }
     let mains = pod.containers.values().filter(|c| c.role == Role::Main).count();
     if mains != 1 {
         no("spec.pod.containers", format!("needs exactly one main container, found {mains}"));

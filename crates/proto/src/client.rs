@@ -46,6 +46,13 @@ pub enum Request {
         namespace: String,
         label: String,
     },
+    /// Whether one program may connect to another, and what says so. Answered with `Why`.
+    Reach {
+        namespace: String,
+        from: String,
+        /// `Service/shop`, or `/other/namespace/Service/shop`.
+        to: String,
+    },
     History {
         namespace: String,
         label: String,

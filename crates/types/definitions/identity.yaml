@@ -1,0 +1,6 @@
+definition: core/Identity
+version: 1.0.0
+about: A party that several workloads act as. A workload alone needs none, because it has an identity of its own.
+spec:
+  external: {type: any, since: 5}
+  provider: {type: any, since: 5}

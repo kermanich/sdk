@@ -64,6 +64,10 @@ impl SecretKey {
     pub fn from_seed(seed: [u8; 32]) -> SecretKey {
         SecretKey(Zeroizing::new(seed))
     }
+    /// The secret itself, to carry it to another machine of the same owner.
+    pub fn seed(&self) -> Zeroizing<[u8; 32]> {
+        self.0.clone()
+    }
     /// Reads the key, or makes it if there is no file. A file that cannot be read as a key is an
     /// error: a new key in its place would be another machine.
     pub fn load_or_create(path: &Path) -> io::Result<SecretKey> {

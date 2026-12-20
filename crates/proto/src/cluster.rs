@@ -54,6 +54,42 @@ pub enum ClusterRequest {
     },
     /// Another member takes the lead.
     HandOver,
+    /// Answered by the member on this machine itself, after reading everything that it has.
+    Content,
+    /// Who may do what.
+    Grants,
+    /// Replaces the role that this person has in exactly this namespace.
+    Grant {
+        person: String,
+        namespace: String,
+        role: Role,
+    },
+    Ungrant {
+        person: String,
+        namespace: String,
+    },
+}
+/// Each one may do what those before it may.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Role {
+    Viewer,
+    /// Changes what runs.
+    Developer,
+    /// Permits, answers, drains.
+    Operator,
+    /// Says who may do what, and reads secrets by running commands in copies.
+    Owner,
+}
+impl Role {
+    pub const ALL: [(&'static str, Role); 4] = [
+        ("viewer", Role::Viewer),
+        ("developer", Role::Developer),
+        ("operator", Role::Operator),
+        ("owner", Role::Owner),
+    ];
+    pub fn name(self) -> &'static str {
+        Self::ALL.iter().find(|x| x.1 == self).map_or("", |x| x.0)
+    }
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JoinMember {
@@ -71,11 +107,26 @@ pub enum ClusterReply {
     Nodes(Vec<NodeView>),
     Members(Vec<MemberView>),
     Token(String),
+    /// Two members at the same revision have the same hash, or one of them is wrong.
+    Content {
+        member: String,
+        revision: u64,
+        hash: String,
+    },
     /// What the new member will have to know.
     Joined {
         installation: String,
         members: Vec<PublicKey>,
     },
+    Grants(Vec<GrantView>),
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GrantView {
+    pub person: String,
+    pub namespace: String,
+    pub role: Role,
+    pub by: String,
+    pub since: u64,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct NodeView {
@@ -114,6 +165,9 @@ pub struct MemberToken {
     pub installation: String,
     pub name: String,
     pub secret: String,
+    /// For the same machine as a node, a `kj1.` token.
+    #[serde(default)]
+    pub node: Option<String>,
 }
 const MARK: &str = "kc1.";
 impl MemberToken {
