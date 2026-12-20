@@ -19,6 +19,9 @@ pub enum Question {
     Machine { name: String },
     /// Open pull requests and those merged lately, with the plans of this installation.
     Pulls,
+    /// May whoever asks deploy into all of these? Refused like any other request if not. For the console,
+    /// which commits with its own credentials.
+    MayDeploy { namespaces: Vec<String> },
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Told {
@@ -27,6 +30,8 @@ pub enum Told {
     Versions(Versions),
     Machine(Vec<OnMachine>),
     Pulls(Vec<PullView>),
+    /// The answer to `MayDeploy`.
+    Allowed,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
