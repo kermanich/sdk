@@ -69,6 +69,25 @@ The version of a workload is the digest of its pod, port mappings and the exact 
 - **Usage** comes with each `Pulse`, as counters from control groups. It is kept for an hour in memory and is never written down. A missing number is unknown, never 0.
 - **`Source` and `Commits`** read the core's own copy of a trusted repository. `branch` names another branch of it, for a plan only. The core has no way to write to a repository.
 
+## Operations, claims and runs (build 2)
+
+- **An operation is a row, not a call.** `Operation.details` shows who asked, the phase, the steps and the result. Operations of one object run one after another, in the order they were asked. Finished ones are listed with `Operations { all: true }`.
+- **`Unknown` does not end by itself.** A person answers the question that belongs to it.
+- **Claims** (`pause`, `freeze`, `hold`, `scale`) end after 24 hours unless the caller gives another time, and after 7 days at the latest. They block no other operation. A paused rollout still goes back when its version is bad.
+- **`Allow` no longer permits anything.** `Approval` gives the bytes to sign, `Approve` brings them back with the signature. The core keeps nothing in between: it reads the bytes again and compares each field with the operation as it is now. A signature counts once.
+- The signer's machine shows `approval::Content::decode(bytes)`, and nothing that the core says beside it. `kermanich-sign` reads and writes the signatures.
+
+## Health and versions
+
+- **`health::Answer::judge` is the only way from an answer to a decision.** Only `Value` within the limit is good, `Partial` can only be bad, everything else is unknown.
+- `node::Service.split` gives weights to versions. The time of a rollout step starts when every node has confirmed the revision that carries them.
+
+## State repository
+
+- Branch `installation/<name>` is written by that installation only, `run/<id>` by the home of the run only. Every write names the state that it replaces (`Exchange::write_if_unchanged`), and a refused write means: read again.
+- A commit without a signature of a known installation does not count, whatever is in it.
+- A `RequestFile` asks and never orders. An installation that does not like it answers `Failed` with a reason.
+
 ## Status fields that others read
 
 | Kind | Fields |

@@ -1,7 +1,10 @@
 //! The contract of an engine. `next` decides and names one outside call; the core checks it at the
 //! deletion gate and writes the intent down; only then does `perform` act.
-use crate::{BoxFuture, Fault};
-use kermanich_model::{Id, Loss, Object, PlanLine, Value};
+use crate::{
+    BoxFuture, Fault,
+    cloud::{AdoptRequest, AdoptResult, Drift, InCloud, Inventory, Look, MissingRight},
+};
+use kermanich_model::{Id, Loss, Maturity, Object, PlanLine, Value};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -14,6 +17,9 @@ pub struct Manifest {
     pub child_kinds: Vec<String>,
     /// Engines without this get no network.
     pub needs_network: bool,
+    /// Works in accounts of a cloud: its objects need a target with a place, and calls a credential.
+    #[serde(default)]
+    pub in_cloud: bool,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TypeInfo {
@@ -23,6 +29,9 @@ pub struct TypeInfo {
     pub longest_call_seconds: u32,
     /// How long a listing or lookup may lag behind.
     pub listing_delay_seconds: u32,
+    /// `None` for types that no cloud describes.
+    #[serde(default)]
+    pub maturity: Option<Maturity>,
 }
 
 /// Everything an engine gets to know about one object. It keeps nothing itself.
@@ -48,6 +57,9 @@ pub struct Subject {
     pub operation: Option<String>,
     /// Milliseconds since 1970. Engines never read a clock themselves.
     pub now: u64,
+    /// Only for objects whose target names an account.
+    #[serde(default)]
+    pub cloud: Option<InCloud>,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct DoneStep {
@@ -142,6 +154,15 @@ pub struct Next {
     pub engine_state: Value,
     pub status: Value,
     pub connection: Option<Connection>,
+    /// Differences that nobody ordered. The engine only names them; the core decides.
+    #[serde(default)]
+    pub drift: Vec<Drift>,
+}
+impl Next {
+    /// A step with nothing else to say.
+    pub fn new(step: Step) -> Next {
+        Next { step, engine_state: Value::Null, status: Value::Null, connection: None, drift: vec![] }
+    }
 }
 
 /// What users of this object get. Secret parts are references.
@@ -176,6 +197,11 @@ pub enum Outcome {
         why: String,
     },
     Throttled {
+        after_seconds: u32,
+    },
+    /// Accepted, and still running on the other side. The same call with the same token continues it.
+    Working {
+        why: String,
         after_seconds: u32,
     },
     /// We do not know whether it took effect.
@@ -217,6 +243,28 @@ pub trait Engine: Send + Sync {
     fn find<'a>(&'a self, p: &'a Perform) -> BoxFuture<'a, Result<Vec<Found>, Fault>>;
     /// Everything that carries the owner mark of this installation.
     fn list<'a>(&'a self, installation: &'a str) -> BoxFuture<'a, Result<Vec<Found>, Fault>>;
+
+    // Only engines with `Manifest.in_cloud` answer the rest. None of it has side effects.
+
+    /// Everything in one account that carries an owner mark of this installation.
+    fn marked<'a>(&'a self, _: &'a Look) -> BoxFuture<'a, Result<Vec<Found>, Fault>> {
+        Box::pin(async { Err(not_in_cloud()) })
+    }
+    /// Everything that exists in one account, whoever made it.
+    fn inventory<'a>(&'a self, _: &'a Look) -> BoxFuture<'a, Result<Inventory, Fault>> {
+        Box::pin(async { Err(not_in_cloud()) })
+    }
+    /// Reads one outside object and describes it as a spec.
+    fn adopt<'a>(&'a self, _: &'a AdoptRequest) -> BoxFuture<'a, Result<AdoptResult, Fault>> {
+        Box::pin(async { Err(not_in_cloud()) })
+    }
+    /// Rights for these kinds that the lent credential's role lacks.
+    fn rights<'a>(&'a self, _: &'a Look) -> BoxFuture<'a, Result<Vec<MissingRight>, Fault>> {
+        Box::pin(async { Err(not_in_cloud()) })
+    }
+}
+fn not_in_cloud() -> Fault {
+    Fault::new("NotInCloud", "this engine does not work in accounts of a cloud")
 }
 
 /// The same contract over a socket.
@@ -230,6 +278,10 @@ pub enum Request {
     Perform(Box<Perform>),
     Find(Box<Perform>),
     List(String),
+    Marked(Box<Look>),
+    Inventory(Box<Look>),
+    Adopt(Box<AdoptRequest>),
+    Rights(Box<Look>),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Reply {
@@ -240,6 +292,9 @@ pub enum Reply {
     Plan(Vec<PlanLine>),
     Outcome(Outcome),
     Found(Vec<Found>),
+    Inventory(Inventory),
+    Adopted(Box<AdoptResult>),
+    Rights(Vec<MissingRight>),
 }
 
 /// Answers one request from an `Engine`.
@@ -253,5 +308,9 @@ pub async fn answer(e: &dyn Engine, r: Request) -> Result<Reply, Fault> {
         Request::Perform(p) => Reply::Outcome(e.perform(&p).await),
         Request::Find(p) => Reply::Found(e.find(&p).await?),
         Request::List(i) => Reply::Found(e.list(&i).await?),
+        Request::Marked(l) => Reply::Found(e.marked(&l).await?),
+        Request::Inventory(l) => Reply::Inventory(e.inventory(&l).await?),
+        Request::Adopt(a) => Reply::Adopted(Box::new(e.adopt(&a).await?)),
+        Request::Rights(l) => Reply::Rights(e.rights(&l).await?),
     })
 }

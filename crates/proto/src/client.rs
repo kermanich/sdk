@@ -1,5 +1,7 @@
 //! What the command line asks the core.
 use crate::{
+    approval::Approver,
+    change::{ClaimKind, Details, RolloutOrder, RunView},
     node::{SessionEvent, Size},
     secrets::Hidden,
 };
@@ -154,6 +156,56 @@ pub enum Request {
         folder: String,
         limit: u32,
     },
+    /// The exact bytes to sign for an operation that waits. Answered with `Reply::Approval`.
+    Approval {
+        id: String,
+    },
+    /// A signature over what `Approval` gave: an armoured SSH signature with the namespace
+    /// `kermanich-approval`. It counts once.
+    Approve {
+        content: Vec<u8>,
+        signature: String,
+    },
+    Approvers,
+    /// Waits for signatures itself, unless it is the first one.
+    AddApprover(Approver),
+    RemoveApprover {
+        name: String,
+    },
+    /// Everything that was asked and is not forgotten yet, newest last.
+    Operations {
+        /// Also those that are over.
+        all: bool,
+    },
+    Claim {
+        namespace: String,
+        label: String,
+        kind: ClaimKind,
+        /// For `Scale`: the least number of copies.
+        value: u32,
+        for_ms: u64,
+        reason: String,
+    },
+    /// Ends a claim, or takes back an operation that has not begun.
+    Cancel {
+        id: String,
+    },
+    Rollout {
+        namespace: String,
+        label: String,
+        order: RolloutOrder,
+        reason: String,
+    },
+    StartWorkflow {
+        namespace: String,
+        name: String,
+        inputs: Vec<(String, String)>,
+    },
+    /// Runs of workflows and promotions, newest last.
+    WorkflowRuns {
+        /// Namespace and label. `None`: all.
+        of: Option<(String, String)>,
+    },
 }
 
 /// Follows `Request::Exec` with `more`.
@@ -174,13 +226,17 @@ pub enum Reply {
     Why(Vec<WhyLine>),
     History(Vec<AuditEntry>),
     Text(String),
-    Operation(Operation),
+    Operation(Box<Operation>),
     Session(SessionEvent),
     Changes(Changes),
     Runs(Vec<Value>),
     Usage(Usage),
     Source(Box<Source>),
     Commits(Vec<Commit>),
+    Approval(Vec<u8>),
+    Approvers(Vec<Approver>),
+    Operations(Vec<Operation>),
+    WorkflowRuns(Vec<RunView>),
 }
 
 /// One object in a few words: enough for lists and trees of ten thousand.
@@ -314,6 +370,8 @@ pub struct Operation {
     pub question: String,
     #[serde(default)]
     pub answers: Vec<String>,
+    #[serde(default)]
+    pub details: Details,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Listed {

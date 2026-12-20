@@ -132,17 +132,17 @@ pub enum Purpose {
     Node,
     Person,
     Member,
-    /// From node to node, inside the tunnel.
-    Neighbour,
+    /// From a node to the courier on a core's machine. The core passes it on unchanged.
+    Courier,
 }
 impl Purpose {
-    const ALL: [Purpose; 4] = [Purpose::Node, Purpose::Person, Purpose::Member, Purpose::Neighbour];
+    const ALL: [Purpose; 4] = [Purpose::Node, Purpose::Person, Purpose::Member, Purpose::Courier];
     fn name(self) -> &'static [u8] {
         match self {
             Purpose::Node => b"kermanich-node/1",
             Purpose::Person => b"kermanich-person/1",
             Purpose::Member => b"kermanich-member/1",
-            Purpose::Neighbour => b"kermanich-neighbour/1",
+            Purpose::Courier => b"kermanich-courier/1",
         }
     }
 }

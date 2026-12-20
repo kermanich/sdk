@@ -23,6 +23,19 @@ pub struct Target {
     pub namespace: String,
     /// Delete everything of this target, through the gate.
     pub retire: bool,
+    /// The account that objects of a cloud live in.
+    pub account: Option<Account>,
+}
+/// `aws: {account: "123456789012", region: eu-north-1, manage: false, drift: report}`
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Account {
+    pub cloud: String,
+    pub account: String,
+    pub region: String,
+    /// False: read and compare, never write. What nobody wrote counts as false.
+    pub manage: bool,
+    /// Differences that nobody ordered are put right, where nothing can be lost.
+    pub correct: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Loaded {
@@ -40,6 +53,8 @@ pub struct Desired {
     pub spec: Value,
     pub file: String,
     pub line: u32,
+    /// Name of an object that exists already in the cloud. It is taken over, never created.
+    pub adopt: Option<String>,
     /// Where values came from, by dotted path from `spec`: file and line.
     pub sources: BTreeMap<String, (String, u32)>,
 }
@@ -216,7 +231,7 @@ type Package = (String, Option<String>, u32);
 fn target_of(file: &str, text: &[u8]) -> Result<(Target, Vec<Package>), FileError> {
     let doc = one_doc(file, text)?;
     let h = Header { file, doc: &doc };
-    h.only(&["target", "installation", "namespace", "packages", "retire"])?;
+    h.only(&["target", "installation", "namespace", "packages", "retire", "aws"])?;
     let namespace = h.text("namespace")?;
     if !namespace.strip_prefix('/').is_some_and(|n| n.split('/').all(valid_name)) {
         return Err(h.err("namespace", "`namespace` is a path such as /shop"));
@@ -225,6 +240,10 @@ fn target_of(file: &str, text: &[u8]) -> Result<(Target, Vec<Package>), FileErro
         None => false,
         Some(Value::Bool(b)) => *b,
         Some(_) => return Err(h.err("retire", "`retire` is true or false")),
+    };
+    let account = match doc.value.get("aws") {
+        None => None,
+        Some(_) => Some(account_of(&h, "aws")?),
     };
     let mut packages = Vec::new();
     match doc.value.get("packages") {
@@ -253,8 +272,44 @@ fn target_of(file: &str, text: &[u8]) -> Result<(Target, Vec<Package>), FileErro
         }
         Some(_) => return Err(h.err("packages", "`packages` is a list")),
     }
-    let t = Target { id: h.id("target")?, installation: h.text("installation")?, namespace, retire };
+    let t = Target { id: h.id("target")?, installation: h.text("installation")?, namespace, retire, account };
     Ok((t, packages))
+}
+fn account_of(h: &Header, cloud: &str) -> Result<Account, FileError> {
+    let path = |k: &str| [cloud.to_owned(), k.to_owned()];
+    let err = |k: &str, what: String| FileError { file: h.file.into(), line: h.doc.line_of(&path(k)), what };
+    let Some(m) = h.doc.value.get(cloud).and_then(Value::as_map) else {
+        return Err(h.err(cloud, format!("`{cloud}` is a map with account and region")));
+    };
+    if let Some(k) = m.keys().find(|k| !["account", "region", "manage", "drift"].contains(&k.as_str())) {
+        return Err(err(k, format!("`{k}` is not known here")));
+    }
+    let text = |k: &str| m.get(k).and_then(Value::as_text).unwrap_or_default().to_owned();
+    let (account, region) = (text("account"), text("region"));
+    if account.len() != 12 || !account.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(err("account", "`account` is a number of 12 digits in quotes".into()));
+    }
+    let plain = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-';
+    if region.len() < 8 || !region.bytes().all(plain) {
+        return Err(err("region", "`region` is a name such as eu-north-1".into()));
+    }
+    let manage = match m.get("manage") {
+        None => false,
+        Some(Value::Bool(b)) => *b,
+        Some(_) => return Err(err("manage", "`manage` is true or false".into())),
+    };
+    let correct = match m.get("drift").map(Value::as_text) {
+        None | Some(Some("report")) => false,
+        Some(Some("correct")) if manage => true,
+        Some(Some("correct")) => {
+            return Err(err("drift", "`drift: correct` needs `manage: true`".into()));
+        }
+        Some(Some("pullRequest")) => {
+            return Err(err("drift", "`pullRequest` is not built yet. Use report or correct".into()));
+        }
+        Some(_) => return Err(err("drift", "`drift` is report or correct".into())),
+    };
+    Ok(Account { cloud: cloud.into(), account, region, manage, correct })
 }
 fn namespace_of(file: &str, text: &[u8]) -> Result<(String, Id), FileError> {
     let doc = one_doc(file, text)?;
@@ -306,7 +361,7 @@ impl Loader {
     }
     fn object(&mut self, file: &str, doc: &Doc, namespace: &str, own: bool) -> Result<(), FileError> {
         let h = Header { file, doc };
-        h.only(&["kind", "name", "spec", "remove"])?;
+        h.only(&["kind", "name", "spec", "remove", "adopt"])?;
         let (kind, name) = (h.text("kind")?, h.text("name")?);
         if !valid_name(&name) {
             return Err(
@@ -322,6 +377,13 @@ impl Loader {
             None => false,
             Some(Value::Bool(true)) if own => true,
             Some(_) => return Err(h.err("remove", "`remove: true` belongs into a target only")),
+        };
+        let adopt = match doc.value.get("adopt") {
+            None => None,
+            Some(Value::Text(t)) if !t.is_empty() && t.len() <= 2048 => Some(t.clone()),
+            Some(_) => {
+                return Err(h.err("adopt", "`adopt` is the name that the cloud gave the object, in quotes"));
+            }
         };
         let sources: BTreeMap<String, (String, u32)> = doc
             .starts
@@ -339,6 +401,9 @@ impl Loader {
                 merge(&mut e.d.spec, spec, "spec", &mut e.d.sources);
                 e.d.sources.extend(sources);
                 e.own = true;
+                if adopt.is_some() {
+                    e.d.adopt = adopt;
+                }
                 e.removed = removed;
                 Ok(())
             }
@@ -351,6 +416,7 @@ impl Loader {
                     kind,
                     name,
                     spec,
+                    adopt,
                     file: file.into(),
                     line: doc.line,
                     sources,
@@ -444,6 +510,26 @@ mod tests {
         assert!(matches!(run(&[("targets/dev/target.yaml", &pinned), SHOP]), Read::Unreadable(_)));
     }
     #[test]
+    fn an_account_is_only_read_unless_somebody_says_manage() {
+        let with = |a: &str| format!("{T}aws:\n{a}");
+        let good = with("  account: \"123456789012\"\n  region: eu-north-1\n");
+        let x = ("targets/dev/x.yaml", "kind: A\nname: x\nadopt: vpc-1\n");
+        let Read::Complete(l) = run(&[("targets/dev/target.yaml", &good), SHOP, x]) else { panic!() };
+        let a = l.target.account.unwrap();
+        assert!(!a.manage && !a.correct && a.region == "eu-north-1");
+        assert_eq!(l.objects.iter().find(|o| o.kind == "A").unwrap().adopt.as_deref(), Some("vpc-1"));
+        for (text, want) in [
+            ("  account: 123456789012\n  region: eu-north-1\n", "12 digits in quotes"),
+            ("  account: \"123456789012\"\n", "`region` is a name"),
+            ("  account: \"123456789012\"\n  region: eu-north-1\n  manage: yes\n", "true or false"),
+            ("  account: \"123456789012\"\n  region: eu-north-1\n  drift: correct\n", "needs `manage: true`"),
+            ("  account: \"123456789012\"\n  region: eu-north-1\n  rigion: x\n", "target.yaml:9: `rigion`"),
+        ] {
+            let e = errors(&[("targets/dev/target.yaml", &with(text)), SHOP]);
+            assert!(e.contains(want), "{want} not in {e}");
+        }
+    }
+    #[test]
     fn mistakes_have_a_line() {
         for (text, want) in [
             ("kind: A\nname: x\nspec: {a: 1, a: 2}\n", "x.yaml:3: `a` is written twice"),
@@ -453,6 +539,7 @@ mod tests {
             ("kind: A\nname: *a\n", "x.yaml:2"),
             ("kind: A\nname: x\nremove: true\n", "no package of this target brings A/x"),
             ("kind: A\nname: x\n---\nkind: A\nname: x\n", "described twice"),
+            ("kind: A\nname: x\nadopt: 12\n", "`adopt` is the name"),
             ("kind: A\n  name: x\n", "not valid YAML"),
         ] {
             let e = errors(&[("targets/dev/target.yaml", T), SHOP, ("targets/dev/x.yaml", text)]);

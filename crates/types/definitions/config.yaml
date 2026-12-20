@@ -12,7 +12,7 @@ spec:
         data: {type: any, about: "Content that is written as YAML or JSON, by file name."}
         text: {type: text, max: 1048576, about: Content delivered exactly as written.}
         bytes: {type: text, max: 1400000, about: Content as base64.}
-        schema: {type: any, since: 2}
+        schema: {type: any, since: 5}
   notSecret: {type: any, about: "Paths that look like a secret but are none, each with a reason."}
   empty: {type: bool, default: false, about: Allows a version without any content.}
-  rollout: {type: any, since: 2}
+  rollout: {type: any, since: 5}

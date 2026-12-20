@@ -122,10 +122,12 @@ impl Engine for Cloud {
                     classes: vec![],
                     longest_call_seconds: LONGEST_CALL,
                     listing_delay_seconds: LISTING_DELAY,
+                    maturity: None,
                 })
                 .into(),
             child_kinds: vec![],
             needs_network: false,
+            in_cloud: false,
         }
     }
     fn check(&self, o: &Object) -> Vec<Fault> {
@@ -138,7 +140,13 @@ impl Engine for Cloud {
         let mut state = s.object.engine_state.as_map().cloned().unwrap_or_default();
         let step = decide(s, &mut state);
         let status = s.handle.iter().map(|h| ("handle", Value::text(h)));
-        Next { step, engine_state: Value::Map(state), status: Value::map(status), connection: None }
+        Next {
+            step,
+            engine_state: Value::Map(state),
+            status: Value::map(status),
+            connection: None,
+            drift: vec![],
+        }
     }
     fn read<'a>(&'a self, s: &'a Subject) -> BoxFuture<'a, Reading> {
         Box::pin(async move {

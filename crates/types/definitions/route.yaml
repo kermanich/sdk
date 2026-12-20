@@ -14,19 +14,19 @@ spec:
           type: object
           fields:
             path: {type: text, max: 1000, about: "Exact, or a prefix when it ends in `/`."}
-            method: {type: any, since: 2}
-            headers: {type: any, since: 2}
-            query: {type: any, since: 2}
+            method: {type: any, since: 5}
+            headers: {type: any, since: 5}
+            query: {type: any, since: 5}
         to: {type: ref, kinds: [Service], required: true}
         port: {type: text, max: 50, about: "Name of a port of the Service. Default: the only one."}
         timeout: {type: duration, default: 60s}
-        rewrite: {type: any, since: 2}
-        redirect: {type: any, since: 2}
-        limit: {type: any, since: 2}
-        auth: {type: any, since: 2}
+        rewrite: {type: any, since: 5}
+        redirect: {type: any, since: 5}
+        limit: {type: any, since: 5}
+        auth: {type: any, since: 5}
   http: {type: enum, values: [redirect, serve, "off"], default: redirect, about: What plain HTTP does.}
-  sticky: {type: any, since: 2}
-  tls: {type: any, since: 2}
-  tcp: {type: any, since: 2}
-  auth: {type: any, since: 2}
-  limit: {type: any, since: 2}
+  sticky: {type: any, since: 5}
+  tls: {type: any, since: 5}
+  tcp: {type: any, since: 5}
+  auth: {type: any, since: 5}
+  limit: {type: any, since: 5}

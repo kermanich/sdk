@@ -2,7 +2,7 @@ definition: core/Service
 version: 1.0.0
 about: Copies of a program that run all the time, with one stable address.
 spec:
-  copies: {type: int, min: 0, max: 10000, default: 1, about: How many copies run.}
+  copies: {type: int, min: 0, max: 10000, default: 1, about: How many copies run. The start value when there is a `scale`.}
   ports:
     about: What callers use. Each one leads to a named port of a container.
     type: list
@@ -24,14 +24,35 @@ spec:
     fields:
       firstCopyFor: {type: duration, default: 1m, about: How long the first new copy must stay healthy alone.}
       deadline: {type: duration, default: 10m, about: The rollout stops after this time without progress.}
-      before: {type: any, since: 2}
-      after: {type: any, since: 2}
-      steps: {type: any, since: 2}
-      hold: {type: duration, since: 2}
-      watch: {type: duration, since: 2}
-      checks: {type: any, since: 2}
-      onFailure: {type: any, since: 2}
-  scale: {type: any, since: 2}
-  near: {type: any, since: 2}
+      before: {type: list, of: {type: object, fields: {run: {type: ref, kinds: [Job], required: true}}}, about: Jobs that must succeed once before the first new copy.}
+      after: {type: list, of: {type: object, fields: {run: {type: ref, kinds: [Job], required: true}}}, about: Jobs that run once when the version is stable.}
+      steps: {type: list, of: {type: count}, about: "Shares of the traffic before 100%, such as [5%, 25%]. Default: copies are replaced in batches."}
+      hold: {type: duration, about: "Shortest time of a step. Default: 5m."}
+      watch: {type: duration, about: "Time at 100% until the version is stable. Default: 30m."}
+      checks:
+        type: list
+        about: "Limits for a new version. Default: at most 1% failed requests of an http or grpc port."
+        of:
+          type: object
+          fields:
+            errorRate: {type: object, fields: {max: {type: text, max: 10, required: true, about: "A share such as 1% or 0.1%."}}}
+            time: {type: object, fields: {max: {type: duration, required: true, about: Within which 95 of 100 requests are answered.}}}
+      onFailure: {type: enum, values: [goBack, pause], about: "Default: goBack, and pause when it writes to a Volume."}
+  scale:
+    type: object
+    about: The number of copies follows the load. Excludes `copies`.
+    fields:
+      min: {type: int, min: 1, max: 10000, required: true}
+      max: {type: int, min: 1, max: 10000, required: true}
+      on:
+        type: list
+        about: "What to look at. The highest result wins. Default: cpu 60%."
+        of:
+          type: object
+          fields:
+            cpu: {type: count, about: Share of the CPU that the copies reserved.}
+            inFlight: {type: int, min: 1, max: 100000, about: Open requests per copy.}
+            fallback: {type: int, min: 1, max: 10000, about: Copies when the number is missing for 3 minutes.}
+  near: {type: any, since: 5}
   spread: {type: any, since: 4}
   requires: {type: any, since: 4}

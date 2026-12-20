@@ -1,7 +1,15 @@
 //! The messages that kermanich programs send each other, and the framing that carries them.
+pub mod approval;
+pub mod change;
 pub mod client;
+pub mod cloud;
 pub mod engine;
+pub mod exchange;
+pub mod health;
+pub mod join;
+pub mod network;
 pub mod node;
+pub mod numbers;
 pub mod secrets;
 pub mod tls;
 pub mod web;

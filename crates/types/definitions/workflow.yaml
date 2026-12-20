@@ -1,0 +1,39 @@
+definition: core/Workflow
+version: 1.0.0
+about: Steps that take time and survive everything.
+spec:
+  inputs:
+    type: map
+    about: What a start has to give, by name.
+    of:
+      type: object
+      fields:
+        type: {type: enum, values: [commit, text, int, bool, duration], required: true}
+        default: {type: text, max: 1000}
+  steps: {type: list, required: true, of: {type: any}, about: "Each has an `id`, a `deadline`, `after`, and one of raisePin, operation, check, wait, ask, run, call."}
+---
+definition: core/TargetSet
+version: 1.0.0
+about: Targets in groups. Each group has its own version of one package.
+spec:
+  repository: {type: text, max: 1000, about: "Default: the one that this object comes from."}
+  package: {type: text, max: 500, required: true, about: Folder of the package whose pin is raised.}
+  groups:
+    type: list
+    required: true
+    about: In the order in which a new version reaches them.
+    of:
+      type: object
+      fields:
+        name: {type: text, max: 50, required: true}
+        targets: {type: list, required: true, of: {type: text, max: 500}, about: Folders with a target.yaml.}
+        policy: {type: enum, values: [commit, pullRequest], default: commit, about: How the pin is raised.}
+---
+definition: core/Promotion
+version: 1.0.0
+about: Takes each new commit of a package from group to group, as long as it stays healthy.
+spec:
+  targets: {type: ref, kinds: [TargetSet], required: true}
+  watch: {type: duration, default: 30m, about: How long a group must stay healthy before the next one follows.}
+  deadline: {type: duration, default: 2h, about: Longest time for one group. Afterwards the run stops.}
+  follow: {type: bool, default: true, about: Start by itself when a commit touches the package.}

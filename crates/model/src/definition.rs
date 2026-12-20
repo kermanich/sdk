@@ -1,10 +1,19 @@
 //! What a kind of object looks like, as data: fields, defaults, and what a change to each does.
-use crate::{Value, units, value::Map};
+use crate::{
+    Value,
+    cloud::{self, Cloud, Compare, Link},
+    units,
+    value::Map,
+};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::{
+    collections::BTreeMap,
+    fmt,
+    sync::{Arc, OnceLock},
+};
 
 /// Fields of later builds are known but refused, never ignored.
-pub const BUILD: u32 = 1;
+pub const BUILD: u32 = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -57,7 +66,26 @@ pub enum Type {
     List(Box<Field>),
     Map(Box<Field>),
     Object(BTreeMap<String, Field>),
+    /// A whole or decimal number without known bounds.
+    Number,
+    /// One description used in several places, possibly inside itself.
+    Shared(Part),
 }
+
+/// A description that is filled in later, so that it can contain itself.
+#[derive(Clone, Default)]
+pub struct Part(pub Arc<OnceLock<Field>>);
+impl fmt::Debug for Part {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Part") // It may contain itself.
+    }
+}
+impl PartialEq for Part {
+    fn eq(&self, o: &Part) -> bool {
+        Arc::ptr_eq(&self.0, &o.0)
+    }
+}
+impl Eq for Part {}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Field {
@@ -76,6 +104,30 @@ pub struct Field {
     pub order: u32,
     /// One sentence for `explain`.
     pub about: String,
+    pub compare: Compare,
+    /// A value of another object may stand here: `{from: Kind/name}`.
+    pub links: bool,
+    /// What the cloud takes when nothing is written. Never filled in by us.
+    pub usual: Option<Value>,
+}
+impl Default for Field {
+    fn default() -> Field {
+        Field {
+            ty: Type::Any,
+            required: false,
+            default: None,
+            on_change: None,
+            grow_only: false,
+            smaller_loses: None,
+            readable: true,
+            since: 1,
+            order: 0,
+            about: String::new(),
+            compare: Compare::Exact,
+            links: false,
+            usual: None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -94,6 +146,8 @@ pub struct Definition {
     pub about: String,
     pub spec: Field,
     pub operations: BTreeMap<String, Operation>,
+    /// Only for types that a cloud describes itself.
+    pub cloud: Option<Box<Cloud>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, thiserror::Error)]
@@ -137,14 +191,8 @@ impl Definition {
         let spec = Field {
             ty: Type::Object(object_fields(fields, "spec", line)?),
             required: true,
-            default: None,
             on_change: Some(OnChange::InPlace),
-            grow_only: false,
-            smaller_loses: None,
-            readable: true,
-            since: 1,
-            order: 0,
-            about: String::new(),
+            ..Field::default()
         };
         let mut operations = BTreeMap::new();
         for (k, o) in v.get("operations").and_then(Value::as_map).into_iter().flatten() {
@@ -167,12 +215,21 @@ impl Definition {
             about: v.get("about").and_then(Value::as_text).unwrap_or("").into(),
             spec,
             operations,
+            cloud: None,
         })
     }
 
     /// Checks a spec as written and returns it with defaults filled in.
     pub fn check(&self, spec: &Value) -> Result<Value, Vec<Problem>> {
         let mut bad = Vec::new();
+        for k in self.cloud.iter().flat_map(|c| &c.given) {
+            if spec.get(k).is_some() && self.spec.at(k).is_none() {
+                bad.push(problem(&join("spec", k), "is given by the cloud and cannot be written"));
+            }
+        }
+        if !bad.is_empty() {
+            return Err(bad);
+        }
         let out = self.spec.check(spec, "spec", &mut bad);
         if bad.is_empty() { Ok(out) } else { Err(bad) }
     }
@@ -181,6 +238,12 @@ impl Definition {
     pub fn changes(&self, before: &Value, after: &Value) -> Vec<Change> {
         let mut out = Vec::new();
         self.spec.changes(before, after, "spec", OnChange::InPlace, &mut out);
+        // A new one in place of one without data loses nothing.
+        if self.cloud.is_some() && !self.holds_data {
+            for c in out.iter_mut().filter(|c| c.on_change == OnChange::Replace && c.loss == Loss::Data) {
+                c.loss = Loss::Nothing;
+            }
+        }
         out
     }
     /// Removes values equal to their default. The canonical file form never writes them.
@@ -284,6 +347,25 @@ impl Field {
             since: int("since", 1) as u32,
             order: 0,
             about: v.get("about").and_then(Value::as_text).unwrap_or("").into(),
+            ..Field::default()
+        })
+    }
+    /// The type behind any sharing.
+    pub fn shape(&self) -> &Type {
+        let mut f = self;
+        while let Type::Shared(p) = &f.ty {
+            // An empty part is a mistake of whoever built it. `Any` accepts everything.
+            let Some(inner) = p.0.get() else { return &Type::Any };
+            f = inner;
+        }
+        &f.ty
+    }
+    /// The description of a dotted path. Numbers step into lists.
+    pub fn at(&self, path: &str) -> Option<&Field> {
+        path.split('.').filter(|p| !p.is_empty()).try_fold(self, |f, p| match f.shape() {
+            Type::Object(m) => m.get(p),
+            Type::List(i) | Type::Map(i) => Some(&**i),
+            _ => None,
         })
     }
 
@@ -295,8 +377,15 @@ impl Field {
         if matches!(v, Value::Unknown { .. }) {
             return v.clone();
         }
-        match &self.ty {
-            Type::Any => v.clone(),
+        if self.links && Link::of(v).is_some() {
+            return v.clone();
+        }
+        match self.shape() {
+            Type::Shared(_) | Type::Any => v.clone(),
+            Type::Number => match v {
+                Value::Int(_) | Value::Decimal(_) => v.clone(),
+                _ => want(bad, "a number"),
+            },
             Type::Bool if v.as_bool().is_some() => v.clone(),
             Type::Bool => want(bad, "true or false"),
             Type::Int { min, max } => match v.as_int() {
@@ -408,7 +497,7 @@ impl Field {
             Value::Int(i) => i.to_string(),
             _ => return None,
         };
-        match self.ty {
+        match self.shape() {
             Type::Size => units::size(&s),
             Type::Cpu => units::cpu(&s),
             Type::Duration => units::duration(&s),
@@ -418,7 +507,9 @@ impl Field {
         }
     }
     fn same(&self, a: &Value, b: &Value) -> bool {
-        a == b || matches!((self.number(a), self.number(b)), (Some(x), Some(y)) if x == y)
+        a == b
+            || self.compare != Compare::Exact && cloud::same(self.compare, a, b) == Some(true)
+            || matches!((self.number(a), self.number(b)), (Some(x), Some(y)) if x == y)
     }
 
     fn changes(&self, a: &Value, b: &Value, at: &str, outer: OnChange, out: &mut Vec<Change>) {
@@ -426,7 +517,7 @@ impl Field {
             return;
         }
         let rule = self.on_change.unwrap_or(outer);
-        match (&self.ty, a, b) {
+        match (self.shape(), a, b) {
             (Type::Object(fields), Value::Map(x), Value::Map(y)) => {
                 for (k, f) in fields {
                     let (p, q) = (x.get(k).unwrap_or(&Value::Null), y.get(k).unwrap_or(&Value::Null));
@@ -469,7 +560,7 @@ impl Field {
     }
 
     fn strip(&self, v: &Value) -> Value {
-        match (&self.ty, v) {
+        match (self.shape(), v) {
             (Type::Object(fields), Value::Map(m)) => Value::Map(
                 m.iter()
                     .filter_map(|(k, x)| match fields.get(k) {

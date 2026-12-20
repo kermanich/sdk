@@ -123,6 +123,7 @@ impl Driver {
             answers: BTreeMap::new(),
             operation: None,
             now: self.cloud.now(),
+            cloud: None,
         }
     }
     /// Runs until `end`, starting again after every crash with what the store remembers.
@@ -249,6 +250,7 @@ impl Driver {
                 });
                 0
             }
+            Outcome::Working { .. } => unreachable!("this cloud answers at once"),
             Outcome::Refused { permanent: true, fault } => {
                 self.save(|r| {
                     r.intent = None;

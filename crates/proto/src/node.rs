@@ -3,11 +3,14 @@
 //! A copy is stopped only by an explicit `Stop`. A copy that the core does not mention is
 //! reported in `Holding` and keeps running until the core answers for that ID.
 use crate::secrets::VersionRef;
+pub use crate::{join::*, network::*, numbers::*};
 use kermanich_model::Id;
 use serde::{Deserialize, Serialize};
 use std::net::Ipv4Addr;
 
 pub const PROTOCOL: u32 = 1;
+/// With lists as changes, terms of leaders, and networks of several nodes.
+pub const PROTOCOL_MAX: u32 = 2;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum FromNode {
@@ -22,6 +25,32 @@ pub enum FromNode {
     Applied {
         services: u64,
         edge: u64,
+        #[serde(default)]
+        network: u64,
+    },
+    /// Some weight or copy of this revision could not be put in force. The old ones stay.
+    ServicesRefused {
+        revision: u64,
+        why: String,
+    },
+    /// The same for the network. The node also takes no new copies until a revision fits.
+    NetworkRefused {
+        revision: u64,
+        why: String,
+    },
+    /// When it changes, and after each connection.
+    Proxy(ProxyState),
+    /// Every 5 s. After a connection first those of the last 15 minutes.
+    Numbers(Box<Numbers>),
+    /// A change did not fit to what the node has.
+    SendWhole(List),
+    /// First and only question of a machine that is no node yet.
+    Join(Box<JoinRequest>),
+    /// Answer to `DoYouSee`.
+    Seen {
+        question: u64,
+        node: Id,
+        seen: bool,
     },
     /// Problem with the edge configuration. The previous one stays in force.
     EdgeRefused {
@@ -39,6 +68,28 @@ pub enum ToNode {
         protocol: u32,
         installation: String,
         now: u64,
+        /// Rises with each leader. A node refuses an older one of the same `history`.
+        #[serde(default)]
+        term: u64,
+        /// Changes when the store was restored from a backup. The node then keeps everything.
+        #[serde(default)]
+        history: String,
+    },
+    /// This member does not lead. It closes the connection after this.
+    NotLeader {
+        leader: Option<CoreAt>,
+    },
+    /// All members that a node may dial from now on. An empty list is ignored.
+    Cores(Vec<CoreAt>),
+    /// Answer to `Join`.
+    Joining(JoinAnswer),
+    Network(Box<NetworkState>),
+    NetworkChange(Box<NetworkChange>),
+    ServicesChange(Box<ServicesChange>),
+    /// Has this node answered you within the last 3 s?
+    DoYouSee {
+        question: u64,
+        node: Id,
     },
     Assign(Box<Assignment>),
     Stop {
@@ -81,7 +132,24 @@ pub struct Hello {
     pub slots: u32,
     /// First address of the node's range for copies.
     pub address: Ipv4Addr,
+    /// The key that this node proves in TLS. Over a network it must be the one of the connection.
+    #[serde(default)]
+    pub key: Option<crate::tls::PublicKey>,
+    /// What this agent can do beyond protocol 1: see `FEATURES`.
+    #[serde(default)]
+    pub features: Vec<String>,
+    /// WireGuard's public key, in its usual base64. Empty: no tunnel.
+    #[serde(default)]
+    pub tunnel_key: String,
+    /// Where other nodes reach the tunnel, as the machine itself sees it.
+    #[serde(default)]
+    pub endpoint: Option<std::net::SocketAddr>,
+    /// Largest packet that fits through the tunnel from this machine.
+    #[serde(default)]
+    pub packet_size: u32,
 }
+/// Everything that `Assignment::needs` may name.
+pub const FEATURES: [&str; 3] = ["lasting-address", "host-access", "certificates"];
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Held {
     pub copy: Id,
@@ -98,6 +166,12 @@ pub struct Pulse {
     pub cpu_usec: u64,
     #[serde(default)]
     pub copies: Vec<CopyUse>,
+    /// Copies that run and whose use could not be read, with the reason.
+    #[serde(default)]
+    pub missing: Vec<(Id, String)>,
+    /// Nodes that answered this one within the last 3 s.
+    #[serde(default)]
+    pub saw: Vec<Id>,
 }
 /// Read from the control group of a copy. Counters only rise, so a lost pulse loses nothing.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -109,6 +183,11 @@ pub struct CopyUse {
     pub out_of_memory: u64,
     /// Through the edge proxy, if a `Route` leads here: all, and those that failed.
     pub requests: Option<(u64, u64)>,
+    /// Share of the last 10 s in which something in the copy waited for a CPU, in 1/100 %.
+    #[serde(default)]
+    pub cpu_pressure: Option<u32>,
+    #[serde(default)]
+    pub memory_pressure: Option<u32>,
 }
 
 // ---- copies ----
@@ -132,6 +211,42 @@ pub struct Assignment {
     /// Short names of this namespace resolve here: `shop.laptop.internal`.
     pub search_domain: String,
     pub grace_seconds: u32,
+    /// What the node must be able to do, from `FEATURES`. One that it does not know makes it refuse
+    /// the copy with `NotSupported`: nothing is left out in silence.
+    #[serde(default)]
+    pub needs: Vec<String>,
+    /// Host name of the copy, such as `pg-0`. Otherwise its ID.
+    #[serde(default)]
+    pub name: Option<String>,
+    /// Address that the copy keeps wherever it runs.
+    #[serde(default)]
+    pub lasting_address: Option<Ipv4Addr>,
+    #[serde(default)]
+    pub host: Option<HostAccess>,
+    /// The node keeps a certificate for the copy in `/run/identity`.
+    #[serde(default)]
+    pub certificate: bool,
+}
+/// What a copy of a `NodeService` may use of the machine. The core has checked the grant.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HostAccess {
+    /// No address of its own: it uses the network of the machine.
+    pub network: bool,
+    pub folders: Vec<HostFolder>,
+    /// `/dev/fuse`
+    pub devices: Vec<String>,
+    /// `CAP_NET_ADMIN`
+    pub capabilities: Vec<String>,
+    /// The signed object that allows this, for logs.
+    pub grant: String,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HostFolder {
+    pub container: String,
+    /// On the machine. Must exist.
+    pub from: String,
+    pub path: String,
+    pub read_only: bool,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Restart {
@@ -312,7 +427,7 @@ pub enum VolumeIs {
 // ---- traffic ----
 
 /// Complete picture of the services that programs on this node may call.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Services {
     pub revision: u64,
     pub services: Vec<Service>,
@@ -328,6 +443,19 @@ pub struct Service {
     pub ports: Vec<ServicePort>,
     /// Why there are no targets, such as `scaled to zero`. Without it the node keeps the last list.
     pub no_targets_because: Option<String>,
+    /// How traffic is divided between versions. Empty: all copies get the same.
+    #[serde(default)]
+    pub split: Vec<Part>,
+    /// Only a copy on the caller's own node is used: `NodeService`.
+    #[serde(default)]
+    pub same_node_only: bool,
+}
+/// Weights are relative: 5 and 95, or 1 and 19. A version that a split does not name gets nothing.
+/// One that has no copy gives its share to the others.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Part {
+    pub version: String,
+    pub weight: u32,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ServicePort {
@@ -342,6 +470,11 @@ pub struct Target {
     pub copy: Id,
     pub address: Ipv4Addr,
     pub port: u16,
+    #[serde(default)]
+    pub version: String,
+    /// Where it runs. `None`: here.
+    #[serde(default)]
+    pub node: Option<Id>,
 }
 
 /// Configuration of the Envoy that serves traffic from outside.

@@ -84,6 +84,7 @@ impl<'a> Run<'a> {
             answers: self.answers.clone(),
             operation: self.operation.clone(),
             now: SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64),
+            cloud: None,
         }
     }
     pub fn change(&mut self, spec: Value) {
@@ -233,6 +234,11 @@ impl<'a> Run<'a> {
             Outcome::Unclear { .. } => {
                 tokio::time::sleep(Duration::from_millis(100)).await;
                 i.unclear = true;
+                self.intent = Some(i);
+            }
+            // Accepted and still running: the same call with the same token continues it.
+            Outcome::Working { after_seconds, .. } => {
+                tokio::time::sleep(Duration::from_secs(after_seconds as u64)).await;
                 self.intent = Some(i);
             }
             Outcome::Throttled { after_seconds } => {
