@@ -60,6 +60,8 @@ pub enum Recipe {
     Bytes(u32),
     /// Letters and digits.
     Password(u32),
+    /// Random bytes as base64 text with padding. The number counts the bytes.
+    Base64(u32),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
