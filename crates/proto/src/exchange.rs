@@ -120,7 +120,7 @@ pub enum Ask {
     /// Raise the pin of `package` in these target folders to `commit`.
     RaisePin { repository: String, package: String, commit: String, targets: Vec<String>, policy: String },
     /// Are these targets at `commit`, settled and healthy for so long?
-    Healthy { package: String, commit: String, targets: Vec<String>, for_ms: u64 },
+    Healthy { repository: String, package: String, commit: String, targets: Vec<String>, for_ms: u64 },
 }
 /// `results/<run>/<number>.yaml` on the branch of an installation. Written once.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

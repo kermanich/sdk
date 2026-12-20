@@ -2,7 +2,7 @@
 //! The result is read back, and anything but the wanted change is refused.
 use crate::{
     format::{Writer, count_comments, write},
-    yaml::{FileError, parse},
+    yaml::{Doc, FileError, parse},
 };
 use kermanich_model::{Definition, Value, value::Map};
 use saphyr_parser::{Event, Parser, Span};
@@ -38,15 +38,37 @@ pub fn set(
     value: Option<&Value>,
     definition: Option<&Definition>,
 ) -> Result<String, FileError> {
-    let bad = |line: usize, what: &str| FileError { file: file.into(), line: line as u32, what: what.into() };
     let docs = parse(file, text.as_bytes())?;
     let named = |v: &Value, k: &str, t: &str| v.get(k).and_then(Value::as_text) == Some(t);
     let mine: Vec<usize> = (0..docs.len())
         .filter(|i| named(&docs[*i].value, "kind", kind) && named(&docs[*i].value, "name", name))
         .collect();
     let [n] = mine[..] else {
-        return Err(bad(0, &format!("describes {kind}/{name} {} times, not once", mine.len())));
+        let what = format!("describes {kind}/{name} {} times, not once", mine.len());
+        return Err(FileError { file: file.into(), line: 0, what });
     };
+    set_in(file, text, &docs, n, path, value, definition)
+}
+/// Pins a package of a `target.yaml` to a commit. `None`: the file has no such package, or twice.
+pub fn set_pin(file: &str, text: &str, package: &str, commit: &str) -> Result<Option<String>, FileError> {
+    let docs = parse(file, text.as_bytes())?;
+    let list = docs.first().and_then(|d| d.value.get("packages")).and_then(Value::as_list);
+    let of = |p: &Value| p.get("from").and_then(Value::as_text).map(|f| f.trim_matches('/') == package);
+    let all = list.unwrap_or_default().iter().enumerate().filter(|(_, p)| of(p) == Some(true));
+    let [(i, _)] = all.collect::<Vec<_>>()[..] else { return Ok(None) };
+    let path = ["packages", &i.to_string(), "commit"];
+    set_in(file, text, &docs, 0, &path, Some(&commit.into()), None).map(Some)
+}
+fn set_in(
+    file: &str,
+    text: &str,
+    docs: &[Doc],
+    n: usize,
+    path: &[&str],
+    value: Option<&Value>,
+    definition: Option<&Definition>,
+) -> Result<String, FileError> {
+    let bad = |line: usize, what: &str| FileError { file: file.into(), line: line as u32, what: what.into() };
     let by_hand = |line: usize| bad(line, "is written in a way that only the text editor can change here");
     let mut wanted = docs[n].value.clone();
     if !put(&mut wanted, path, value.cloned()) {
