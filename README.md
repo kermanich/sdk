@@ -1,12 +1,29 @@
 # kermanich sdk
 
-Shared types, file format, protocols, the simulator and the conformance tests. Part of [kermanich](https://github.com/kermanich/design/blob/main/IDEA.md), a planned replacement for Kubernetes and Terraform Enterprise.
+What all parts of kermanich share: types, the file format, the protocols between programs, a simulator and conformance tests.
 
-**Build 1 works for development, not for production:** the rules that types cannot say are in [`CONTRACT.md`](CONTRACT.md). The specs say what each 8-hour build will produce. Numbers count builds of the whole system, so some are missing here.
+Part of [kermanich](https://github.com/kermanich), one control plane for a cluster and the cloud around it. **Early work: not ready for production.**
 
-- [`spec1.md`](spec1.md): build 1
-- [`spec2.md`](spec2.md): build 2
-- [`spec3.md`](spec3.md): build 3
-- [`spec4.md`](spec4.md): build 4
+| Crate folder | What it holds |
+|---|---|
+| `crates/model`, `crates/types` | the type system and the built-in types, such as `Service` and `Job` |
+| `crates/file` | reading and writing the YAML files, with errors that name the line |
+| `crates/proto` | messages between core, node, courier and engines, and their versions |
+| `crates/sign` | keys and signatures |
+| `crates/sim`, `crates/conform` | the simulator, and the tests that every implementation has to pass |
 
-Licence: Apache-2.0.
+The rules that types can't express are in [`CONTRACT.md`](CONTRACT.md).
+
+## Build and test
+
+```sh
+cargo test --workspace
+```
+
+## Specs
+
+[`spec1.md`](spec1.md) the thin whole · [`spec2.md`](spec2.md) safe change · [`spec3.md`](spec3.md) AWS · [`spec4.md`](spec4.md) many machines. Numbers count steps of the whole system.
+
+## Licence
+
+Apache-2.0, see [`LICENSE`](LICENSE).
