@@ -94,6 +94,20 @@ pub enum Request {
         /// PKCS #10, as DER.
         csr: Vec<u8>,
     },
+    /// For a node: a signed statement who the copy is, for one audience that `Placements` has for it.
+    Token {
+        copy: Id,
+        node: Id,
+        audience: String,
+    },
+    /// The public halves of the keys that sign tokens.
+    TokenKeys,
+    /// Makes one more key for tokens. Nothing is signed with it before `Placements` names it.
+    NewTokenKey,
+    /// Removes all keys for tokens before this one. Tokens that they signed count nowhere any more.
+    DropTokenKeys {
+        before: u32,
+    },
     /// Registers the public key of a node (X25519, 32 bytes). Refused if another key is known.
     NodeKey {
         node: Id,
@@ -119,6 +133,8 @@ pub enum Reply {
     Values(Vec<(String, Hidden)>),
     Envelope(Sealed),
     Certificate(Certificate),
+    Token(Token),
+    TokenKeys(Vec<TokenKey>),
     Exists(bool),
     Health(Result<String, Fault>),
 }
@@ -132,6 +148,33 @@ pub struct Certificate {
     /// In milliseconds, by the courier's clock.
     pub from: u64,
     pub until: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Token {
+    /// A JWT. Whoever has it is the workload for its audience until it ends.
+    pub jwt: Hidden,
+    /// In milliseconds, by the courier's clock.
+    pub from: u64,
+    pub until: u64,
+}
+/// The public half, as a JSON Web Key has it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TokenKey {
+    pub version: u32,
+    /// `kid`: the thumbprint of RFC 7638.
+    pub id: String,
+    pub n: String,
+    pub e: String,
+    /// In milliseconds.
+    pub made: u64,
+}
+/// Who signs tokens for the outside, and with which key.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TokenIssuer {
+    /// `https://…`, where outsiders find the public keys.
+    pub address: String,
+    pub key: u32,
 }
 
 /// HPKE (X25519, HKDF-SHA256, ChaCha20-Poly1305). `bound_to` is authenticated with the content.
@@ -155,6 +198,9 @@ pub struct Placements {
     pub copies: Vec<PlacedCopy>,
     /// Which objects (engines act for them) may use which version.
     pub uses: Vec<(Id, VersionRef)>,
+    /// `None`: no tokens are signed.
+    #[serde(default)]
+    pub tokens: Option<TokenIssuer>,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlacedCopy {
@@ -164,6 +210,12 @@ pub struct PlacedCopy {
     /// Whose name its certificates carry. `None`: it gets none.
     #[serde(default)]
     pub identity: Option<Id>,
+    /// For whom it may have tokens.
+    #[serde(default)]
+    pub audiences: Vec<String>,
+    /// Such as `/shop/Service/orders`. For people who read a log, never to decide on.
+    #[serde(default)]
+    pub workload: String,
 }
 
 #[cfg(test)]

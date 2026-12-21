@@ -143,4 +143,16 @@ mod tests {
         assert!(f["copies"].order < f["pod"].order);
         assert!(!get("Volume").unwrap().operations["destroy"].loss.eq(&kermanich_model::Loss::Nothing));
     }
+    /// An engine of another release compares the parts that it made with what is stored. A default that it
+    /// does not know would look like a change that never ends (found by core/e2e/build1).
+    #[test]
+    fn new_fields_are_not_written_by_themselves() {
+        for (kind, fields) in
+            [("Service", ["spread", "requires"]), ("StatefulService", ["spread", "requires"])]
+        {
+            let f = kermanich_file::parse("a", b"pod: {containers: {main: {image: a}}}\n").unwrap();
+            let full = get(kind).unwrap().check(&f[0].value).unwrap();
+            assert!(fields.iter().all(|f| full.get(f).is_none()), "{kind}: {full:?}");
+        }
+    }
 }

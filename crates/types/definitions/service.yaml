@@ -54,5 +54,9 @@ spec:
             inFlight: {type: int, min: 1, max: 100000, about: Open requests per copy.}
             fallback: {type: int, min: 1, max: 10000, about: Copies when the number is missing for 3 minutes.}
   near: {type: any, since: 5}
-  spread: {type: any, since: 4}
-  requires: {type: any, since: 4}
+  spread: {type: enum, values: [zone, machine], about: "Where copies should lie apart, `zone` if nothing is said. With `zone` first in different zones and then on different machines. It gives way when there is no room."}
+  requires:
+    type: object
+    about: What is kept also when that costs copies.
+    fields:
+      survives: {type: enum, values: [process, machine, zone], about: "What may be lost while some copies go on, `process` if nothing is said. With the others `spread` does not give way: a copy that cannot lie apart is not started."}

@@ -5,6 +5,7 @@ pub mod definition;
 pub mod id;
 pub mod object;
 pub mod plan;
+pub mod registry;
 pub mod units;
 pub mod value;
 

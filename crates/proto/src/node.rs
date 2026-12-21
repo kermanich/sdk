@@ -165,7 +165,8 @@ pub struct Hello {
     pub program: Program,
 }
 /// Everything that `Assignment::needs` may name.
-pub const FEATURES: [&str; 3] = ["lasting-address", "host-access", "certificates"];
+pub const FEATURES: [&str; 5] =
+    ["lasting-address", "host-access", "certificates", "registry-logins", "tokens"];
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Held {
     pub copy: Id,
@@ -255,6 +256,31 @@ pub struct Assignment {
     /// The node keeps a certificate for the copy in `/run/identity`.
     #[serde(default)]
     pub certificate: bool,
+    /// The node keeps these in `/run/identity`.
+    #[serde(default)]
+    pub tokens: Vec<TokenFile>,
+    /// For private registries. Their values come in the envelope of the copy.
+    #[serde(default)]
+    pub logins: Vec<Login>,
+}
+/// Which secret opens a registry. No version: a new password is used for the next pull, and no copy starts
+/// again because of it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Login {
+    /// `ghcr.io` or `ghcr.io/acme`. It is sent nowhere else.
+    pub registry: String,
+    pub namespace: Id,
+    /// With the keys `username` and `password`.
+    pub secret: Id,
+    /// Another host that gives tokens for this registry, such as `gitlab.com`. Always with TLS.
+    #[serde(default)]
+    pub login_at: Option<String>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TokenFile {
+    pub audience: String,
+    /// A name in `/run/identity`.
+    pub file: String,
 }
 /// What a copy of a `NodeService` may use of the machine. The core has checked the grant.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

@@ -9,6 +9,9 @@ pub struct Pod {
     pub containers: BTreeMap<String, Container>,
     #[serde(default)]
     pub identity: Identity,
+    /// `Secret/ghcr`: logins for the private registries of its images.
+    #[serde(default)]
+    pub logins: Vec<String>,
 }
 /// Who the copies are for others.
 #[derive(Clone, Debug, PartialEq, Default, Deserialize)]
@@ -20,6 +23,17 @@ pub struct Identity {
     /// `tls.crt`, `tls.key` and `ca.crt` in `/run/identity`, renewed there.
     #[serde(default)]
     pub certificate: bool,
+    /// Signed statements who it is, for parties that kermanich does not know. Renewed in their files.
+    #[serde(default)]
+    pub tokens: Vec<Token>,
+}
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Token {
+    /// Whoever checks it accepts only tokens that name them, such as `sts.amazonaws.com`.
+    pub audience: String,
+    /// A name in `/run/identity`.
+    pub file: String,
 }
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -324,6 +338,35 @@ fn check_pod(pod: &Pod, uses: &[Use], no: &mut impl FnMut(&str, String)) {
         && !a.strip_prefix("Identity/").is_some_and(kermanich_file::load::valid_name)
     {
         no("spec.pod.identity.as", "names an `Identity/<name>` of the same namespace".into());
+    }
+    let tokens = &pod.identity.tokens;
+    if tokens.len() > 10 {
+        no("spec.pod.identity.tokens", "has more than 10 tokens".into());
+    }
+    let mut names = BTreeSet::from(["tls.crt", "tls.key", "ca.crt"]);
+    for (i, t) in tokens.iter().enumerate() {
+        let plain = |b: u8| b.is_ascii_alphanumeric() || b"._-".contains(&b);
+        let f = t.file.as_str();
+        if f.is_empty() || f.len() > 100 || f.starts_with('.') || !f.bytes().all(plain) {
+            let text = "a name in /run/identity: letters, digits, `.`, `_` and `-`, and no `.` at the start";
+            no(&format!("spec.pod.identity.tokens[{i}].file"), text.into());
+        } else if !names.insert(f) {
+            no(&format!("spec.pod.identity.tokens[{i}].file"), format!("`{f}` is there twice"));
+        }
+        if t.audience.is_empty()
+            || t.audience.len() > 255
+            || !t.audience.bytes().all(|b| b.is_ascii_graphic())
+        {
+            let text = "1 to 255 visible ASCII characters, exactly as the other side expects them";
+            no(&format!("spec.pod.identity.tokens[{i}].audience"), text.into());
+        }
+    }
+    let mut seen = BTreeSet::new();
+    for (i, l) in pod.logins.iter().enumerate() {
+        let name = l.strip_prefix("Secret/").is_some_and(kermanich_file::load::valid_name);
+        if !name || !seen.insert(l) {
+            no(&format!("spec.pod.logins.{i}"), "names a `Secret/<name>` of the same namespace, once".into());
+        }
     }
     let mains = pod.containers.values().filter(|c| c.role == Role::Main).count();
     if mains != 1 {

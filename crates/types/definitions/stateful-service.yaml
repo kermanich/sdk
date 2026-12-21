@@ -29,7 +29,7 @@ spec:
         keepAfterDelete: {type: duration, default: 7d, smallerLoses: time to undo a delete}
   maxDown: {type: int, min: 1, max: 1000, default: 1, about: "Copies that may be down at a time, whatever the reason."}
   start: {type: enum, values: [together, oneByOne], default: together, about: "Order of the very first start. After a power cut all start together."}
-  spread: {type: any, since: 5}
+  spread: {type: enum, values: [machine, zone], about: "Where the disks of new copies should lie apart, `machine` if nothing is said. Disks that are there stay."}
   questions: {type: any, since: 5}
   move: {type: any, since: 5}
   order: {type: any, since: 5}

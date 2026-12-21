@@ -108,6 +108,85 @@ pub enum ClusterRequest {
     Shares,
     Share(Share),
     Unshare(Share),
+    /// Limits that hold in this namespace or somewhere below it, with what is taken of them.
+    Limits {
+        namespace: String,
+    },
+    /// Changes only what is named. `None` lifts that part, and a limit without any part is gone.
+    SetLimit {
+        namespace: String,
+        change: BTreeMap<Counted, Option<u64>>,
+    },
+    /// Who signs the tokens of workloads, and the files that outsiders need to check them.
+    Issuer,
+    SetIssuer {
+        address: String,
+        /// Also when copies have tokens of the address before.
+        replace: bool,
+    },
+    NewIssuerKey,
+    /// Signs with this key from now on.
+    UseIssuerKey {
+        version: u32,
+        /// Without the wait and without a look at the published files.
+        now: bool,
+    },
+    /// Removes the keys before the one that signs.
+    DropIssuerKeys {
+        now: bool,
+    },
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct IssuerView {
+    /// Empty: nobody has set one, and no copy gets a token.
+    pub address: String,
+    /// What has to be readable below the address: path and content.
+    pub files: Vec<(String, String)>,
+    pub keys: Vec<IssuerKey>,
+    /// What is wrong with the published files. `None`: they are as they have to be.
+    pub wrong: Option<String>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct IssuerKey {
+    pub version: u32,
+    pub id: String,
+    pub made: u64,
+    pub signs: bool,
+    /// When it may sign or go, in milliseconds. 0: it signs.
+    pub ready: u64,
+}
+/// What a namespace can have a limit of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Counted {
+    /// Reserved, in thousandths of a CPU.
+    Cpu,
+    /// Reserved, in bytes.
+    Memory,
+    /// Sizes of `Volume`s on our own machines, in bytes.
+    Disk,
+    Copies,
+}
+impl Counted {
+    pub const ALL: [Counted; 4] = [Counted::Cpu, Counted::Memory, Counted::Disk, Counted::Copies];
+    /// An amount for people, rounded up. They must never read that nothing is missing when something is.
+    pub fn say(self, n: u64) -> String {
+        match self {
+            Counted::Cpu if n.is_multiple_of(1000) => format!("{} CPU", n / 1000),
+            Counted::Cpu => format!("{n}m CPU"),
+            Counted::Memory => format!("{} MiB of memory", n.div_ceil(1 << 20)),
+            Counted::Disk => format!("{} MiB of disk", n.div_ceil(1 << 20)),
+            Counted::Copies => format!("{n} {}", if n == 1 { "copy" } else { "copies" }),
+        }
+    }
+}
+/// For a namespace and everything below it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LimitView {
+    pub namespace: String,
+    pub most: BTreeMap<Counted, u64>,
+    pub taken: BTreeMap<Counted, u64>,
+    pub by: String,
+    pub since: u64,
 }
 /// A thing outside of the namespaces that some of them may use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -202,6 +281,8 @@ pub enum ClusterReply {
     Grants(Vec<GrantView>),
     Shares(Vec<Share>),
     Keys(Vec<KeyView>),
+    Limits(Vec<LimitView>),
+    Issuer(IssuerView),
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BackupView {

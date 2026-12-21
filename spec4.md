@@ -87,6 +87,6 @@ The protocol rules were checked against Kubernetes, Cilium, WireGuard and nftabl
 - **Lists of the network are sent whole** when something in them changed, not as entries. At 3 machines this is nothing; at thousands it has to change. Assignments are sent one by one, as before.
 - **The checksum every hour** is not built.
 - **Roles** are four and live in `crates/proto/src/cluster.rs`. `Role`, `Grant`, `NodeGroup`, `NodeNetwork` and `HostAccessGrant` have no definition for files yet.
-- **Identity:** `Request::Certificate{copy, node, csr}` to the courier. Tokens are not built.
+- **Identity:** `Request::Certificate{copy, node, csr}` and `Request::Token{copy, node, audience}` to the courier.
 - **The simulator** for the store is in `core/crates/store/src/sim`, the one for many nodes in `core/crates/control/src/tests/cluster.rs`. Links cut in one direction exist for the store only.
 - **Seeds:** more than 30,000 of the store, of which 10,000 with five members, each 30 s long. No violation.
