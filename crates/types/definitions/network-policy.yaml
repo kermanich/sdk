@@ -1,8 +1,8 @@
 definition: core/NetworkPolicy
 version: 1.0.0
-about: Who may connect to whom, besides what `uses` already allows. With one policy anywhere, every other connection is refused.
+about: Who may connect to whom, besides what `uses` already allows. Everything else is refused in an installation that began closed, and below every namespace with a policy.
 spec:
-  mode: {type: enum, values: [enforce, report], default: enforce, about: "`report`: this policy does not close anything."}
+  mode: {type: enum, values: [enforce, report], default: enforce, about: "`report`: this policy closes nothing, and opens its namespace and all below it where only the default of the installation closes them."}
   allow:
     type: list
     about: "Ends are `Kind/name`, {namespace: /path}, {addresses: [10.0.0.0/8]}, `outside`, or `any` workload."

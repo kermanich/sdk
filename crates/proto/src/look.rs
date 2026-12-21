@@ -162,8 +162,11 @@ pub struct ClaimView {
 
 #[derive(Clone, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct NetworkView {
-    /// False: no policy is in force, so everything may connect to everything.
+    /// False: nothing closes its namespace, so everything may connect to it.
     pub enforced: bool,
+    /// It is closed because this installation began closed, not because of a policy.
+    #[serde(default)]
+    pub by_default: bool,
     /// Labels and namespaces of the policies that exist.
     pub policies: Vec<(String, String)>,
     pub callers: Vec<Way>,
