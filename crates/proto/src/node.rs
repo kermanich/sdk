@@ -2,8 +2,8 @@
 //!
 //! A copy is stopped only by an explicit `Stop`. A copy that the core does not mention is
 //! reported in `Holding` and keeps running until the core answers for that ID.
-use crate::secrets::VersionRef;
 pub use crate::{join::*, network::*, numbers::*};
+use crate::{secrets::VersionRef, version::Program};
 use kermanich_model::Id;
 use serde::{Deserialize, Serialize};
 use std::net::Ipv4Addr;
@@ -74,6 +74,12 @@ pub enum ToNode {
         /// Changes when the store was restored from a backup. The node then keeps everything.
         #[serde(default)]
         history: String,
+        /// The core that leads.
+        #[serde(default)]
+        program: Program,
+        /// The newest format that may be written, also to the node's own disk.
+        #[serde(default = "crate::version::first_format")]
+        format: u32,
     },
     /// This member does not lead. It closes the connection after this.
     NotLeader {
@@ -127,6 +133,7 @@ pub struct Hello {
     /// `linux/arm64`
     pub platform: String,
     pub kernel: String,
+    /// What it offers to copies: the machine without what it keeps for the system.
     pub cpu_milli: u64,
     pub memory_bytes: u64,
     pub slots: u32,
@@ -147,6 +154,15 @@ pub struct Hello {
     /// Largest packet that fits through the tunnel from this machine.
     #[serde(default)]
     pub packet_size: u32,
+    /// CPU and memory of the whole machine. `None`: an agent that offers all of it.
+    #[serde(default)]
+    pub whole: Option<(u64, u64)>,
+    /// Its settings say that it shall run no programs. Counts only when the core sees it for the first
+    /// time. Later people decide with `CloseNode` and `OpenNode`.
+    #[serde(default)]
+    pub closed: bool,
+    #[serde(default)]
+    pub program: Program,
 }
 /// Everything that `Assignment::needs` may name.
 pub const FEATURES: [&str; 3] = ["lasting-address", "host-access", "certificates"];
@@ -155,8 +171,21 @@ pub struct Held {
     pub copy: Id,
     pub revision: u64,
 }
+/// Volumes take their room only when they are written. So `promised` says what may come and `used` what is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Pool {
+    /// What all volumes together may be promised.
+    pub bytes: u64,
+    pub promised: u64,
+    /// In percent, of data or of LVM's own notes, whichever is fuller. At 100 every volume fails.
+    pub used: u8,
+}
 #[derive(Clone, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Pulse {
+    /// Room for volumes. `None`: nobody has asked for a volume yet, the disk gives no answer, or the agent is
+    /// older than this field.
+    #[serde(default)]
+    pub pool: Option<Pool>,
     pub memory_free: u64,
     pub disk_free: u64,
     pub disk_size: u64,
@@ -484,6 +513,51 @@ pub struct Edge {
     pub http_port: u16,
     pub https_port: u16,
     pub hosts: Vec<EdgeHost>,
+    /// Where the proxy sends spans. `None`: nowhere.
+    #[serde(default)]
+    pub tracing: Option<Tracing>,
+}
+/// Where spans go, in OTLP.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Tracing {
+    /// A name or an address.
+    pub host: String,
+    pub port: u16,
+    pub tls: bool,
+    /// OTLP over HTTP and not over gRPC.
+    pub http: bool,
+    /// Share of the requests in millionths.
+    pub sample: u32,
+}
+impl Tracing {
+    /// From `http://10.0.0.5:4317`. Without a port: the usual one of OTLP.
+    pub fn at(to: &str, http: bool, sample: u32) -> Result<Tracing, String> {
+        let (tls, rest) = match (to.strip_prefix("http://"), to.strip_prefix("https://")) {
+            (Some(r), _) => (false, r),
+            (_, Some(r)) => (true, r),
+            _ => return Err("must begin with http:// or https://".into()),
+        };
+        let rest = rest.strip_suffix('/').unwrap_or(rest);
+        let usual = if http { 4318 } else { 4317 };
+        let (host, port) = match rest.split_once(':') {
+            Some((h, p)) => (h, p.parse().ok().filter(|p| *p > 0).ok_or("has no valid port")?),
+            None => (rest, usual),
+        };
+        let t = Tracing { host: host.into(), port, tls, http, sample };
+        t.check().map(|()| t)
+    }
+    /// Whatever comes over the network is checked again where it is used.
+    pub fn check(&self) -> Result<(), String> {
+        let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '-');
+        let host = !self.host.is_empty() && self.host.len() <= 253 && self.host.chars().all(plain);
+        if !host {
+            return Err("needs the name or the IPv4 address of a machine, and nothing after the port".into());
+        }
+        if self.port == 0 || self.sample > 1_000_000 {
+            return Err("has a port or a share that is not possible".into());
+        }
+        Ok(())
+    }
 }
 /// The node makes and keeps the private keys and signs with its own local CA in build 1, so no
 /// private key travels.

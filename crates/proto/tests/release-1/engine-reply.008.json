@@ -1,0 +1,17 @@
+{
+  "Adopted": {
+    "cannot_check": [
+      "shop-81",
+      "shop-82"
+    ],
+    "left_out": [
+      "shop-83",
+      "shop-84"
+    ],
+    "made_by_cloud": "shop-85",
+    "name": "shop-80",
+    "owner": "shop-86",
+    "spec": "Null",
+    "status": "Null"
+  }
+}

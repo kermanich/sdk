@@ -1,0 +1,7 @@
+{
+  "Cluster": {
+    "RemoveNode": {
+      "name": "shop-41"
+    }
+  }
+}

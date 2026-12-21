@@ -1,0 +1,20 @@
+{
+  "Session": {
+    "order": {
+      "Exec": {
+        "command": [
+          "shop-61",
+          "shop-62"
+        ],
+        "container": "shop-60",
+        "copy": "01jfk3v8m2000000000000001v",
+        "size": {
+          "cols": 64,
+          "rows": 63
+        },
+        "terminal": true
+      }
+    },
+    "session": "01jfk3v8m2000000000000001t"
+  }
+}

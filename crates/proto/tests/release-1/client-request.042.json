@@ -1,0 +1,10 @@
+{
+  "Claim": {
+    "for_ms": 4,
+    "kind": "Hold",
+    "label": "shop-2",
+    "namespace": "shop-1",
+    "reason": "shop-5",
+    "value": 3
+  }
+}

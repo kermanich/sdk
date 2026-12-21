@@ -1,5 +1,5 @@
 //! Questions about the machines of an installation: its nodes, and the members of the store.
-use crate::{node::CoreAt, tls::PublicKey, wire};
+use crate::{node::CoreAt, tls::PublicKey, version::Program, wire};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -30,6 +30,15 @@ pub enum ClusterRequest {
     Undrain {
         name: String,
     },
+    /// The machine gets no new copies until `OpenNode`, also after restarts. What runs there stays. Also
+    /// for a name whose token was made and not used yet.
+    CloseNode {
+        name: String,
+        reason: String,
+    },
+    OpenNode {
+        name: String,
+    },
     /// A person states that this machine is off, in the boot with this ID, and will not come back by
     /// itself. Volumes may then be used elsewhere.
     ConfirmDead {
@@ -56,6 +65,12 @@ pub enum ClusterRequest {
     HandOver,
     /// Answered by the member on this machine itself, after reading everything that it has.
     Content,
+    /// Which format may be written, and who could read which. From any member.
+    Format,
+    /// From now on programs of the release before cannot come back. Refused unless every member reads it.
+    RaiseFormat {
+        to: u32,
+    },
     /// Who may do what.
     Grants,
     /// Replaces the role that this person has in exactly this namespace.
@@ -109,6 +124,8 @@ pub struct JoinMember {
     /// `host:port` for the other members.
     pub address: String,
     pub key: PublicKey,
+    #[serde(default)]
+    pub program: Program,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -126,6 +143,11 @@ pub enum ClusterReply {
     Joined {
         installation: String,
         members: Vec<PublicKey>,
+    },
+    /// `now` may be written. The members as for `Members`.
+    Format {
+        now: u32,
+        members: Vec<MemberView>,
     },
     Grants(Vec<GrantView>),
     Keys(Vec<KeyView>),
@@ -165,6 +187,9 @@ pub struct NodeView {
     pub fingerprint: String,
     /// What still stands in the way of a drain.
     pub left: Vec<String>,
+    /// Of its agent, when it last said hello.
+    #[serde(default)]
+    pub program: Program,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MemberView {
@@ -175,6 +200,9 @@ pub struct MemberView {
     pub votes: bool,
     /// Last record that it has applied, and milliseconds since it said so.
     pub applied: Option<(u64, u64)>,
+    /// `None`: it has not said it since the member that answers has started.
+    #[serde(default)]
+    pub program: Option<Program>,
 }
 
 /// What `kermanich member add` prints, as `kc1.` and base64 of CBOR.

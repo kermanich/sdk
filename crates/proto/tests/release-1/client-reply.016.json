@@ -1,0 +1,22 @@
+{
+  "Approvers": [
+    {
+      "hardware": true,
+      "key": "shop-117",
+      "name": "shop-116",
+      "namespaces": [
+        "shop-118",
+        "shop-119"
+      ]
+    },
+    {
+      "hardware": true,
+      "key": "shop-1",
+      "name": "shop-120",
+      "namespaces": [
+        "shop-2",
+        "shop-3"
+      ]
+    }
+  ]
+}

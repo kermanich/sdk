@@ -1,0 +1,8 @@
+{
+  "Rollout": {
+    "label": "shop-12",
+    "namespace": "shop-11",
+    "order": "Retry",
+    "reason": "shop-13"
+  }
+}

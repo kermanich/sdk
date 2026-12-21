@@ -1,0 +1,81 @@
+{
+  "definition": {
+    "List": [
+      {
+        "Map": {
+          "shop-101": {
+            "Unknown": {
+              "until": "shop-102",
+              "why": "shop-103"
+            }
+          },
+          "shop-104": {
+            "Secret": {
+              "key": "shop-107",
+              "secret": "01jfk3v8m20000000000000039",
+              "version": 106
+            }
+          }
+        }
+      },
+      "Null"
+    ]
+  },
+  "home": "shop-108",
+  "id": "shop-99",
+  "inputs": "Null",
+  "number": 111,
+  "phase": "Planned",
+  "requests": [
+    {
+      "ask": {
+        "raisePin": {
+          "commit": "shop-118",
+          "package": "shop-117",
+          "policy": "shop-1",
+          "repository": "shop-116",
+          "targets": [
+            "shop-119",
+            "shop-120"
+          ]
+        }
+      },
+      "askedAt": 2,
+      "deadline": 3,
+      "number": 112,
+      "outcome": "Planned",
+      "step": "shop-113",
+      "to": [
+        "shop-114",
+        "shop-115"
+      ]
+    },
+    {
+      "ask": {
+        "raisePin": {
+          "commit": "shop-10",
+          "package": "shop-9",
+          "policy": "shop-13",
+          "repository": "shop-8",
+          "targets": [
+            "shop-11",
+            "shop-12"
+          ]
+        }
+      },
+      "askedAt": 14,
+      "deadline": 15,
+      "number": 4,
+      "outcome": "Planned",
+      "step": "shop-5",
+      "to": [
+        "shop-6",
+        "shop-7"
+      ]
+    }
+  ],
+  "started": 16,
+  "term": 109,
+  "text": "shop-110",
+  "what": "shop-100"
+}

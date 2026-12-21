@@ -1,0 +1,9 @@
+{
+  "Cluster": {
+    "ConfirmDead": {
+      "boot": "shop-39",
+      "name": "shop-38",
+      "reason": "shop-40"
+    }
+  }
+}

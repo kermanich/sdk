@@ -1,0 +1,116 @@
+{
+  "Look": {
+    "Pulls": [
+      {
+        "branch": "shop-93",
+        "head": "shop-92",
+        "merged": "shop-113",
+        "merged_at": 114,
+        "number": 91,
+        "planned_at": 94,
+        "repository": "shop-90",
+        "targets": [
+          {
+            "broken": [
+              "shop-97"
+            ],
+            "counts": {
+              "shop-99": 100
+            },
+            "folder": "shop-95",
+            "happened": [
+              "shop-103"
+            ],
+            "hash": "shop-96",
+            "lines": [
+              "shop-98"
+            ],
+            "loses": [
+              "shop-101"
+            ],
+            "risky": [
+              "shop-102"
+            ]
+          },
+          {
+            "broken": [
+              "shop-106"
+            ],
+            "counts": {
+              "shop-108": 109
+            },
+            "folder": "shop-104",
+            "happened": [
+              "shop-112"
+            ],
+            "hash": "shop-105",
+            "lines": [
+              "shop-107"
+            ],
+            "loses": [
+              "shop-110"
+            ],
+            "risky": [
+              "shop-111"
+            ]
+          }
+        ]
+      },
+      {
+        "branch": "shop-118",
+        "head": "shop-117",
+        "merged": "shop-18",
+        "merged_at": 19,
+        "number": 116,
+        "planned_at": 119,
+        "repository": "shop-115",
+        "targets": [
+          {
+            "broken": [
+              "shop-2"
+            ],
+            "counts": {
+              "shop-4": 5
+            },
+            "folder": "shop-120",
+            "happened": [
+              "shop-8"
+            ],
+            "hash": "shop-1",
+            "lines": [
+              "shop-3"
+            ],
+            "loses": [
+              "shop-6"
+            ],
+            "risky": [
+              "shop-7"
+            ]
+          },
+          {
+            "broken": [
+              "shop-11"
+            ],
+            "counts": {
+              "shop-13": 14
+            },
+            "folder": "shop-9",
+            "happened": [
+              "shop-17"
+            ],
+            "hash": "shop-10",
+            "lines": [
+              "shop-12"
+            ],
+            "loses": [
+              "shop-15"
+            ],
+            "risky": [
+              "shop-16"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

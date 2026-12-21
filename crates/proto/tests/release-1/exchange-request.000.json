@@ -1,0 +1,23 @@
+{
+  "ask": {
+    "raisePin": {
+      "commit": "shop-7",
+      "package": "shop-6",
+      "policy": "shop-10",
+      "repository": "shop-5",
+      "targets": [
+        "shop-8",
+        "shop-9"
+      ]
+    }
+  },
+  "askedAt": 11,
+  "deadline": 12,
+  "number": 1,
+  "outcome": "Planned",
+  "step": "shop-2",
+  "to": [
+    "shop-3",
+    "shop-4"
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "Next": {
+    "connection": {
+      "default_role": "shop-37",
+      "roles": {
+        "shop-25": {
+          "shop-26": {
+            "Decimal": "shop-27"
+          },
+          "shop-28": {
+            "Text": "shop-29"
+          }
+        },
+        "shop-30": {
+          "shop-31": {
+            "Bytes": [
+              32
+            ]
+          },
+          "shop-33": {
+            "List": [
+              {
+                "Map": {
+                  "shop-34": {
+                    "Unknown": {
+                      "until": "shop-35",
+                      "why": "shop-36"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "drift": [
+      {
+        "by": "shop-43",
+        "correctable": true,
+        "found": "Null",
+        "path": "shop-38",
+        "since": 42,
+        "wanted": {
+          "Secret": {
+            "key": "shop-41",
+            "secret": "01jfk3v8m20000000000000017",
+            "version": 40
+          }
+        }
+      },
+      {
+        "by": "shop-46",
+        "correctable": true,
+        "found": "Null",
+        "path": "shop-44",
+        "since": 45,
+        "wanted": "Null"
+      }
+    ],
+    "engine_state": {
+      "Bool": true
+    },
+    "status": {
+      "Int": 24
+    },
+    "step": {
+      "Call": {
+        "again": "Token",
+        "effect": "Create",
+        "longest_seconds": 23,
+        "loss": "Nothing",
+        "request": "Null",
+        "step": "shop-21",
+        "target": "shop-22"
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "Manifest": {
+    "child_kinds": [
+      "shop-13",
+      "shop-14"
+    ],
+    "in_cloud": true,
+    "name": "shop-1",
+    "needs_network": true,
+    "types": [
+      {
+        "classes": [
+          "shop-4",
+          "shop-5"
+        ],
+        "kind": "shop-3",
+        "listing_delay_seconds": 7,
+        "longest_call_seconds": 6,
+        "maturity": "generic"
+      },
+      {
+        "classes": [
+          "shop-9",
+          "shop-10"
+        ],
+        "kind": "shop-8",
+        "listing_delay_seconds": 12,
+        "longest_call_seconds": 11,
+        "maturity": "simulated"
+      }
+    ],
+    "version": "shop-2"
+  }
+}

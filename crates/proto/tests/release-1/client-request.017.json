@@ -1,0 +1,10 @@
+{
+  "Logs": {
+    "container": "shop-51",
+    "copy": "shop-52",
+    "follow": true,
+    "label": "shop-50",
+    "namespace": "shop-49",
+    "tail": 53
+  }
+}

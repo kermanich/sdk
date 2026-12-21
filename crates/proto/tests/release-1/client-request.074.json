@@ -1,0 +1,10 @@
+{
+  "Look": {
+    "MayDeploy": {
+      "namespaces": [
+        "shop-7",
+        "shop-8"
+      ]
+    }
+  }
+}

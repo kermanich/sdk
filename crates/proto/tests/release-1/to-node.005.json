@@ -1,0 +1,128 @@
+{
+  "NetworkChange": {
+    "allows": {
+      "put": [
+        {
+          "because": "shop-40",
+          "from": "Nodes",
+          "port": 39,
+          "to": "Edge",
+          "udp": true
+        },
+        {
+          "because": "shop-44",
+          "from": {
+            "Workload": "01jfk3v8m20000000000000019"
+          },
+          "port": 43,
+          "to": {
+            "Workload": "01jfk3v8m2000000000000001a"
+          },
+          "udp": true
+        }
+      ],
+      "remove": [
+        "shop-45",
+        "shop-46"
+      ]
+    },
+    "checksum": "shop-75",
+    "copies": {
+      "put": [
+        {
+          "address": "25.26.27.28",
+          "copy": "01jfk3v8m2000000000000000q",
+          "node": "01jfk3v8m2000000000000000r",
+          "workload": "01jfk3v8m2000000000000000x"
+        },
+        {
+          "address": "32.33.34.35",
+          "copy": "01jfk3v8m2000000000000000y",
+          "node": "01jfk3v8m2000000000000000z",
+          "workload": "01jfk3v8m20000000000000014"
+        }
+      ],
+      "remove": [
+        "shop-37",
+        "shop-38"
+      ]
+    },
+    "enforce": true,
+    "from": 98,
+    "host": [
+      {
+        "because": "shop-70",
+        "from": [
+          "shop-68",
+          "shop-69"
+        ],
+        "port": 67,
+        "udp": true
+      },
+      {
+        "because": "shop-74",
+        "from": [
+          "shop-72",
+          "shop-73"
+        ],
+        "port": 71,
+        "udp": true
+      }
+    ],
+    "names": {
+      "put": [
+        {
+          "addresses": [
+            "48.49.50.51",
+            "52.53.54.55"
+          ],
+          "name": "shop-47"
+        },
+        {
+          "addresses": [
+            "57.58.59.60",
+            "61.62.63.64"
+          ],
+          "name": "shop-56"
+        }
+      ],
+      "remove": [
+        "shop-65",
+        "shop-66"
+      ]
+    },
+    "on_purpose_empty": true,
+    "packet_size": 100,
+    "peers": {
+      "put": [
+        {
+          "address": "109.110.111.112",
+          "endpoint": "104.105.106.107:108",
+          "key": "shop-103",
+          "lasting": [
+            "113.114.115.116",
+            "117.118.119.120"
+          ],
+          "name": "shop-102",
+          "node": "01jfk3v8m20000000000000035"
+        },
+        {
+          "address": "9.10.11.12",
+          "endpoint": "4.5.6.7:8",
+          "key": "shop-3",
+          "lasting": [
+            "13.14.15.16",
+            "17.18.19.20"
+          ],
+          "name": "shop-2",
+          "node": "01jfk3v8m20000000000000001"
+        }
+      ],
+      "remove": [
+        "shop-21",
+        "shop-22"
+      ]
+    },
+    "to": 99
+  }
+}

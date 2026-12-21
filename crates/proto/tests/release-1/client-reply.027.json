@@ -1,0 +1,128 @@
+{
+  "Cloud": {
+    "Status": {
+      "accounts": [
+        {
+          "correct": true,
+          "folder": "shop-33",
+          "manage": true,
+          "objects": 34,
+          "oldest_look": 35,
+          "place": {
+            "account": "shop-31",
+            "cloud": "shop-30",
+            "region": "shop-32"
+          }
+        },
+        {
+          "correct": true,
+          "folder": "shop-39",
+          "manage": true,
+          "objects": 40,
+          "oldest_look": 41,
+          "place": {
+            "account": "shop-37",
+            "cloud": "shop-36",
+            "region": "shop-38"
+          }
+        }
+      ],
+      "budgets": [
+        {
+          "api": "shop-45",
+          "calls": 47,
+          "place": {
+            "account": "shop-43",
+            "cloud": "shop-42",
+            "region": "shop-44"
+          },
+          "rate_milli": 46,
+          "throttled": 48,
+          "waited_ms": 50,
+          "waiting": 49
+        },
+        {
+          "api": "shop-54",
+          "calls": 56,
+          "place": {
+            "account": "shop-52",
+            "cloud": "shop-51",
+            "region": "shop-53"
+          },
+          "rate_milli": 55,
+          "throttled": 57,
+          "waited_ms": 59,
+          "waiting": 58
+        }
+      ],
+      "drift": [
+        [
+          "shop-60",
+          [
+            {
+              "by": "shop-63",
+              "correctable": true,
+              "found": "Null",
+              "path": "shop-61",
+              "since": 62,
+              "wanted": "Null"
+            },
+            {
+              "by": "shop-66",
+              "correctable": true,
+              "found": "Null",
+              "path": "shop-64",
+              "since": 65,
+              "wanted": "Null"
+            }
+          ],
+          67
+        ],
+        [
+          "shop-68",
+          [
+            {
+              "by": "shop-71",
+              "correctable": true,
+              "found": "Null",
+              "path": "shop-69",
+              "since": 70,
+              "wanted": "Null"
+            },
+            {
+              "by": "shop-74",
+              "correctable": true,
+              "found": "Null",
+              "path": "shop-72",
+              "since": 73,
+              "wanted": "Null"
+            }
+          ],
+          75
+        ]
+      ],
+      "strays": [
+        {
+          "object": "shop-80",
+          "place": {
+            "account": "shop-77",
+            "cloud": "shop-76",
+            "region": "shop-78"
+          },
+          "since": 81,
+          "what": "shop-79"
+        },
+        {
+          "object": "shop-86",
+          "place": {
+            "account": "shop-83",
+            "cloud": "shop-82",
+            "region": "shop-84"
+          },
+          "since": 87,
+          "what": "shop-85"
+        }
+      ]
+    }
+  }
+}

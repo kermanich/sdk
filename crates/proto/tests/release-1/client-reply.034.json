@@ -1,0 +1,20 @@
+{
+  "Cluster": {
+    "Keys": [
+      {
+        "by": "shop-73",
+        "fingerprint": "shop-72",
+        "person": "shop-71",
+        "since": 74,
+        "used": 75
+      },
+      {
+        "by": "shop-78",
+        "fingerprint": "shop-77",
+        "person": "shop-76",
+        "since": 79,
+        "used": 80
+      }
+    ]
+  }
+}

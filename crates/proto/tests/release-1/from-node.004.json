@@ -1,0 +1,49 @@
+{
+  "Pulse": {
+    "clock": 79,
+    "copies": [
+      {
+        "copy": "01jfk3v8m2000000000000002h",
+        "cpu_pressure": 87,
+        "cpu_usec": 82,
+        "memory": 83,
+        "memory_pressure": 88,
+        "out_of_memory": 84,
+        "requests": [
+          85,
+          86
+        ]
+      },
+      {
+        "copy": "01jfk3v8m2000000000000002s",
+        "cpu_pressure": 95,
+        "cpu_usec": 90,
+        "memory": 91,
+        "memory_pressure": 96,
+        "out_of_memory": 92,
+        "requests": [
+          93,
+          94
+        ]
+      }
+    ],
+    "cpu_usec": 80,
+    "disk_free": 77,
+    "disk_size": 78,
+    "memory_free": 76,
+    "missing": [
+      [
+        "01jfk3v8m20000000000000031",
+        "01jfk3v8m20000000000000032"
+      ],
+      [
+        "01jfk3v8m20000000000000033",
+        "01jfk3v8m20000000000000034"
+      ]
+    ],
+    "saw": [
+      "01jfk3v8m20000000000000035",
+      "01jfk3v8m20000000000000036"
+    ]
+  }
+}

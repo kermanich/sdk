@@ -7,6 +7,7 @@ spec:
     about: "Which nodes. Default: all."
     fields:
       labels: {type: map, of: {type: text, max: 63}, about: All of these must be there.}
+      alsoClosed: {type: bool, about: "Also machines that are closed for programs (`kermanich node close`)."}
   ports:
     about: Callers reach the copy on their own node.
     type: list

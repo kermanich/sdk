@@ -1,0 +1,102 @@
+{
+  "Network": {
+    "allows": [
+      {
+        "because": "shop-68",
+        "from": {
+          "Workload": "01jfk3v8m20000000000000022"
+        },
+        "port": 67,
+        "to": "AnyWorkload",
+        "udp": true
+      },
+      {
+        "because": "shop-71",
+        "from": "Outside",
+        "port": 70,
+        "to": {
+          "Addresses": "shop-69"
+        },
+        "udp": true
+      }
+    ],
+    "copies": [
+      {
+        "address": "54.55.56.57",
+        "copy": "01jfk3v8m2000000000000001m",
+        "node": "01jfk3v8m2000000000000001n",
+        "workload": "01jfk3v8m2000000000000001t"
+      },
+      {
+        "address": "61.62.63.64",
+        "copy": "01jfk3v8m2000000000000001v",
+        "node": "01jfk3v8m2000000000000001w",
+        "workload": "01jfk3v8m20000000000000021"
+      }
+    ],
+    "enforce": true,
+    "host": [
+      {
+        "because": "shop-93",
+        "from": [
+          "shop-91",
+          "shop-92"
+        ],
+        "port": 90,
+        "udp": true
+      },
+      {
+        "because": "shop-97",
+        "from": [
+          "shop-95",
+          "shop-96"
+        ],
+        "port": 94,
+        "udp": true
+      }
+    ],
+    "names": [
+      {
+        "addresses": [
+          "73.74.75.76",
+          "77.78.79.80"
+        ],
+        "name": "shop-72"
+      },
+      {
+        "addresses": [
+          "82.83.84.85",
+          "86.87.88.89"
+        ],
+        "name": "shop-81"
+      }
+    ],
+    "on_purpose_empty": true,
+    "packet_size": 11,
+    "peers": [
+      {
+        "address": "20.21.22.23",
+        "endpoint": "15.16.17.18:19",
+        "key": "shop-14",
+        "lasting": [
+          "24.25.26.27",
+          "28.29.30.31"
+        ],
+        "name": "shop-13",
+        "node": "01jfk3v8m2000000000000000c"
+      },
+      {
+        "address": "40.41.42.43",
+        "endpoint": "35.36.37.38:39",
+        "key": "shop-34",
+        "lasting": [
+          "44.45.46.47",
+          "48.49.50.51"
+        ],
+        "name": "shop-33",
+        "node": "01jfk3v8m20000000000000010"
+      }
+    ],
+    "revision": 10
+  }
+}

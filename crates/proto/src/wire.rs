@@ -4,7 +4,7 @@
 //! questions with one or more answers.
 use crate::Fault;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
-use std::{io, marker::PhantomData, path::Path, sync::Arc};
+use std::{io, marker::PhantomData, path::Path, sync::Arc, time::Duration};
 use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
     net::{
@@ -17,6 +17,10 @@ use tokio::{
 pub const MAX_FRAME: usize = 64 << 20;
 /// Enough for somebody who has not shown yet who they are.
 pub const FIRST_FRAME: usize = 64 << 10;
+/// How long a question may be on its way. One with 64 MiB still gets through a slow line.
+pub const QUESTION: Duration = Duration::from_secs(60);
+/// Values in one question. An empty text is one byte here and 24 in memory.
+const ITEMS: usize = 1 << 20;
 /// Lists in lists. Decoding goes one call deeper for each, and the stack of a thread has an end.
 const DEPTH: usize = 128;
 
@@ -24,29 +28,37 @@ pub fn encode<T: Serialize>(m: &T) -> io::Result<Vec<u8>> {
     minicbor_serde::to_vec(m).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))
 }
 pub fn decode<T: DeserializeOwned>(b: &[u8]) -> io::Result<T> {
-    if too_deep(b) {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "lists in lists in lists"));
+    decode_up_to(b, usize::MAX)
+}
+fn decode_up_to<T: DeserializeOwned>(b: &[u8], items: usize) -> io::Result<T> {
+    let bad = |why| Err(io::Error::new(io::ErrorKind::InvalidData, why));
+    match size_up(b) {
+        (true, _) => return bad("lists in lists in lists"),
+        (_, n) if n > items => return bad("too many values in one message"),
+        _ => {}
     }
     minicbor_serde::from_slice(b).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))
 }
 
-/// Looks only at how CBOR (RFC 8949) nests. What is wrong in another way is left to the decoder.
-fn too_deep(b: &[u8]) -> bool {
+/// Whether CBOR (RFC 8949) nests too deeply, and how many values there are. What is wrong in another way is left
+/// to the decoder.
+fn size_up(b: &[u8]) -> (bool, usize) {
     // What each open list still lacks. `None`: it goes on until it is closed.
     let mut open: Vec<Option<u64>> = vec![];
-    let mut i = 0;
+    let (mut i, mut items) = (0, 0);
     while let Some(&head) = b.get(i) {
         i += 1;
+        items += 1;
         let (major, n) = (head >> 5, head & 31);
         let n = match n {
             0..=23 => Some(u64::from(n)),
             24..=27 => {
-                let Some(x) = b.get(i..i + (1 << (n - 24))) else { return false };
+                let Some(x) = b.get(i..i + (1 << (n - 24))) else { return (false, items) };
                 i += x.len();
                 Some(x.iter().fold(0, |a, x| a << 8 | u64::from(*x)))
             }
             31 => None,
-            _ => return false,
+            _ => return (false, items),
         };
         match (major, n) {
             // Text in pieces is a list of pieces.
@@ -56,11 +68,11 @@ fn too_deep(b: &[u8]) -> bool {
             (4 | 5, n) => open.push(n.map(|n| n.saturating_mul(u64::from(major) - 3))),
             (6, _) => continue,
             // The end of a list without a length.
-            (7, None) if open.pop() != Some(None) => return false,
+            (7, None) if open.pop() != Some(None) => return (false, items),
             _ => {}
         }
         if open.len() > DEPTH {
-            return true;
+            return (true, items);
         }
         if matches!((major, n), (4 | 5, Some(1..)) | (2..=5, None)) {
             continue;
@@ -73,7 +85,7 @@ fn too_deep(b: &[u8]) -> bool {
             open.pop();
         }
     }
-    false
+    (false, items)
 }
 
 pub async fn send<T: Serialize>(w: &mut (impl AsyncWrite + Unpin), m: &T) -> io::Result<()> {
@@ -89,10 +101,13 @@ pub async fn send<T: Serialize>(w: &mut (impl AsyncWrite + Unpin), m: &T) -> io:
 pub async fn receive<T: DeserializeOwned>(r: &mut (impl AsyncRead + Unpin)) -> io::Result<Option<T>> {
     receive_up_to(r, MAX_FRAME).await
 }
-async fn receive_up_to<T: DeserializeOwned>(
+pub async fn receive_up_to<T: DeserializeOwned>(
     r: &mut (impl AsyncRead + Unpin),
     limit: usize,
 ) -> io::Result<Option<T>> {
+    frame(r, limit).await?.map(|b| decode(&b)).transpose()
+}
+async fn frame(r: &mut (impl AsyncRead + Unpin), limit: usize) -> io::Result<Option<Vec<u8>>> {
     let mut n = [0u8; 4];
     if r.read(&mut n[..1]).await? == 0 {
         return Ok(None);
@@ -107,7 +122,7 @@ async fn receive_up_to<T: DeserializeOwned>(
     if r.take(n as u64).read_to_end(&mut b).await? != n {
         return Err(io::ErrorKind::UnexpectedEof.into());
     }
-    decode(&b).map(Some)
+    Ok(Some(b))
 }
 
 /// Both directions of a stream, each with its own task. Dropping it closes the connection.
@@ -260,13 +275,44 @@ where
     F: Fn(UCred, Q, Early<A>, mpsc::Receiver<I>) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = Result<A, Fault>> + Send,
 {
+    serve_some(l, |_| true, MAX_FRAME, f).await
+}
+/// For a socket that every user of the machine may open. Only callers for whom `may` says yes are read at all, and
+/// nothing larger than `limit`.
+pub async fn serve_some<Q, I, A, F, Fut>(
+    l: UnixListener,
+    may: impl Fn(u32) -> bool,
+    limit: usize,
+    f: F,
+) -> io::Result<()>
+where
+    Q: DeserializeOwned + Send + 'static,
+    I: DeserializeOwned + Send + 'static,
+    A: Serialize + Send + Sync + 'static,
+    F: Fn(UCred, Q, Early<A>, mpsc::Receiver<I>) -> Fut + Send + Sync + 'static,
+    Fut: Future<Output = Result<A, Fault>> + Send,
+{
     let f = Arc::new(f);
     loop {
-        let (s, _) = l.accept().await?;
+        let (s, who) = match l.accept().await.and_then(|(s, _)| s.peer_cred().map(|who| (s, who))) {
+            Ok(x) => x,
+            // Often too many open files for a moment. Whoever gives up here never answers again.
+            Err(e) => {
+                eprintln!("cannot take a connection: {e}");
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                continue;
+            }
+        };
+        if !may(who.uid()) {
+            // The socket has room for this, so it cannot block.
+            let no = Answer::<()>::Fault(Fault::new("NotAllowed", "this user may not ask here"));
+            let b = encode(&no)?;
+            let _ = s.try_write(&[&(b.len() as u32).to_be_bytes()[..], &b].concat());
+            continue;
+        }
         let f = f.clone();
         tokio::spawn(async move {
-            let Ok(who) = s.peer_cred() else { return };
-            if let Some((s, q)) = question::<Q>(s).await {
+            if let Some((s, q)) = question_up_to::<Q>(s, limit).await {
                 answer(s, |early, more| f(who, q, early, more)).await;
             }
         });
@@ -277,7 +323,13 @@ pub async fn question<Q: DeserializeOwned>(s: UnixStream) -> Option<(UnixStream,
     question_up_to(s, MAX_FRAME).await
 }
 pub async fn question_up_to<Q: DeserializeOwned>(mut s: UnixStream, limit: usize) -> Option<(UnixStream, Q)> {
-    match receive_up_to::<Q>(&mut s, limit).await {
+    let late = || io::Error::new(io::ErrorKind::TimedOut, "it did not arrive in time");
+    let read = async {
+        let wait = if limit <= FIRST_FRAME { QUESTION / 6 } else { QUESTION };
+        let b = tokio::time::timeout(wait, frame(&mut s, limit)).await.map_err(|_| late())??;
+        b.map(|b| decode_up_to::<Q>(&b, ITEMS)).transpose()
+    };
+    match read.await {
         Ok(q) => q.map(|q| (s, q)),
         Err(e) => {
             let bad = Fault::new("BadRequest", format!("cannot read the request: {e}"));
@@ -357,6 +409,9 @@ mod tests {
         let _ = std::fs::remove_file(&p);
         p
     }
+    fn deep(b: &[u8]) -> bool {
+        size_up(b).0
+    }
     #[test]
     fn nesting_has_an_end() {
         use crate::client::Request;
@@ -375,17 +430,60 @@ mod tests {
         assert!(small(asked(1)).0 && small(asked(DEPTH / 2)).0);
         assert!(!small(asked(DEPTH / 2 + 1)).0 && !small(asked(1_000_000)).0);
         let lists = |open: u8, n: usize, close: &[u8]| [vec![open; n], vec![0], close.repeat(n)].concat();
-        assert!(too_deep(&lists(0x81, 1_000_000, b"")) && too_deep(&lists(0x9f, 1_000_000, b"\xff")));
-        assert!(!too_deep(&lists(0x81, DEPTH, b"")) && !too_deep(&lists(0x9f, DEPTH, b"\xff")));
+        assert!(deep(&lists(0x81, 1_000_000, b"")) && deep(&lists(0x9f, 1_000_000, b"\xff")));
+        assert!(!deep(&lists(0x81, DEPTH, b"")) && !deep(&lists(0x9f, DEPTH, b"\xff")));
         // Many beside each other are not deep, and nested ones are closed again.
         let wide: Vec<Vec<Vec<(u64, String)>>> =
             vec![vec![vec![(1 << 40, "x".repeat(300)); 3], vec![]]; 5_000];
         let b = encode(&wide).unwrap();
-        assert!(!too_deep(&b));
+        assert!(!deep(&b));
         assert_eq!(decode::<Vec<Vec<Vec<(u64, String)>>>>(&b).unwrap(), wide);
         // The text holds what would be lists outside of it.
-        assert!(!too_deep(&encode(&"\u{1}".repeat(9)).unwrap()));
-        assert!(!too_deep(&[&[0x59, 0x03, 0xe8][..], &[0x81; 1000]].concat()));
+        assert!(!deep(&encode(&"\u{1}".repeat(9)).unwrap()));
+        assert!(!deep(&[&[0x59, 0x03, 0xe8][..], &[0x81; 1000]].concat()));
+    }
+    /// 64 MiB of empty texts would be 1.6 GB.
+    #[tokio::test]
+    async fn a_question_has_an_end() {
+        let ask = async |n: usize| {
+            let (a, mut b) = UnixStream::pair().unwrap();
+            let sends = tokio::spawn(async move {
+                let _ = send(&mut b, &vec![""; n]).await;
+                b
+            });
+            let q = question::<Vec<String>>(a).await.map(|q| q.1.len());
+            (q, receive::<Answer<()>>(&mut sends.await.unwrap()).await)
+        };
+        assert_eq!(ask(ITEMS - 1).await.0, Some(ITEMS - 1));
+        let (none, Ok(Some(Answer::Fault(f)))) = ask(ITEMS).await else { panic!() };
+        assert!(none.is_none() && f.text.contains("too many"), "{f:?}");
+    }
+    #[tokio::test(start_paused = true)]
+    async fn half_a_question_is_not_waited_for() {
+        let (a, mut b) = UnixStream::pair().unwrap();
+        b.write_all(&[0, 0, 0, 9, 1]).await.unwrap();
+        let since = tokio::time::Instant::now();
+        assert!(question::<String>(a).await.is_none());
+        assert_eq!(since.elapsed().as_secs(), QUESTION.as_secs());
+    }
+    #[tokio::test]
+    async fn strangers_are_not_read_and_accept_goes_on() {
+        let p = path("some");
+        let l = UnixListener::bind(&p).unwrap();
+        let first = std::sync::atomic::AtomicBool::new(true);
+        let may = move |_| !first.swap(false, std::sync::atomic::Ordering::SeqCst);
+        tokio::spawn(serve_some(
+            l,
+            may,
+            10,
+            |_, q: String, _, _: mpsc::Receiver<Nothing>| async move { Ok(q) },
+        ));
+        // Nothing was sent yet, and the answer is there.
+        let mut s = UnixStream::connect(&p).await.unwrap();
+        let Ok(Some(Answer::<()>::Fault(f))) = receive(&mut s).await else { panic!() };
+        assert_eq!(f.code, "NotAllowed");
+        assert_eq!(call::<_, String>(&p, &"short").await.unwrap(), "short");
+        assert_eq!(call::<_, String>(&p, &"much too long").await.unwrap_err().code, "BadRequest");
     }
     #[tokio::test]
     async fn answers_stream_and_faults() {

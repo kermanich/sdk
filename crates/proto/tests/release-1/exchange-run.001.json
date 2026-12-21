@@ -1,0 +1,64 @@
+{
+  "definition": {
+    "Int": 34
+  },
+  "home": "shop-36",
+  "id": "shop-32",
+  "inputs": {
+    "Decimal": "shop-35"
+  },
+  "number": 39,
+  "phase": "Done",
+  "requests": [
+    {
+      "ask": {
+        "raisePin": {
+          "commit": "shop-46",
+          "package": "shop-45",
+          "policy": "shop-49",
+          "repository": "shop-44",
+          "targets": [
+            "shop-47",
+            "shop-48"
+          ]
+        }
+      },
+      "askedAt": 50,
+      "deadline": 51,
+      "number": 40,
+      "outcome": "Failed",
+      "step": "shop-41",
+      "to": [
+        "shop-42",
+        "shop-43"
+      ]
+    },
+    {
+      "ask": {
+        "raisePin": {
+          "commit": "shop-58",
+          "package": "shop-57",
+          "policy": "shop-61",
+          "repository": "shop-56",
+          "targets": [
+            "shop-59",
+            "shop-60"
+          ]
+        }
+      },
+      "askedAt": 62,
+      "deadline": 63,
+      "number": 52,
+      "outcome": "Unknown",
+      "step": "shop-53",
+      "to": [
+        "shop-54",
+        "shop-55"
+      ]
+    }
+  ],
+  "started": 64,
+  "term": 37,
+  "text": "shop-38",
+  "what": "shop-33"
+}

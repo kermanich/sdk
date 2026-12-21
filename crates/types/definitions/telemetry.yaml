@@ -1,0 +1,25 @@
+definition: core/Telemetry
+version: 1.0.0
+about: Where numbers, logs and traces go. One for the whole installation. Without it nothing is sent anywhere.
+spec:
+  traces:
+    type: object
+    about: "Spans of the requests that go through the built-in proxy. Off until `alsoSend` names a place for them."
+    fields:
+      sample: {type: text, max: 10, default: 100%, about: "Share of the requests, such as 10% or 0.1%. It is decided from the trace ID, so all machines keep the same traces. Between programs, a caller that has decided already is followed."}
+      keep: {type: any, since: 5}
+  alsoSend:
+    about: "Places that take OTLP, for now one."
+    type: list
+    of:
+      type: object
+      fields:
+        to: {type: text, max: 300, required: true, about: "Such as http://10.0.0.5:4317, or https."}
+        protocol: {type: enum, values: [grpc, http], default: grpc}
+        signals: {type: list, of: {type: enum, values: [traces]}, about: "For now only traces."}
+        auth: {type: any, since: 5}
+  class: {type: any, since: 5}
+  logs: {type: any, since: 5}
+  metrics: {type: any, since: 5}
+  limits: {type: any, since: 5}
+  redact: {type: any, since: 5}

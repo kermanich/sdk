@@ -1,0 +1,28 @@
+{
+  "Cluster": {
+    "Members": [
+      {
+        "address": "shop-106",
+        "applied": [
+          107,
+          108
+        ],
+        "id": 105,
+        "leads": true,
+        "name": "shop-104",
+        "votes": true
+      },
+      {
+        "address": "shop-111",
+        "applied": [
+          112,
+          113
+        ],
+        "id": 110,
+        "leads": true,
+        "name": "shop-109",
+        "votes": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "Copy": {
+    "address": "101.102.103.104",
+    "at": 110,
+    "copy": "01jfk3v8m20000000000000033",
+    "exit_code": 106,
+    "last_output": "shop-109",
+    "phase": "Starting",
+    "ready": true,
+    "reason": "shop-107",
+    "restarts": 105,
+    "revision": 100,
+    "text": "shop-108"
+  }
+}

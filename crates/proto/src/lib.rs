@@ -12,8 +12,11 @@ pub mod look;
 pub mod network;
 pub mod node;
 pub mod numbers;
+#[cfg(feature = "sample")]
+pub mod sample;
 pub mod secrets;
 pub mod tls;
+pub mod version;
 pub mod web;
 pub mod wire;
 

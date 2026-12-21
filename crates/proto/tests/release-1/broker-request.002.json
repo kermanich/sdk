@@ -1,0 +1,11 @@
+{
+  "Lend": {
+    "place": {
+      "account": "shop-6",
+      "cloud": "shop-5",
+      "region": "shop-7"
+    },
+    "reason": "shop-8",
+    "role": "Writer"
+  }
+}

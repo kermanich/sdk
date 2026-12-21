@@ -66,6 +66,8 @@ The version of a workload is the digest of its pod, port mappings and the exact 
 - **A name is taken from `As` only when the caller is the user `kermanich-ui`.** The audit log then says `<person> (ui)`. The core trusts that program to tell the truth about who signed in, as it trusts the kernel about the users of the command line.
 - **Sessions** (`Logs`, `Exec`) have a window of 256 KiB in both directions. `SessionOrder::Taken` confirms output, `SessionEvent::Taken` confirms input. The core does both; callers of `client.sock` only see that the socket takes nothing more for a while.
 - `Exec` with `more` is followed by `client::Input` messages on the same connection. A caller that closes the connection ends the session, and with it every process that it started.
+- **What a node offers** is `Hello.cpu_milli` and `memory_bytes`: the machine (`whole`) without what it keeps for the system and the core. Nobody else subtracts anything.
+- **Closed machines** (`CloseNode`, `OpenNode`, `Hello.closed` the first time) get no new copies, for as long as a person wants. What runs there stays. A drain is something else: it moves copies away and ends by itself.
 - **Usage** comes with each `Pulse`, as counters from control groups. It is kept for an hour in memory and is never written down. A missing number is unknown, never 0.
 - **`Source` and `Commits`** read the core's own copy of a trusted repository. `branch` names another branch of it, for a plan only. The core has no way to write to a repository.
 

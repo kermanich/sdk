@@ -1,0 +1,107 @@
+{
+  "Usage": {
+    "copies": [
+      {
+        "copy": "01jfk3v8m20000000000000019",
+        "cpu_max_milli": 43,
+        "memory_max": 44,
+        "object": "01jfk3v8m2000000000000001a",
+        "out_of_memory": 45,
+        "points": [
+          {
+            "at": 46,
+            "cpu_milli": 47,
+            "disk_kib": 51,
+            "failed_milli": 50,
+            "memory_kib": 48,
+            "requests_milli": 49
+          },
+          {
+            "at": 52,
+            "cpu_milli": 53,
+            "disk_kib": 57,
+            "failed_milli": 56,
+            "memory_kib": 54,
+            "requests_milli": 55
+          }
+        ]
+      },
+      {
+        "copy": "01jfk3v8m2000000000000001t",
+        "cpu_max_milli": 60,
+        "memory_max": 61,
+        "object": "01jfk3v8m2000000000000001v",
+        "out_of_memory": 62,
+        "points": [
+          {
+            "at": 63,
+            "cpu_milli": 64,
+            "disk_kib": 68,
+            "failed_milli": 67,
+            "memory_kib": 65,
+            "requests_milli": 66
+          },
+          {
+            "at": 69,
+            "cpu_milli": 70,
+            "disk_kib": 74,
+            "failed_milli": 73,
+            "memory_kib": 71,
+            "requests_milli": 72
+          }
+        ]
+      }
+    ],
+    "every": 75,
+    "nodes": [
+      {
+        "cpu_milli": 10,
+        "disk": 12,
+        "memory": 11,
+        "name": "shop-9",
+        "points": [
+          {
+            "at": 13,
+            "cpu_milli": 14,
+            "disk_kib": 18,
+            "failed_milli": 17,
+            "memory_kib": 15,
+            "requests_milli": 16
+          },
+          {
+            "at": 19,
+            "cpu_milli": 20,
+            "disk_kib": 24,
+            "failed_milli": 23,
+            "memory_kib": 21,
+            "requests_milli": 22
+          }
+        ]
+      },
+      {
+        "cpu_milli": 26,
+        "disk": 28,
+        "memory": 27,
+        "name": "shop-25",
+        "points": [
+          {
+            "at": 29,
+            "cpu_milli": 30,
+            "disk_kib": 34,
+            "failed_milli": 33,
+            "memory_kib": 31,
+            "requests_milli": 32
+          },
+          {
+            "at": 35,
+            "cpu_milli": 36,
+            "disk_kib": 40,
+            "failed_milli": 39,
+            "memory_kib": 37,
+            "requests_milli": 38
+          }
+        ]
+      }
+    ]
+  }
+}

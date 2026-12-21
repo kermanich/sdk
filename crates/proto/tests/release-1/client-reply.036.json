@@ -1,0 +1,129 @@
+{
+  "Look": {
+    "Versions": {
+      "installation": "shop-1",
+      "installations": [
+        {
+          "name": "shop-2",
+          "targets": [
+            {
+              "commit": "shop-6",
+              "folder": "shop-4",
+              "health": "shop-7",
+              "namespace": "shop-5",
+              "rejected": {
+                "shop-11": "shop-12"
+              },
+              "since": 8,
+              "versions": {
+                "shop-9": "shop-10"
+              }
+            },
+            {
+              "commit": "shop-15",
+              "folder": "shop-13",
+              "health": "shop-16",
+              "namespace": "shop-14",
+              "rejected": {
+                "shop-20": "shop-21"
+              },
+              "since": 17,
+              "versions": {
+                "shop-18": "shop-19"
+              }
+            }
+          ],
+          "told": 3
+        },
+        {
+          "name": "shop-22",
+          "targets": [
+            {
+              "commit": "shop-26",
+              "folder": "shop-24",
+              "health": "shop-27",
+              "namespace": "shop-25",
+              "rejected": {
+                "shop-31": "shop-32"
+              },
+              "since": 28,
+              "versions": {
+                "shop-29": "shop-30"
+              }
+            },
+            {
+              "commit": "shop-35",
+              "folder": "shop-33",
+              "health": "shop-36",
+              "namespace": "shop-34",
+              "rejected": {
+                "shop-40": "shop-41"
+              },
+              "since": 37,
+              "versions": {
+                "shop-38": "shop-39"
+              }
+            }
+          ],
+          "told": 23
+        }
+      ],
+      "promotions": [
+        {
+          "groups": [
+            {
+              "name": "shop-46",
+              "policy": "shop-47",
+              "targets": {
+                "shop-48": "shop-49"
+              }
+            },
+            {
+              "name": "shop-50",
+              "policy": "shop-51",
+              "targets": {
+                "shop-52": "shop-53"
+              }
+            }
+          ],
+          "namespace": "shop-42",
+          "newest": "shop-45",
+          "object": "shop-43",
+          "package": "shop-44",
+          "pins": {
+            "shop-55": "shop-56",
+            "shop-57": "shop-58"
+          },
+          "trouble": "shop-54"
+        },
+        {
+          "groups": [
+            {
+              "name": "shop-63",
+              "policy": "shop-64",
+              "targets": {
+                "shop-65": "shop-66"
+              }
+            },
+            {
+              "name": "shop-67",
+              "policy": "shop-68",
+              "targets": {
+                "shop-69": "shop-70"
+              }
+            }
+          ],
+          "namespace": "shop-59",
+          "newest": "shop-62",
+          "object": "shop-60",
+          "package": "shop-61",
+          "pins": {
+            "shop-72": "shop-73",
+            "shop-74": "shop-75"
+          },
+          "trouble": "shop-71"
+        }
+      ]
+    }
+  }
+}

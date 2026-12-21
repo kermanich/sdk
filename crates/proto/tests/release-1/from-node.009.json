@@ -1,0 +1,59 @@
+{
+  "Numbers": {
+    "agent_started": 112,
+    "at": 113,
+    "versions": [
+      {
+        "connections": {
+          "Missing": "shop-4"
+        },
+        "http": {
+          "Known": {
+            "active": 1,
+            "client_errors": 120,
+            "errors": 119,
+            "millis": [
+              [
+                2,
+                3
+              ]
+            ],
+            "requests": 118,
+            "since": 117
+          }
+        },
+        "port": 115,
+        "service": "01jfk3v8m2000000000000003j",
+        "version": "shop-116"
+      },
+      {
+        "connections": {
+          "Known": {
+            "answered": 17,
+            "opened": 16,
+            "refused": 18,
+            "since": 15
+          }
+        },
+        "http": {
+          "Known": {
+            "active": 12,
+            "client_errors": 11,
+            "errors": 10,
+            "millis": [
+              [
+                13,
+                14
+              ]
+            ],
+            "requests": 9,
+            "since": 8
+          }
+        },
+        "port": 6,
+        "service": "01jfk3v8m20000000000000005",
+        "version": "shop-7"
+      }
+    ]
+  }
+}

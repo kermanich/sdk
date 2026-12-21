@@ -1,0 +1,53 @@
+{
+  "Edge": {
+    "hosts": [
+      {
+        "hosts": [
+          "shop-12",
+          "shop-13"
+        ],
+        "http": "Redirect",
+        "route": "shop-11",
+        "rules": [
+          {
+            "path": "shop-14",
+            "port": 16,
+            "service": "01jfk3v8m2000000000000000f",
+            "timeout_ms": 17
+          },
+          {
+            "path": "shop-18",
+            "port": 20,
+            "service": "01jfk3v8m2000000000000000k",
+            "timeout_ms": 21
+          }
+        ]
+      },
+      {
+        "hosts": [
+          "shop-23",
+          "shop-24"
+        ],
+        "http": "Serve",
+        "route": "shop-22",
+        "rules": [
+          {
+            "path": "shop-25",
+            "port": 27,
+            "service": "01jfk3v8m2000000000000000t",
+            "timeout_ms": 28
+          },
+          {
+            "path": "shop-29",
+            "port": 31,
+            "service": "01jfk3v8m2000000000000000y",
+            "timeout_ms": 32
+          }
+        ]
+      }
+    ],
+    "http_port": 9,
+    "https_port": 10,
+    "revision": 8
+  }
+}

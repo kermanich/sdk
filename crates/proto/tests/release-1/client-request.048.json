@@ -1,0 +1,11 @@
+{
+  "Cluster": {
+    "AddNode": {
+      "labels": {
+        "shop-21": "shop-22",
+        "shop-23": "shop-24"
+      },
+      "name": "shop-20"
+    }
+  }
+}

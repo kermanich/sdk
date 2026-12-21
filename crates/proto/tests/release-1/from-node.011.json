@@ -1,0 +1,65 @@
+{
+  "Join": {
+    "facts": {
+      "address": "32.33.34.35",
+      "agent_version": "shop-24",
+      "boot": "shop-23",
+      "cpu_milli": 29,
+      "endpoint": "[4748:494a:4b4c:4d4e:4f50:5152:5354:5556]:87",
+      "features": [
+        "shop-68",
+        "shop-69"
+      ],
+      "kernel": "shop-28",
+      "key": [
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67
+      ],
+      "memory_bytes": 30,
+      "name": "shop-22",
+      "node": "01jfk3v8m2000000000000000n",
+      "packet_size": 88,
+      "platform": "shop-27",
+      "protocol_max": 26,
+      "protocol_min": 25,
+      "slots": 31,
+      "tunnel_key": "shop-70"
+    },
+    "name": "shop-20",
+    "routes": [
+      "shop-89",
+      "shop-90"
+    ],
+    "secret": "shop-19"
+  }
+}

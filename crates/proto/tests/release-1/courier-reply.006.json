@@ -1,0 +1,9 @@
+{
+  "Health": {
+    "Err": {
+      "code": "shop-14",
+      "fix": "shop-16",
+      "text": "shop-15"
+    }
+  }
+}

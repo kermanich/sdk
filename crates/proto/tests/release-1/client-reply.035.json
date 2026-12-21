@@ -1,0 +1,85 @@
+{
+  "Look": {
+    "Network": {
+      "callees": [
+        {
+          "because": {
+            "file": "shop-110",
+            "line": 111,
+            "namespace": "shop-107",
+            "object": "shop-108",
+            "path": "shop-109"
+          },
+          "port": 106,
+          "udp": true,
+          "what": "shop-105",
+          "who": [
+            "shop-103",
+            "shop-104"
+          ]
+        },
+        {
+          "because": {
+            "file": "shop-119",
+            "line": 120,
+            "namespace": "shop-116",
+            "object": "shop-117",
+            "path": "shop-118"
+          },
+          "port": 115,
+          "udp": true,
+          "what": "shop-114",
+          "who": [
+            "shop-112",
+            "shop-113"
+          ]
+        }
+      ],
+      "callers": [
+        {
+          "because": {
+            "file": "shop-92",
+            "line": 93,
+            "namespace": "shop-89",
+            "object": "shop-90",
+            "path": "shop-91"
+          },
+          "port": 88,
+          "udp": true,
+          "what": "shop-87",
+          "who": [
+            "shop-85",
+            "shop-86"
+          ]
+        },
+        {
+          "because": {
+            "file": "shop-101",
+            "line": 102,
+            "namespace": "shop-98",
+            "object": "shop-99",
+            "path": "shop-100"
+          },
+          "port": 97,
+          "udp": true,
+          "what": "shop-96",
+          "who": [
+            "shop-94",
+            "shop-95"
+          ]
+        }
+      ],
+      "enforced": true,
+      "policies": [
+        [
+          "shop-81",
+          "shop-82"
+        ],
+        [
+          "shop-83",
+          "shop-84"
+        ]
+      ]
+    }
+  }
+}

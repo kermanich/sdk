@@ -1,0 +1,46 @@
+{
+  "Check": {
+    "conditions": [
+      {
+        "answer": "Yes",
+        "fix": "shop-17",
+        "name": "shop-14",
+        "reason": "shop-15",
+        "since": 18,
+        "text": "shop-16"
+      },
+      {
+        "answer": "No",
+        "fix": "shop-22",
+        "name": "shop-19",
+        "reason": "shop-20",
+        "since": 23,
+        "text": "shop-21"
+      }
+    ],
+    "created": 25,
+    "definition": "shop-3",
+    "engine_state": {
+      "Int": 13
+    },
+    "id": "01jfk3v8m20000000000000001",
+    "kind": "shop-2",
+    "name": "shop-5",
+    "namespace": "01jfk3v8m20000000000000004",
+    "origin": {
+      "by": "shop-11",
+      "commit": "shop-8",
+      "file": "shop-9",
+      "line": 10,
+      "target": "01jfk3v8m20000000000000007"
+    },
+    "owner": "01jfk3v8m20000000000000006",
+    "revision": 24,
+    "spec": "Null",
+    "spec_version": 12,
+    "state": "Wanted",
+    "status": {
+      "Bool": true
+    }
+  }
+}
