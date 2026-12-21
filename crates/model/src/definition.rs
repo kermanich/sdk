@@ -541,9 +541,27 @@ impl Field {
                     (Some(x), Some(y)) => y < x,
                     _ => *b == Value::Null,
                 };
-                let on_change = if self.grow_only && smaller { OnChange::Refused } else { rule };
+                // A whole object that comes or goes has fields inside, and their rules count as well.
+                let mut inside = vec![];
+                let none = Value::Map(Default::default());
+                match (a, b) {
+                    (Value::Map(_), Value::Null) => self.changes(a, &none, at, outer, &mut inside),
+                    (Value::Null, Value::Map(_)) => self.changes(&none, b, at, outer, &mut inside),
+                    _ => {}
+                }
+                // That it goes is no smaller size, so it is not refused. But what was in it is gone.
+                let grown = inside.iter().any(|c| c.on_change == OnChange::Refused);
+                let lost = inside.iter().find(|c| c.loss.is_loss()).map(|c| c.loss.clone());
+                let lost = lost.or_else(|| grown.then_some(Loss::Data)).filter(|_| *b == Value::Null);
+                let anew = inside.iter().any(|c| c.on_change == OnChange::Replace);
+                let on_change = match rule {
+                    _ if self.grow_only && smaller => OnChange::Refused,
+                    OnChange::InPlace | OnChange::TryInPlace if anew => OnChange::Replace,
+                    r => r,
+                };
                 let loss = match &self.smaller_loses {
                     Some(w) if smaller => Loss::Named(w.clone()),
+                    _ if let Some(l) = lost => l,
                     _ if on_change == OnChange::Replace => Loss::Data,
                     _ => Loss::Nothing,
                 };
@@ -650,6 +668,34 @@ mod tests {
         {
             assert!(all.contains(want), "{want} not in:\n{all}");
         }
+    }
+    #[test]
+    fn a_whole_object_that_goes_takes_the_rules_inside_along() {
+        let j = serde_json::json!({
+            "definition": "core/Set", "version": "1.0.0", "holdsData": true,
+            "spec": {
+                "volumes": {"type": "map", "of": {"type": "object", "fields": {
+                    "size": {"type": "size", "growOnly": true},
+                    "keep": {"type": "duration", "smallerLoses": "time to undo a delete"}
+                }}},
+                "log": {"type": "object", "fields": {"level": {"type": "text"}}}
+            }
+        });
+        let d = Definition::from_value(&Value::from_json(&j), &|_| 0).unwrap();
+        let full =
+            v(serde_json::json!({"volumes": {"data": {"size": "1Gi", "keep": "7d"}}, "log": {"level": "x"}}));
+        let less = v(serde_json::json!({"volumes": {}}));
+        let c = d.changes(&full, &less);
+        let of = |p: &str| c.iter().find(|c| c.path == p).unwrap_or_else(|| panic!("{c:?}"));
+        assert_eq!(of("spec.volumes.data").loss, Loss::Named("time to undo a delete".into()));
+        assert_ne!(of("spec.volumes.data").on_change, OnChange::Refused);
+        assert_eq!(of("spec.log").loss, Loss::Nothing);
+        // A new one loses nothing.
+        assert!(
+            d.changes(&less, &full)
+                .iter()
+                .all(|c| c.loss == Loss::Nothing && c.on_change == OnChange::InPlace)
+        );
     }
     #[test]
     fn changes_follow_the_rules() {

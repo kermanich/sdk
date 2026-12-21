@@ -2,6 +2,7 @@
 pub mod edit;
 pub mod format;
 pub mod load;
+pub mod secret;
 pub mod yaml;
 
 pub use format::{format, write};

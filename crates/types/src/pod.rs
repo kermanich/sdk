@@ -446,8 +446,9 @@ fn check_pod(pod: &Pod, uses: &[Use], no: &mut impl FnMut(&str, String)) {
     }
 }
 fn absolute(at: &str, p: &str, no: &mut impl FnMut(&str, String)) {
-    let parts_ok = p.len() > 1 && p[1..].split('/').all(|x| !x.is_empty() && x != "." && x != "..");
-    if !p.starts_with('/') || !parts_ok {
+    // `strip_prefix`, not `[1..]`: the first character may have several bytes, and a panic ends the core.
+    let parts = |r: &str| r.split('/').all(|x| !x.is_empty() && x != "." && x != "..");
+    if !p.strip_prefix('/').is_some_and(parts) {
         no(at, format!("`{p}` is not a full path such as /data"));
     }
     if ["/proc", "/sys", "/dev"].iter().any(|r| p == *r || p.starts_with(&format!("{r}/"))) {
@@ -497,5 +498,21 @@ mod tests {
         ] {
             assert!(e.contains(want), "{want} not in {e}");
         }
+    }
+}
+
+#[cfg(test)]
+mod paths {
+    #[test]
+    fn a_path_with_other_letters_is_refused_and_no_panic() {
+        let refused = |p: &str| {
+            let mut n = 0;
+            super::absolute("at", p, &mut |_: &str, _: String| n += 1);
+            n > 0
+        };
+        for p in ["übung/cache", "données", "", "/", "é", "data", "/a//b", "/a/../b", "/proc/x"] {
+            assert!(refused(p), "{p}");
+        }
+        assert!(!refused("/übung/cache") && !refused("/data"));
     }
 }

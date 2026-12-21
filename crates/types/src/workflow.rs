@@ -355,6 +355,12 @@ fn expand(
                 What::Run { job: say(&r.job)?, parameters: p.collect::<Result<_, Vec<Problem>>>()? }
             } else {
                 let c = w.call.as_ref().expect("counted above");
+                if w.on_failure == Some(OnFailure::GoOn) {
+                    return Err(bad(
+                        &format!("{at}.onFailure"),
+                        "does not work for a `call`. Write it at the steps of the workflow that is called",
+                    ));
+                }
                 if depth + 1 >= MAX_DEPTH {
                     return Err(bad(&at, format!("calls go deeper than {MAX_DEPTH} levels")));
                 }
@@ -376,13 +382,21 @@ fn expand(
                     Some(f) => {
                         let other = f(&c.workflow)
                             .ok_or_else(|| bad(&at, format!("{} does not exist", c.workflow)))?;
-                        // A value that only a step will know cannot be checked yet.
-                        let later = given.values().any(|v| v.starts_with('$'));
-                        let given = if later {
-                            given
-                        } else {
-                            self::inputs(&other, &given).map_err(|e| bad(&at, e))?
-                        };
+                        // A value that only a step will know cannot be checked yet. All others can.
+                        let (later, now): (BTreeMap<_, _>, BTreeMap<_, _>) =
+                            given.into_iter().partition(|(_, v)| v.starts_with('$'));
+                        let wanted = other.get("inputs").and_then(Value::as_map);
+                        if let Some(k) = later.keys().find(|k| !wanted.is_some_and(|w| w.contains_key(*k))) {
+                            return Err(bad(&at, format!("{} has no input `{k}`", c.workflow)));
+                        }
+                        let mut rest = other.clone();
+                        if let Value::Map(m) = &mut rest
+                            && let Some(Value::Map(i)) = m.get_mut("inputs")
+                        {
+                            i.retain(|k, _| !later.contains_key(k));
+                        }
+                        let mut given = self::inputs(&rest, &now).map_err(|e| bad(&at, e))?;
+                        given.extend(later);
                         expand(&other, &given, find, &format!("{id}/"), &after.join("\n"), depth + 1, out)?;
                     }
                 }

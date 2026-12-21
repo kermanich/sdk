@@ -4,6 +4,9 @@ use saphyr_parser::{Event, Parser, ScalarStyle, Span};
 use std::collections::BTreeMap;
 
 pub const MAX_FILE: usize = 1 << 20;
+/// 1 MiB can hold half a million values, and each needs a thousand times its size.
+const MAX_EVENTS: usize = 400_000;
+const MAX_PARTS: usize = 1_000_000;
 const MAX_DEPTH: usize = 40;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -58,6 +61,8 @@ struct Builder<'a> {
     starts: Vec<(Path, u32)>,
     /// Lines covered by text, so that a `#` inside is not taken for a comment.
     scalars: Vec<(u32, usize, u32, usize)>,
+    /// How many words all paths in `starts` have together. Each is a piece of memory of its own.
+    parts: usize,
 }
 
 /// A parsed file: its documents and the text ranges of its scalars.
@@ -89,9 +94,12 @@ pub(crate) fn parse_all(file: &str, text: &[u8]) -> Result<Parsed, FileError> {
         if depth > MAX_DEPTH {
             return Err(bad(span.start.line() as u32, "is nested too deeply"));
         }
+        if events.len() >= MAX_EVENTS {
+            return Err(bad(span.start.line() as u32, "has too many values for one file. Split it"));
+        }
         events.push((e, span));
     }
-    let mut b = Builder { file, events, at: 0, starts: vec![], scalars: vec![] };
+    let mut b = Builder { file, events, at: 0, starts: vec![], scalars: vec![], parts: 0 };
     let mut docs = Vec::new();
     while b.at < b.events.len() {
         let (e, span) = b.take();
@@ -131,6 +139,14 @@ impl<'a> Builder<'a> {
         }
         Ok(())
     }
+    fn start(&mut self, path: &Path, line: u32) -> Result<(), FileError> {
+        self.parts += path.len();
+        if self.parts > MAX_PARTS {
+            return Err(self.bad(line, "has too many deeply nested values. Split it"));
+        }
+        self.starts.push((path.clone(), line));
+        Ok(())
+    }
     fn node(&mut self, path: &mut Path) -> Result<Value, FileError> {
         let (e, span) = self.take();
         let line = span.start.line() as u32;
@@ -149,7 +165,7 @@ impl<'a> Builder<'a> {
                 let mut l = Vec::new();
                 while self.events[self.at].0 != Event::SequenceEnd {
                     path.push(l.len().to_string());
-                    self.starts.push((path.clone(), self.line()));
+                    self.start(path, self.line())?;
                     l.push(self.node(path)?);
                     path.pop();
                 }
@@ -174,7 +190,7 @@ impl<'a> Builder<'a> {
                         return Err(self.bad(line, format!("`{k}` is written twice")));
                     }
                     path.push(k.clone().into_owned());
-                    self.starts.push((path.clone(), line));
+                    self.start(path, line)?;
                     let v = self.node(path)?;
                     path.pop();
                     m.insert(k.into_owned(), v);

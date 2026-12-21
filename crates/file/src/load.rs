@@ -124,7 +124,10 @@ pub fn load(folder: &str, files: &mut dyn FnMut(Option<&str>) -> Result<Files, S
 
     // Child namespaces first: a folder needs its `namespace.yaml`.
     let mut namespaces: BTreeMap<String, (String, Id)> = BTreeMap::new();
-    for (name, text) in &inside {
+    let mut spaces: Vec<_> = inside.iter().filter(|f| f.0.ends_with("/namespace.yaml")).collect();
+    // Parents first. By name alone `a/b/namespace.yaml` comes before `a/namespace.yaml`.
+    spaces.sort_by_key(|(name, _)| name.matches('/').count());
+    for (name, text) in spaces {
         let Some(dir) = name.strip_suffix("/namespace.yaml") else { continue };
         match namespace_of(name, text) {
             Ok((own, id)) => {
@@ -140,7 +143,12 @@ pub fn load(folder: &str, files: &mut dyn FnMut(Option<&str>) -> Result<Files, S
                         }
                     }
                 };
-                namespaces.insert(dir.into(), (format!("{}/{own}", base.trim_end_matches('/')), id));
+                let path = format!("{}/{own}", base.trim_end_matches('/'));
+                if let Some((other, _)) = namespaces.iter().find(|(_, x)| x.0 == path) {
+                    l.fail(name, 0, format!("{path} is also the name of `{other}`"));
+                    continue;
+                }
+                namespaces.insert(dir.into(), (path, id));
             }
             Err(e) => l.errors.push(e),
         }
@@ -349,6 +357,9 @@ impl Loader {
     }
     fn file(&mut self, file: &str, text: &[u8], namespace: &str, own: bool) {
         self.size += text.len();
+        if self.size > MAX_TARGET {
+            return; // It is refused at the end, and nobody has to read the rest for that.
+        }
         let docs = match parse(file, text) {
             Ok(d) => d,
             Err(e) => return self.errors.push(e),
@@ -494,6 +505,43 @@ mod tests {
         assert_eq!(s.source("spec.copies"), ("targets/dev/overrides.yaml", 4));
         assert_eq!(s.source("spec.pod.containers.main.image"), ("packages/shop/s.yaml", 7));
         assert_eq!(l.objects.iter().find(|o| o.kind == "Config").unwrap().namespace, "/shop/payments");
+    }
+    #[test]
+    fn namespaces_in_namespaces() {
+        let t = "target: 01k9x3m7q2v8r4t6w0y1z5abcd\ninstallation: t\nnamespace: /shop\n";
+        let ns = |name: &str, last: char| {
+            format!("kind: Namespace\nname: {name}\nid: 01k9x3m7q2v8r4t6w0y1z5abc{last}\n")
+        };
+        let (x, db) = (ns("x", 'e'), ns("db", 'f'));
+        // `db` sorts before `namespace.yaml`.
+        let Read::Complete(l) = run(&[
+            ("targets/dev/target.yaml", t),
+            ("targets/dev/x/namespace.yaml", &x),
+            ("targets/dev/x/db/namespace.yaml", &db),
+            ("targets/dev/x/db/c.yaml", "kind: Config\nname: c\nspec: {values: {a: b}}\n"),
+        ]) else {
+            panic!(
+                "{}",
+                errors(&[
+                    ("targets/dev/target.yaml", t),
+                    ("targets/dev/x/namespace.yaml", &x),
+                    ("targets/dev/x/db/namespace.yaml", &db)
+                ])
+            )
+        };
+        assert!(format!("{l:?}").contains("/shop/x/db"), "{l:?}");
+        let same = ns("x", 'f');
+        let e = errors(&[
+            ("targets/dev/target.yaml", t),
+            ("targets/dev/x/namespace.yaml", &x),
+            ("targets/dev/y/namespace.yaml", &same),
+        ]);
+        assert!(e.contains("/shop/x is also the name of"), "{e}");
+    }
+    #[test]
+    fn a_small_file_does_not_need_gigabytes() {
+        let deep = format!("a: {}{}{}\n", "[".repeat(36), "1,".repeat(490_000), "]".repeat(36));
+        assert!(parse("x.yaml", deep.as_bytes()).unwrap_err().to_string().contains("too many"));
     }
     #[test]
     fn nothing_never_means_delete() {

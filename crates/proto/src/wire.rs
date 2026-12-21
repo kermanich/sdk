@@ -374,7 +374,12 @@ where
             return;
         }
     }
-    let _ = send(&mut w, &last.map_or_else(Answer::Fault, Answer::Last)).await;
+    let sent = send(&mut w, &last.map_or_else(Answer::Fault, Answer::Last)).await;
+    // Nothing of it was written. Without a word the caller would only see a closed connection.
+    if sent.is_err_and(|e| e.kind() == io::ErrorKind::InvalidData) {
+        let f = Fault::new("TooLarge", "the answer is larger than 64 MiB").fix("ask for less at once");
+        let _ = send(&mut w, &Answer::<A>::Fault(f)).await;
+    }
 }
 /// Passes messages on, and returns when the caller has left or says something that nobody expects.
 async fn until_left<I: DeserializeOwned>(mut r: OwnedReadHalf, to: mpsc::Sender<I>) {

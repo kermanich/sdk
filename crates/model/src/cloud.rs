@@ -100,6 +100,9 @@ pub struct Cloud {
     pub data_why: String,
     /// Why this type can only be read: the importer did not understand something.
     pub read_only: Option<String>,
+    /// Somebody signed the group of the list of types that hold data in which this type stands. Without
+    /// that nothing of this type is written to a real account.
+    pub reviewed: bool,
 }
 
 /// Points to a value of another object: `{from: AWS::EC2::VPC/main, field: VpcId, suffix: …}`.

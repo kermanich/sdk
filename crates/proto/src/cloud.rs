@@ -233,8 +233,44 @@ pub struct ImportReport {
     pub cannot_check: Vec<(String, String)>,
     /// What a plan of these files would change. It must be empty; anything here is our fault.
     pub not_empty: Vec<(String, String)>,
+    /// Objects that are not in the files, because a field of them looks like a secret, and which field.
+    #[serde(default)]
+    pub secrets: Vec<(String, String)>,
 }
 impl ImportReport {
+    /// Pieces that each fit into a message. `add` puts them together again.
+    pub fn pieces(self, most: usize) -> Vec<ImportReport> {
+        let mut all = vec![ImportReport::default()];
+        let mut size = 0;
+        let mut room = |all: &mut Vec<ImportReport>, n: usize| {
+            if size > 0 && size + n > most {
+                all.push(ImportReport::default());
+                size = 0;
+            }
+            size += n;
+            all.len() - 1
+        };
+        macro_rules! split {
+            ($($f:ident)*) => {$(
+                for x in self.$f {
+                    let i = room(&mut all, x.0.len() + x.1.len() + 32);
+                    all[i].$f.push(x);
+                }
+            )*};
+        }
+        split!(files unreadable not_listed made_by_cloud others cannot_check not_empty secrets);
+        for x in self.imported {
+            let i = room(&mut all, x.kind.len() + x.name.len() + x.identifier.len() + 64);
+            all[i].imported.push(x);
+        }
+        all
+    }
+    pub fn add(&mut self, o: ImportReport) {
+        macro_rules! join {
+            ($($f:ident)*) => {$(self.$f.extend(o.$f);)*};
+        }
+        join!(files imported unreadable not_listed made_by_cloud others cannot_check not_empty secrets);
+    }
     /// A link that stands in a spec for a known identifier.
     pub fn link(label: &str, field: &str) -> Value {
         Link { from: label.into(), field: field.into(), suffix: String::new() }.value()
@@ -272,6 +308,18 @@ pub struct CloudStatus {
     /// Object, its differences, and how often they were put right within a day.
     pub drift: Vec<(String, Vec<Drift>, u32)>,
     pub strays: Vec<Stray>,
+    /// When strays were last looked for. An account that is not here was never looked at.
+    #[serde(default)]
+    pub swept: Vec<Swept>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Swept {
+    pub place: Place,
+    /// The last time that everything could be read. 0: never.
+    pub at: u64,
+    pub tried: u64,
+    /// Why the last try failed. Empty: it did not.
+    pub error: String,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AccountUse {

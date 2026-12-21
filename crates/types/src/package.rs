@@ -213,7 +213,8 @@ fn body(t: &mut Strings, d: &Definition) -> Vec<u8> {
             | u64::from(c.tags.on_create) << 1
             | u64::from(c.tags.updatable) << 2
             | u64::from(c.tags.as_map) << 3
-            | u64::from(c.read_only.is_some()) << 4,
+            | u64::from(c.read_only.is_some()) << 4
+            | u64::from(c.reviewed) << 5,
     );
     o.text(t, &c.tags.property);
     if let Some(r) = &c.read_only {
@@ -413,6 +414,8 @@ impl In<'_> {
             property: self.text()?,
         };
         c.read_only = if flags & 16 != 0 { Some(self.text()?) } else { None };
+        // Packages from before knew no such bit, so their types count as not signed.
+        c.reviewed = flags & 32 != 0;
         c.create = self.handler()?;
         c.read = self.handler()?;
         c.update = self.handler()?;
@@ -525,6 +528,29 @@ impl Package {
     }
 }
 
+/// Everything about one field that decides what is accepted, what happens and what is lost.
+fn rules(f: &Field) -> [String; 10] {
+    let ty = match f.shape() {
+        Type::Object(_) => "an object".into(),
+        Type::List(_) => "a list".into(),
+        Type::Map(_) => "a map".into(),
+        t => format!("{t:?}"),
+    };
+    let loses =
+        f.smaller_loses.as_ref().map_or("smaller loses nothing".into(), |w| format!("smaller loses {w}"));
+    [
+        ty,
+        format!("on change {:?}", f.on_change),
+        format!("readable {}", f.readable),
+        format!("required {}", f.required),
+        format!("may only grow {}", f.grow_only),
+        loses,
+        format!("default {:?}", f.default),
+        format!("compared {:?}", f.compare),
+        format!("usual {:?}", f.usual),
+        format!("may name another object {}", f.links),
+    ]
+}
 /// What a new package changes for the kinds that are in use. An empty list means: nothing.
 pub fn changes(old: &Package, new: &Package, used: &BTreeSet<String>) -> Result<Vec<PlanLine>, BadPackage> {
     let mut out = Vec::new();
@@ -543,13 +569,32 @@ pub fn changes(old: &Package, new: &Package, used: &BTreeSet<String>) -> Result<
             continue;
         };
         let data = |d: &Definition| d.cloud.as_ref().map_or(HoldsData::Missing, |c| c.data);
+        let seen = out.len();
         if data(&a) != data(&b) {
             out.push(line("holdsData", format!("{:?}", data(&a)), format!("{:?}", data(&b))));
         }
-        let mut pairs = vec![(String::new(), a.spec.clone(), b.spec.clone(), 0)];
-        while let Some((at, x, y, depth)) = pairs.pop() {
+        if a.holds_data != b.holds_data && out.len() == seen {
+            out.push(line("holds data", a.holds_data.to_string(), b.holds_data.to_string()));
+        }
+        for k in a.operations.keys().chain(b.operations.keys()).collect::<BTreeSet<_>>() {
+            let show = |d: &Definition| {
+                d.operations.get(k).map_or("does not exist".into(), |o| format!("loses {:?}", o.loss))
+            };
+            if show(&a) != show(&b) {
+                out.push(line(&format!("operation {k}"), show(&a), show(&b)));
+            }
+        }
+        let mut pairs = vec![(String::new(), a.spec.clone(), b.spec.clone())];
+        // A part can contain itself. Two parts are compared once, where they come first.
+        let mut parts = BTreeSet::new();
+        while let Some((at, x, y)) = pairs.pop() {
+            if let (Type::Shared(p), Type::Shared(q)) = (&x.ty, &y.ty)
+                && !parts.insert((Arc::as_ptr(&p.0) as usize, Arc::as_ptr(&q.0) as usize))
+            {
+                continue;
+            }
             match (x.shape(), y.shape()) {
-                (Type::Object(m), Type::Object(n)) if depth < 8 => {
+                (Type::Object(m), Type::Object(n)) => {
                     for k in m.keys().chain(n.keys()).collect::<BTreeSet<_>>() {
                         let p = if at.is_empty() { k.clone() } else { format!("{at}.{k}") };
                         match (m.get(k), n.get(k)) {
@@ -558,22 +603,28 @@ pub fn changes(old: &Package, new: &Package, used: &BTreeSet<String>) -> Result<
                                 out.push(line(&p, "not known".into(), "required".into()));
                             }
                             (Some(f), Some(g)) => {
-                                if f.on_change != g.on_change || f.readable != g.readable {
-                                    let show =
-                                        |f: &Field| format!("{:?}, readable {}", f.on_change, f.readable);
-                                    out.push(line(&p, show(f), show(g)));
+                                for (x, y) in rules(f).into_iter().zip(rules(g)).filter(|(x, y)| x != y) {
+                                    out.push(line(&p, x, y));
                                 }
-                                pairs.push((p, f.clone(), g.clone(), depth + 1));
+                                pairs.push((p, f.clone(), g.clone()));
                             }
                             _ => {}
                         }
                     }
                 }
-                (Type::List(f), Type::List(g)) | (Type::Map(f), Type::Map(g)) if depth < 8 => {
-                    pairs.push((format!("{at}.*"), (**f).clone(), (**g).clone(), depth + 1));
+                (Type::List(f), Type::List(g)) | (Type::Map(f), Type::Map(g)) => {
+                    pairs.push((format!("{at}.*"), (**f).clone(), (**g).clone()));
                 }
                 _ => {}
             }
+        }
+        // Identifiers, tags, handlers and whatever comes later: never silent.
+        let rest = |mut d: Definition| {
+            d.spec = Field::default(); // Compared above, and shared parts are never equal.
+            d
+        };
+        if out.len() == seen && rest(a) != rest(b) {
+            out.push(line("", "described".into(), "described in another way. Compare the schemas".into()));
         }
     }
     out.sort_by(|a, b| (&a.object, &a.path).cmp(&(&b.object, &b.path)));
@@ -645,6 +696,7 @@ mod tests {
                 create: Some(h),
                 data: HoldsData::Unsure,
                 data_why: "nobody knows".into(),
+                reviewed: true,
                 ..Cloud::default()
             })),
         }

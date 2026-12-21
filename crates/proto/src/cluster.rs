@@ -65,6 +65,18 @@ pub enum ClusterRequest {
     HandOver,
     /// Answered by the member on this machine itself, after reading everything that it has.
     Content,
+    /// For the backup: the member on this machine writes down everything that it has, if it leads.
+    SaveStore,
+    /// A backup is complete, and was read back.
+    BackedUp(BackupView),
+    /// After a restore: a person states that the machines from before are gone. Until then nothing that
+    /// runs, and nothing in a cloud, is touched.
+    Release {
+        reason: String,
+        /// Names of the machines that count as dead from now on. When they are not exactly those that the
+        /// core has not heard, it answers with the right list and does nothing.
+        dead: Vec<String>,
+    },
     /// Which format may be written, and who could read which. From any member.
     Format,
     /// From now on programs of the release before cannot come back. Refused unless every member reads it.
@@ -92,6 +104,35 @@ pub enum ClusterRequest {
         fingerprint: String,
     },
     Keys,
+    /// Which namespaces may use which zones and accounts.
+    Shares,
+    Share(Share),
+    Unshare(Share),
+}
+/// A thing outside of the namespaces that some of them may use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum ShareOf {
+    /// `corp.example` and every name below it.
+    Zone,
+    /// An account in a cloud, by its ID.
+    Account,
+}
+impl ShareOf {
+    pub fn name(self) -> &'static str {
+        match self {
+            ShareOf::Zone => "zone",
+            ShareOf::Account => "account",
+        }
+    }
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Share {
+    pub of: ShareOf,
+    pub name: String,
+    /// It and everything below it.
+    pub namespace: String,
+    /// For an account: may also change it, not only look.
+    pub manage: bool,
 }
 /// Each one may do what those before it may.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -139,6 +180,15 @@ pub enum ClusterReply {
         revision: u64,
         hash: String,
     },
+    /// The file lies on this machine, for a moment.
+    Saved {
+        path: String,
+        revision: u64,
+        /// Something was written since the last backup.
+        changed: bool,
+        last: Option<BackupView>,
+    },
+    Noted,
     /// What the new member will have to know.
     Joined {
         installation: String,
@@ -150,7 +200,19 @@ pub enum ClusterReply {
         members: Vec<MemberView>,
     },
     Grants(Vec<GrantView>),
+    Shares(Vec<Share>),
     Keys(Vec<KeyView>),
+}
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupView {
+    pub name: String,
+    /// Where it lies.
+    pub to: String,
+    pub member: String,
+    /// Milliseconds since 1970.
+    pub time: u64,
+    pub revision: u64,
+    pub size: u64,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct KeyView {
