@@ -60,6 +60,19 @@ pub struct Subject {
     /// Only for objects whose target names an account.
     #[serde(default)]
     pub cloud: Option<InCloud>,
+    /// Only for the attachment of a disk that belongs to a `Volume`: the machine it is attached to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub machine: Option<Machine>,
+}
+/// A machine of kermanich that is also one of the cloud. Only a person says that it is, with a label.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Machine {
+    /// Its name in kermanich.
+    pub name: String,
+    /// Its name in the cloud, such as `i-0abc`.
+    pub instance: String,
+    /// Its agent has said that it no longer uses the disk, and it will not use it again.
+    pub released: bool,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct DoneStep {

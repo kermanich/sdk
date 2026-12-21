@@ -239,6 +239,7 @@ fn perform(o: &kermanich_model::Object, call: Call, token: &str) -> Perform {
         operation: None,
         now: 0,
         cloud: None,
+        machine: None,
     };
     Perform { subject, call, token: token.into(), fresh_name: token.into(), attempt: 1 }
 }

@@ -92,6 +92,7 @@ impl<'a> Run<'a> {
             operation: self.operation.clone(),
             now: self.world.now(),
             cloud: self.world.cloud(self.observe),
+            machine: None,
         }
     }
     pub fn change(&mut self, spec: Value) {

@@ -15,6 +15,7 @@ pub mod numbers;
 #[cfg(feature = "sample")]
 pub mod sample;
 pub mod secrets;
+pub mod signin;
 pub mod tls;
 pub mod version;
 pub mod web;

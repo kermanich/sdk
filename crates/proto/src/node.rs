@@ -172,6 +172,8 @@ pub const FEATURES: [&str; 6] =
 pub const ENCRYPTS: &str = "encrypted-volumes";
 /// In `Hello::features` of an agent that makes snapshots and new volumes from them.
 pub const SNAPSHOTS: &str = "volume-snapshots";
+/// In `Hello::features` of an agent that uses disks of the cloud (EBS) and can let go of them.
+pub const EBS: &str = "ebs";
 /// Room before the data of an encrypted volume for what LUKS notes. Always the same and never left to
 /// `cryptsetup`, because a disk that is copied to a machine with another default would be too small there.
 pub const LUKS_BYTES: u64 = 16 << 20;
@@ -527,6 +529,20 @@ pub enum VolumeWant {
     Trashed,
     /// Really removed. Sent only after the gate.
     Destroyed,
+    /// A disk of the cloud, attached to this machine. Only for agents with `EBS`: another variant than
+    /// `Exists`, so that no other agent can take it for a local disk.
+    Attached {
+        /// `vol-0abc`, by which the machine finds it.
+        disk: String,
+        bytes: u64,
+        filesystem: String,
+        /// As in `Exists`. Even then only a disk that can be read and is blank gets a file system.
+        first: bool,
+        /// It is always encrypted.
+        key: VersionRef,
+    },
+    /// Unmount it, close it, and never use it again: it goes to another machine.
+    Released,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VolumeState {
@@ -549,6 +565,8 @@ pub enum VolumeIs {
     /// It existed and cannot be found. A person has to decide.
     Missing,
     Failed,
+    /// Nothing on this machine uses the disk of the cloud any more, read back from the kernel.
+    Released,
 }
 
 // ---- traffic ----

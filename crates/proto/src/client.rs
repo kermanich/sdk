@@ -129,6 +129,13 @@ pub enum Request {
         person: String,
         request: Box<Request>,
     },
+    /// The same for somebody who came from the sign-in provider. The core looks up who that is, each time.
+    AsSignedIn {
+        session: crate::signin::Word,
+        request: Box<Request>,
+    },
+    /// Signing in with the provider, from people who are nobody yet.
+    SignIn(crate::signin::Request),
     /// Streams `Reply::Changes`: first every object, then what changes, until the caller leaves.
     /// Reads only, so it costs an idle installation nothing.
     Watch,
@@ -248,6 +255,7 @@ pub enum Reply {
     Source(Box<Source>),
     Commits(Vec<Commit>),
     Approval(Vec<u8>),
+    SignIn(crate::signin::Reply),
     Approvers(Vec<Approver>),
     Operations(Vec<Operation>),
     WorkflowRuns(Vec<RunView>),

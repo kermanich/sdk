@@ -3,6 +3,14 @@ version: 1.0.0
 about: A disk that keeps its content, for one writing copy at a time. Or a folder on your NFS server, for many.
 holdsData: true
 spec:
+  class: {type: enum, values: [aws], onChange: refused, about: "Where the disk is. Without it on the machine of the program. aws is a disk of EBS in the account of the target, which follows the program to other machines of its zone."}
+  aws:
+    type: object
+    about: Only for the class aws.
+    fields:
+      type: {type: enum, values: [gp3, gp2, io1, io2, st1, sc1], default: gp3}
+      iops: {type: int, about: "Reads and writes a second, for gp3, io1 and io2."}
+      throughput: {type: int, about: "MiB a second, for gp3."}
   size: {type: size, growOnly: true, about: At least this much. It can only grow. A disk needs it.}
   filesystem: {type: enum, values: [ext4, none], default: ext4, onChange: refused}
   keepAfterDelete: {type: duration, default: 7d, smallerLoses: time to undo a delete}

@@ -1,5 +1,11 @@
 //! Questions about the machines of an installation: its nodes, and the members of the store.
-use crate::{node::CoreAt, tls::PublicKey, version::Program, wire};
+use crate::{
+    node::CoreAt,
+    signin::{PeopleView, PersonChange, Provider},
+    tls::PublicKey,
+    version::Program,
+    wire,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -146,6 +152,14 @@ pub enum ClusterRequest {
     },
     /// Sends everybody a message that says it is a test.
     TestAlerts,
+    /// The sign-in provider, who has come from it, and who waits.
+    People,
+    /// `None`: nobody signs in with a provider any more.
+    SetProvider(Option<Box<Provider>>),
+    ChangePerson {
+        name: String,
+        change: PersonChange,
+    },
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AlertsView {
@@ -315,6 +329,7 @@ pub enum ClusterReply {
         last: Option<BackupView>,
     },
     Noted,
+    People(Box<PeopleView>),
     /// What the new member will have to know.
     Joined {
         installation: String,
