@@ -18,6 +18,44 @@ spec:
         protocol: {type: enum, values: [grpc, http], default: grpc}
         signals: {type: list, of: {type: enum, values: [traces]}, about: "For now only traces."}
         auth: {type: any, since: 5}
+  alerts:
+    type: object
+    about: "Who is told when something needs a person. The built-in alerts are always on: `kermanich alert` lists them, also without this."
+    fields:
+      to:
+        type: list
+        about: "Everybody here gets every message."
+        of:
+          type: object
+          fields:
+            name: {type: text, max: 40, required: true, about: "For `kermanich alert` and for you."}
+            webhook:
+              type: object
+              fields:
+                address: {type: ref, kinds: [Secret], required: true, about: "The key `url` in it. Whoever knows such an address can write there, so it is a secret. It has to list this object in its `access`."}
+                format: {type: enum, values: [json, slack], default: json, about: "`slack` also fits Mattermost, Google Chat, and Discord with `/slack` at the end."}
+            mail:
+              type: object
+              fields:
+                server: {type: text, max: 300, required: true, about: "Such as smtp.example.com:587. Port 465 begins with TLS, every other one has to offer STARTTLS."}
+                from: {type: text, max: 300, required: true}
+                to: {type: list, required: true, of: {type: text, max: 300}}
+                login: {type: ref, kinds: [Secret], about: "The keys `username` and `password` in it."}
+      repeat: {type: duration, default: 24h, about: "How often a message comes again for something that goes on."}
+      quiet:
+        type: object
+        about: "Every day in this time only urgent alerts are sent. The others wait for its end."
+        fields:
+          from: {type: text, max: 5, required: true, about: "Such as 22:00."}
+          until: {type: text, max: 5, required: true, about: "Such as 07:00."}
+          zone: {type: text, max: 60, default: UTC, about: "Such as Europe/Berlin."}
+      off: {type: list, of: {type: enum, values: [machine, ready, full, renewal, backup, question]}, about: "Built-in alerts that nobody wants to hear of."}
+      alive:
+        type: object
+        about: "An address outside that is called again and again, and that tells you when the calls stop. Nothing in here can say that the core itself is down."
+        fields:
+          address: {type: ref, kinds: [Secret], required: true, about: "The key `url` in it."}
+          every: {type: duration, default: 1m, about: "30s to 1h."}
   class: {type: any, since: 5}
   logs: {type: any, since: 5}
   metrics: {type: any, since: 5}

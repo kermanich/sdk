@@ -297,6 +297,9 @@ pub fn came_true(
         };
         return Some(found.map_or(*after == Value::Null, |f| tidy(f) == tidy(after)));
     }
+    if let Some(f) = d.spec.at(path).filter(|f| is_settings(path, f) && after.as_list().is_some()) {
+        return covers(f, after, &settings(after, real.get(path).unwrap_or(&Value::Null)));
+    }
     step(&d.spec, &path.split('.').collect::<Vec<_>>(), before, after, Some(real))
 }
 fn step(
@@ -339,6 +342,21 @@ fn step(
         (Type::List(_), _) => Some(*after == Value::Null),
         _ => None,
     }
+}
+/// A list of settings by name, such as `LoadBalancerAttributes`. The cloud shows all that exist, also those
+/// that nobody wrote, so only the written ones are compared.
+pub fn is_settings(property: &str, f: &crate::Field) -> bool {
+    use crate::Type;
+    let Type::List(i) = f.shape() else { return false };
+    let Type::Object(m) = i.shape() else { return false };
+    property.ends_with("Attributes") && m.len() == 2 && m.contains_key("Key") && m.contains_key("Value")
+}
+/// The settings of `real` that `wanted` names, in the order of `wanted`.
+pub fn settings(wanted: &Value, real: &Value) -> Value {
+    let key = |v: &Value| v.get("Key").cloned();
+    let real = real.as_list().unwrap_or_default();
+    let named = |w: &Value| real.iter().find(|r| key(r) == key(w)).cloned();
+    Value::List(wanted.as_list().unwrap_or_default().iter().filter_map(named).collect())
 }
 /// Everything that is wanted is there. What the cloud adds does not count.
 fn covers(f: &crate::Field, wanted: &Value, real: &Value) -> Option<bool> {

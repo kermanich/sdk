@@ -314,17 +314,17 @@ impl State {
             Effect::Create => {
                 let known = match o.kind.as_str() {
                     "Database" => self.tokens.get(&p.token).cloned(),
-                    "Bucket" => self.live.get(&p.fresh_name).map(|_| p.fresh_name.clone()),
+                    "Shelf" => self.live.get(&p.fresh_name).map(|_| p.fresh_name.clone()),
                     _ => None,
                 };
                 match known {
-                    Some(h) if o.kind == "Bucket" && self.owner(&h) != Some(&o.id) => {
+                    Some(h) if o.kind == "Shelf" && self.owner(&h) != Some(&o.id) => {
                         return refused("NameTaken", "a bucket of this name belongs to somebody else", true);
                     }
                     Some(h) => (Some(h), false),
                     None => {
                         let h = match o.kind.as_str() {
-                            "Bucket" => p.fresh_name.clone(),
+                            "Shelf" => p.fresh_name.clone(),
                             k => self.fresh_handle(k),
                         };
                         let mark =

@@ -165,8 +165,16 @@ pub struct Hello {
     pub program: Program,
 }
 /// Everything that `Assignment::needs` may name.
-pub const FEATURES: [&str; 5] =
-    ["lasting-address", "host-access", "certificates", "registry-logins", "tokens"];
+pub const FEATURES: [&str; 6] =
+    ["lasting-address", "host-access", "certificates", "registry-logins", "tokens", "shared-files"];
+/// In `Hello::features` of a machine that can make encrypted volumes. Its agent is new enough, and the
+/// machine has the program for it.
+pub const ENCRYPTS: &str = "encrypted-volumes";
+/// In `Hello::features` of an agent that makes snapshots and new volumes from them.
+pub const SNAPSHOTS: &str = "volume-snapshots";
+/// Room before the data of an encrypted volume for what LUKS notes. Always the same and never left to
+/// `cryptsetup`, because a disk that is copied to a machine with another default would be too small there.
+pub const LUKS_BYTES: u64 = 16 << 20;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Held {
     pub copy: Id,
@@ -202,6 +210,17 @@ pub struct Pulse {
     /// Nodes that answered this one within the last 3 s.
     #[serde(default)]
     pub saw: Vec<Id>,
+    /// Certificates and tokens of copies that are due and that nobody could renew.
+    #[serde(default)]
+    pub late: Vec<Late>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Late {
+    pub copy: Id,
+    /// `certificate`, or the file of a token.
+    pub what: String,
+    /// The old one works until then.
+    pub until: u64,
 }
 /// Read from the control group of a copy. Counters only rise, so a lost pulse loses nothing.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -236,6 +255,9 @@ pub struct Assignment {
     pub restart: Restart,
     pub containers: Vec<Container>,
     pub volumes: Vec<Mount>,
+    /// Folders on servers of somebody else. No disk of a node belongs to them, so they bind the copy to none.
+    #[serde(default)]
+    pub shared: Vec<Shared>,
     /// The node fetches these itself, as one envelope for this copy.
     pub secrets: Vec<VersionRef>,
     /// Short names of this namespace resolve here: `shop.laptop.internal`.
@@ -262,6 +284,18 @@ pub struct Assignment {
     /// For private registries. Their values come in the envelope of the copy.
     #[serde(default)]
     pub logins: Vec<Login>,
+}
+/// A folder on an NFS server, version 4.1. Many copies on many machines use it at once.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Shared {
+    pub volume: Id,
+    pub container: String,
+    pub path: String,
+    pub read_only: bool,
+    /// A name or an address. The machine looks it up, not the copy.
+    pub server: String,
+    /// The folder there.
+    pub from: String,
 }
 /// Which secret opens a registry. No version: a new password is used for the next pull, and no copy starts
 /// again because of it.
@@ -446,6 +480,21 @@ pub struct CopyState {
 
 // ---- volumes ----
 
+/// In seconds.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SnapshotRule {
+    pub every: u64,
+    pub keep: u64,
+}
+/// A snapshot on the same node.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SnapshotSource {
+    pub volume: Id,
+    /// When it was made, in seconds. Its name.
+    pub at: u64,
+    /// Opens it, if that volume is encrypted.
+    pub key: Option<VersionRef>,
+}
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VolumeOrder {
     pub volume: Id,
@@ -456,7 +505,24 @@ pub struct VolumeOrder {
 pub enum VolumeWant {
     /// `first` is true only until the core has once seen the volume. Later a missing volume is
     /// reported and never created again.
-    Exists { bytes: u64, filesystem: String, first: bool },
+    Exists {
+        bytes: u64,
+        filesystem: String,
+        first: bool,
+        /// A new disk is encrypted with this. The node gets it from the courier with an envelope that is
+        /// asked for under the ID of the volume. Without it the disk is not encrypted.
+        #[serde(default)]
+        key: Option<VersionRef>,
+        /// The node makes them and lets them go by itself, so it goes on without the core.
+        #[serde(default)]
+        snapshots: Option<SnapshotRule>,
+        /// A person wants one now. The time of the wish, in seconds, so that it is granted once. 0: nobody.
+        #[serde(default)]
+        take: u64,
+        /// The new disk begins with this content. Without it nothing is made, least of all an empty disk.
+        #[serde(default)]
+        from: Option<SnapshotSource>,
+    },
     /// Unmounted and renamed, content kept. Can be undone with `Exists { first: false }`.
     Trashed,
     /// Really removed. Sent only after the gate.
@@ -468,6 +534,12 @@ pub struct VolumeState {
     pub revision: u64,
     pub state: VolumeIs,
     pub text: String,
+    /// `None`: an agent that is older than this field.
+    #[serde(default)]
+    pub encrypted: Option<bool>,
+    /// When the snapshots were made that are there, in seconds, the oldest first. `None` as above.
+    #[serde(default)]
+    pub snapshots: Option<Vec<u64>>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum VolumeIs {
@@ -593,6 +665,18 @@ pub struct EdgeHost {
     pub hosts: Vec<String>,
     pub http: HttpMode,
     pub rules: Vec<EdgeRule>,
+    /// Certificates of public names among `hosts`. The other hosts get one that the node signs.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub certificates: Vec<EdgeCertificate>,
+}
+/// A certificate that an authority has signed. The node gets its key in an envelope, with `what.secret` in the
+/// place of the copy.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EdgeCertificate {
+    pub hosts: Vec<String>,
+    pub what: crate::secrets::VersionRef,
+    /// PEM: the certificate, and what stands between it and the authority.
+    pub chain: String,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum HttpMode {

@@ -1,0 +1,17 @@
+definition: core/Alert
+version: 1.0.0
+about: Tells people when a Service does not do what it should. Who hears of it stands in the `Telemetry` of the installation.
+spec:
+  about: {type: ref, kinds: [Service], required: true, about: "A Service next to it with an http or grpc port."}
+  check:
+    type: object
+    required: true
+    about: "Exactly one of these. The built-in proxy counts it, so the program needs nothing for it."
+    fields:
+      errorRate: {type: object, fields: {max: {type: text, max: 10, required: true, about: "A share such as 1% or 0.1%."}}}
+      time: {type: object, fields: {max: {type: duration, required: true, about: Within which 95 of 100 requests are answered.}}}
+  window: {type: duration, default: 5m, about: "The time over which is counted, from 1m to 15m."}
+  for: {type: duration, default: 5m, about: "So long it has to be bad before anybody is told."}
+  minRequests: {type: int, min: 1, max: 1000000, default: 20, about: "Fewer requests within the window say nothing about a share, and are no reason for an alert."}
+  urgent: {type: bool, default: true, about: "Also sent in the quiet time."}
+  next: {type: text, max: 300, about: "What to do, or where that is written. It stands in the message."}

@@ -1,4 +1,4 @@
-//! The engine for `sim/Database`, `sim/Bucket` and `sim/Network`.
+//! The engine for `sim/Database`, `sim/Shelf` and `sim/Network`.
 use crate::Cloud;
 use kermanich_model::{Action, Certainty, Loss, Object, OnChange, PlanLine, State, Value, value::Map};
 use kermanich_proto::{
@@ -12,13 +12,13 @@ use kermanich_proto::{
 /// Seconds.
 pub const LONGEST_CALL: u32 = 60;
 pub const LISTING_DELAY: u32 = 30;
-const KINDS: [&str; 3] = ["Database", "Bucket", "Network"];
+const KINDS: [&str; 3] = ["Database", "Shelf", "Network"];
 
 /// Fields of a kind that the cloud shows.
 fn fields(kind: &str) -> &'static [&'static str] {
     match kind {
         "Database" => &["size", "engine"],
-        "Bucket" => &["public"],
+        "Shelf" => &["public"],
         _ => &["label"],
     }
 }
@@ -42,7 +42,7 @@ fn call(step: impl Into<String>, effect: Effect, again: Again, target: Option<&s
 fn create(o: &Object) -> Step {
     let again = match o.kind.as_str() {
         "Database" => Again::Token,
-        "Bucket" => Again::Name,
+        "Shelf" => Again::Name,
         _ => Again::Never,
     };
     Step::Call(call("create", Effect::Create, again, None, wanted(o)))

@@ -8,7 +8,7 @@ fn case(kind: &str) -> Case {
     let none: Vec<(&str, Value)> = vec![];
     let (spec, change) = match kind {
         "Database" => (none, vec![("size", Value::Int(3)), ("engine", "b".into()), ("password", "p".into())]),
-        "Bucket" => (none, vec![("public", Value::Bool(true))]),
+        "Shelf" => (none, vec![("public", Value::Bool(true))]),
         _ => (none, vec![("label", Value::text("y"))]),
     };
     Case { name: "c".into(), kind: kind.into(), spec: Value::map(spec), change: Some(Value::map(change)) }
@@ -16,7 +16,7 @@ fn case(kind: &str) -> Case {
 
 #[tokio::test(start_paused = true)]
 async fn simcloud_conforms() {
-    for kind in ["Database", "Bucket", "Network"] {
+    for kind in ["Database", "Shelf", "Network"] {
         let cloud = Cloud::new(1, Faults::NONE);
         let found = check(&cloud, &Simulated(cloud.clone()), &case(kind)).await.unwrap();
         assert_eq!(found, [], "{kind}");
@@ -104,7 +104,7 @@ impl Engine for Broken {
         Box::pin(async {
             let mut lines = self.cloud.plan(i).await?;
             match self.bad {
-                Bad::PlanWrites => drop(self.cloud.stranger_creates("Bucket", Value::Null)),
+                Bad::PlanWrites => drop(self.cloud.stranger_creates("Shelf", Value::Null)),
                 Bad::PlanIsWrong => lines.iter_mut().for_each(|l| l.after = Value::Int(77)),
                 Bad::PlanIsSilent => lines.clear(),
                 _ => {}
@@ -193,7 +193,7 @@ async fn over_a_socket_with_case_files() {
     }));
     let at = dir.display();
     let text = format!(
-        "kind: Bucket\nname: b\nspec: {{}}\nworld:\n  snapshot: cat {at}/things || true\n  \
+        "kind: Shelf\nname: b\nspec: {{}}\nworld:\n  snapshot: cat {at}/things || true\n  \
          count: grep -c $OBJECT {at}/things || true\n  destroyed: cat {at}/gone || true\n  \
          break: touch {at}/broken\n  heal: rm -f {at}/broken\n  settleSeconds: 0\n"
     );
@@ -208,6 +208,6 @@ async fn over_a_socket_with_case_files() {
         .output();
     let out = program.await.unwrap();
     assert!(out.status.success(), "{out:?}");
-    assert!(String::from_utf8_lossy(&out.stdout).contains("Bucket/b: all checks passed"));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("Shelf/b: all checks passed"));
     std::fs::remove_dir_all(dir).unwrap();
 }

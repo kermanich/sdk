@@ -297,6 +297,7 @@ impl Field {
                 "of",
                 "fields",
                 "about",
+                "links",
             ],
         )?;
         let int = |k: &str, d: i64| v.get(k).and_then(Value::as_int).unwrap_or(d);
@@ -347,6 +348,7 @@ impl Field {
             since: int("since", 1) as u32,
             order: 0,
             about: v.get("about").and_then(Value::as_text).unwrap_or("").into(),
+            links: v.get("links").and_then(Value::as_bool).unwrap_or(false),
             ..Field::default()
         })
     }

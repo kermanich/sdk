@@ -64,6 +64,18 @@ pub enum Recipe {
     Base64(u32),
 }
 
+/// What a key pair is for. One made for the first can never be used for the second, or the other way.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum KeyUse {
+    /// Signs what we ask an authority for certificates.
+    Account,
+    /// Belongs to a certificate. A node gets it in an envelope.
+    Certificate,
+}
+/// Under these names a version holds the keys, as PEM.
+pub const ACCOUNT_KEY: &str = "account.key";
+pub const CERTIFICATE_KEY: &str = "tls.key";
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Request {
     /// Makes a version with random content. Repeating it for the same version changes nothing.
@@ -126,6 +138,22 @@ pub enum Request {
         address: String,
     },
     Health,
+    /// Makes a key pair (ECDSA P-256) as this version. Repeating it gives the same one. From the core only,
+    /// like the next two.
+    KeyPair {
+        what: VersionRef,
+        purpose: KeyUse,
+    },
+    /// ES256 over these bytes with an account key.
+    SignAs {
+        what: VersionRef,
+        text: Vec<u8>,
+    },
+    /// PKCS #10 for a certificate key and one name.
+    SigningRequest {
+        what: VersionRef,
+        name: String,
+    },
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Reply {
@@ -137,6 +165,12 @@ pub enum Reply {
     TokenKeys(Vec<TokenKey>),
     Exists(bool),
     Health(Result<String, Fault>),
+    /// The public half: a point of P-256, 65 bytes.
+    Public(Vec<u8>),
+    /// 64 bytes, as a JSON web signature wants them.
+    Signature(Vec<u8>),
+    /// DER.
+    SigningRequest(Vec<u8>),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

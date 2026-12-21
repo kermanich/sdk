@@ -7,7 +7,7 @@ spec:
   engine: {type: text, default: a, onChange: replace}
   password: {type: text, readable: false}
 ---
-definition: sim/Bucket
+definition: sim/Shelf
 version: 1.0.0
 about: Only for tests. Created by name.
 holdsData: true

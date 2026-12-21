@@ -1,12 +1,24 @@
 definition: core/Domain
-version: 1.0.0
-about: One more name inside the installation for something that has an address. Nothing is published outside yet.
+version: 1.1.0
+about: One more name for something that has an address. Without a class only programs inside the installation get an answer; the class aws publishes the name on Route 53.
 spec:
   dnsName: {type: text, min: 3, max: 253, required: true, onChange: refused, about: "The full name, such as orders.internal.example."}
-  visibility: {type: enum, values: [internal], default: internal, about: Who gets an answer.}
-  to: {type: text, max: 200, required: true, about: "Whose address is answered, such as Service/orders of the same namespace."}
+  visibility: {type: enum, values: [internal, public], default: internal, about: Who gets an answer. public needs the class aws.}
+  to: {type: text, max: 200, required: true, about: "Whose address is answered, such as Service/orders of the same namespace. A public name leads to an Entry."}
+  class: {type: enum, values: [aws], about: Who answers for a public name.}
+  aws:
+    type: object
+    about: Only for the class aws. The records live in the account of the target.
+    fields:
+      zone: {type: text, max: 200, required: true, links: true, onChange: refused, about: "ID of the hosted zone, or `{from: AWS::Route53::HostedZone/main}`."}
+  certificate:
+    type: object
+    about: Where the certificate of a public name comes from. Without it the proxies sign one with their own authority.
+    fields:
+      from: {type: enum, values: [acme], required: true, about: An authority that checks through a record that the name is ours.}
+      authority: {type: enum, values: [letsencrypt-staging, letsencrypt], default: letsencrypt-staging, about: Browsers do not trust certificates of the staging one. It is there to try.}
+      agreeToTerms: {type: bool, default: false, about: "Has to be true: you accept the terms of this authority."}
   records: {type: any, since: 5}
-  certificate: {type: any, since: 5}
   zone: {type: any, since: 5}
   grants: {type: any, since: 5}
   dns: {type: any, since: 5}

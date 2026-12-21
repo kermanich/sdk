@@ -1,5 +1,5 @@
 definition: core/Entry
-version: 1.0.0
+version: 1.1.0
 about: Where requests from outside arrive. A machine has one named `public` by default.
 spec:
   httpPort: {type: int, min: 1, max: 65535, default: 80}
@@ -9,4 +9,12 @@ spec:
   nodes: {type: any, since: 4}
   announce: {type: any, since: 4}
   tcpPorts: {type: any, since: 4}
-  class: {type: any, since: 4}
+  class: {type: enum, values: [aws], about: "Who brings the requests to our proxies. Without it callers reach the machines themselves; aws puts a network load balancer in front."}
+  aws:
+    type: object
+    about: Only for the class aws. The objects live in the account of the target.
+    fields:
+      vpc: {type: text, max: 200, required: true, links: true, onChange: refused, about: "Its ID, or `{from: AWS::EC2::VPC/main}`. The machines have to be in it."}
+      subnets: {type: list, required: true, of: {type: text, max: 200, links: true}, about: At least two in different zones. The balancer stands in them.}
+      internal: {type: bool, default: false, onChange: refused, about: Reachable only from inside the network.}
+      callers: {type: list, of: {type: text, max: 50}, default: [0.0.0.0/0], about: Ranges of addresses that may connect.}

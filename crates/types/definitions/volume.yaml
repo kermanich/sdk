@@ -1,19 +1,32 @@
 definition: core/Volume
 version: 1.0.0
-about: A disk that keeps its content. One copy writes to it at a time.
+about: A disk that keeps its content, for one writing copy at a time. Or a folder on your NFS server, for many.
 holdsData: true
 spec:
-  size: {type: size, required: true, growOnly: true, about: At least this much. It can only grow.}
+  size: {type: size, growOnly: true, about: At least this much. It can only grow. A disk needs it.}
   filesystem: {type: enum, values: [ext4, none], default: ext4, onChange: refused}
   keepAfterDelete: {type: duration, default: 7d, smallerLoses: time to undo a delete}
-  mode: {type: enum, values: [disk], default: disk, onChange: refused}
+  mode: {type: enum, values: [disk, shared], default: disk, onChange: refused}
+  nfs:
+    type: object
+    about: Only for `shared`. A folder on a server that you run. Nothing here ever deletes files on it.
+    onChange: refused
+    fields:
+      server: {type: text, required: true, max: 253, about: Name or address. It must speak NFS 4.1.}
+      path: {type: text, required: true, max: 1000, about: "The exported folder, such as /srv/photos"}
   maxSize: {type: size, since: 5}
   performance: {type: any, since: 3}
   encryption: {type: any, since: 4}
-  snapshots: {type: any, since: 5}
+  snapshots:
+    type: object
+    about: Earlier states on the same disk, for mistakes. They are no backup, and go first when the disk is nearly full.
+    fields:
+      every: {type: duration, required: true}
+      keep: {type: duration, required: true, smallerLoses: older snapshots}
   backup: {type: any, since: 5}
-  from: {type: any, since: 5}
+  from: {type: text, max: 200, about: "A snapshot to begin with, as in Volume/uploads@2026-12-21T10:00:00Z. Read once, when the disk is made."}
   requires: {type: any, since: 5}
   provider: {type: any, since: 3}
 operations:
-  destroy: {loses: everything on the disk}
+  destroy: {loses: everything on the disk and its snapshots}
+  snapshot: {loses: nothing}

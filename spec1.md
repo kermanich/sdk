@@ -99,7 +99,7 @@ operations:
 - Versions: adding an optional field is a minor version. Removing or changing one is a major version and needs a conversion. Build 1 has only version 1.
 - A definition with objects cannot be removed.
 
-**Definitions in build 1:** `Namespace`, `Service`, `Job`, `Config`, `Secret`, `Route`, `Entry`, `Volume`, `Postgres`, and for tests `sim/Database`, `sim/Bucket`, `sim/Network`. Each lists every field of its design. A field that build 1 does not implement is marked `since: 2` (or later) and **refused with that message**, never ignored.
+**Definitions in build 1:** `Namespace`, `Service`, `Job`, `Config`, `Secret`, `Route`, `Entry`, `Volume`, `Postgres`, and for tests `sim/Database`, `sim/Shelf`, `sim/Network`. Each lists every field of its design. A field that build 1 does not implement is marked `since: 2` (or later) and **refused with that message**, never ignored.
 
 ## 5. Files
 

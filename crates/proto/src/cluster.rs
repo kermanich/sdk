@@ -135,6 +135,53 @@ pub enum ClusterRequest {
     DropIssuerKeys {
         now: bool,
     },
+    /// What needs a person now, who is told, and whether that works.
+    Alerts,
+    /// Nobody is told for this time. 0 ends it.
+    QuietAlerts {
+        /// `None`: all of them.
+        alert: Option<String>,
+        for_ms: u64,
+        reason: String,
+    },
+    /// Sends everybody a message that says it is a test.
+    TestAlerts,
+}
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AlertsView {
+    pub alerts: Vec<AlertView>,
+    pub receivers: Vec<ReceiverView>,
+    pub quiet: Vec<QuietView>,
+}
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AlertView {
+    /// `ready:/shop/Service/orders`
+    pub name: String,
+    pub text: String,
+    pub next: String,
+    pub urgent: bool,
+    /// When it began, not when it was told.
+    pub since: u64,
+    /// 0: it goes on.
+    pub ended: u64,
+}
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReceiverView {
+    pub name: String,
+    /// `webhook`, `mail`, or `alive` for the address that hears that the core is there.
+    pub kind: String,
+    /// When it took the last message, or 0.
+    pub last: u64,
+    /// Why the last attempt did not work.
+    pub wrong: Option<String>,
+}
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QuietView {
+    /// `None`: all alerts.
+    pub alert: Option<String>,
+    pub until: u64,
+    pub by: String,
+    pub reason: String,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IssuerView {
@@ -283,6 +330,7 @@ pub enum ClusterReply {
     Keys(Vec<KeyView>),
     Limits(Vec<LimitView>),
     Issuer(IssuerView),
+    Alerts(AlertsView),
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BackupView {

@@ -6,7 +6,7 @@ use kermanich_sim::{Cloud, Damage, Fate, Faults};
 use std::{collections::BTreeMap, time::Duration};
 use tokio::{task::JoinSet, time::sleep};
 
-const KINDS: [&str; 3] = ["Database", "Bucket", "Network"];
+const KINDS: [&str; 3] = ["Database", "Shelf", "Network"];
 const CHANGES_UNTIL: u64 = 3_000_000;
 const CALM_FROM: u64 = 4_000_000;
 const END: u64 = 8_000_000;
@@ -69,7 +69,7 @@ async fn people(cloud: Cloud, store: Store, seed: u64, n: u64, made: std::rc::Rc
                 spec.insert("size".into(), Value::Int(size + 1));
                 spec.insert("password".into(), Value::text("not a real one"));
             }
-            ("Bucket", x) => drop(spec.insert("public".into(), Value::Bool(x < 0.7))),
+            ("Shelf", x) => drop(spec.insert("public".into(), Value::Bool(x < 0.7))),
             (_, _) => drop(spec.insert("label".into(), Value::text(format!("l{at}")))),
         }
         let d = kermanich_types::get(&row.object.kind).unwrap();
@@ -276,7 +276,7 @@ fn forced_fates() {
         assert_eq!((c.things().len(), &c.things()[0].handle), (1, &h));
 
         // A dropped caller does not stop a call that was sent.
-        let o = object("Bucket", Id::from_parts(1, 2), "b", Value::map::<&str>([]));
+        let o = object("Shelf", Id::from_parts(1, 2), "b", Value::map::<&str>([]));
         let p = perform(&o, first_call(&c, &o), "name1");
         c.force([Fate::Late]);
         assert!(tokio::time::timeout(Duration::from_millis(1), c.perform(&p)).await.is_err());
@@ -285,7 +285,7 @@ fn forced_fates() {
         assert_eq!(c.things().len(), 2);
 
         // Somebody else's bucket is never taken over.
-        let o = object("Bucket", Id::from_parts(1, 3), "b", Value::map::<&str>([]));
+        let o = object("Shelf", Id::from_parts(1, 3), "b", Value::map::<&str>([]));
         let p = perform(&o, first_call(&c, &o), "name1");
         assert!(matches!(c.perform(&p).await, Outcome::Refused { permanent: true, .. }));
     });
@@ -298,7 +298,7 @@ fn new_things_show_up_late_and_errors_are_not_absence() {
         let mut set = JoinSet::new();
         for i in 0..50u32 {
             let (c, o) =
-                (c.clone(), object("Bucket", Id::from_parts(1, i as u128), "b", Value::map::<&str>([])));
+                (c.clone(), object("Shelf", Id::from_parts(1, i as u128), "b", Value::map::<&str>([])));
             set.spawn(async move {
                 let mut p = perform(&o, first_call(&c, &o), &format!("n{i}"));
                 let Outcome::Done { handle, .. } = c.perform(&p).await else { panic!() };
@@ -311,7 +311,7 @@ fn new_things_show_up_late_and_errors_are_not_absence() {
         }
         assert!(set.join_all().await.into_iter().filter(|x| *x).count() > 10);
         c.set_faults(Faults { cannot_tell: 1.0, ..Faults::NONE });
-        let o = object("Bucket", Id::from_parts(1, 1), "b", Value::map::<&str>([]));
+        let o = object("Shelf", Id::from_parts(1, 1), "b", Value::map::<&str>([]));
         let s = perform(&o, some_call(), "").subject;
         assert!(matches!(c.read(&s).await, Reading::CannotTell { .. }));
         assert!(c.list("test").await.is_err());
