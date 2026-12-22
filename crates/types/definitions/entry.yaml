@@ -1,13 +1,30 @@
 definition: core/Entry
-version: 1.1.0
+version: 1.2.0
 about: Where requests from outside arrive. A machine has one named `public` by default.
 spec:
   httpPort: {type: int, min: 1, max: 65535, default: 80}
   httpsPort: {type: int, min: 1, max: 65535, default: 443}
   allow: {type: list, of: {type: text, max: 500}, about: "Namespaces that may attach. Default: all."}
-  addresses: {type: any, since: 4}
-  nodes: {type: any, since: 4}
-  announce: {type: any, since: 4}
+  addresses:
+    type: list
+    of: {type: text, max: 50}
+    about: "Free addresses in the network of the machines. Each one is on one machine and goes to another when that one fails. Needs `announce`."
+  nodes:
+    type: object
+    about: "Which machines may have the addresses. Default: all."
+    fields:
+      labels: {type: map, of: {type: text, max: 63}, about: All of these must be there.}
+  announce:
+    type: object
+    about: How callers find the machine that has an address.
+    fields:
+      l2:
+        type: object
+        about: "The machines settle it among themselves with VRRP, for one flat network. Write `l2: {}`."
+        fields:
+          firstNumber: {type: int, min: 1, max: 255, default: 200, about: "Number of the first address in VRRP. The next ones follow. No other router in the network may use one of them."}
+          preempt: {type: bool, default: false, about: An address goes back to the first machine in the order when that one works again. That breaks connections.}
+      bgp: {type: any, since: 5}
   tcpPorts: {type: any, since: 4}
   class: {type: enum, values: [aws], about: "Who brings the requests to our proxies. Without it callers reach the machines themselves; aws puts a network load balancer in front."}
   aws:

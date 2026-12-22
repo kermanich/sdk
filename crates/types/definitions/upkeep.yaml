@@ -13,3 +13,17 @@ spec:
         fields:
           correctedErrors: {type: int, min: 1, max: 1000000000, about: "So many errors of one memory module within 24 hours, although each was put right."}
           disk: {type: enum, values: [failing, worn], about: "`failing`: the disk says so itself. `worn`: also when its spare or its life is used up."}
+  updates:
+    type: object
+    about: "Security updates of the system through apt, one machine after the other: emptied, updated, started again if it must be, and watched. The first one with which something goes wrong stops all. `kermanich updates` shows what would be done. Without this nothing is installed."
+    fields:
+      window:
+        type: object
+        about: "When a machine may begin. Without it only after `kermanich updates start`."
+        fields:
+          days: {type: list, of: {type: enum, values: [mon, tue, wed, thu, fri, sat, sun]}, about: "The days on which it begins. Without it every day."}
+          from: {type: text, required: true, max: 5, about: "Such as 02:00"}
+          until: {type: text, required: true, max: 5, about: "Such as 05:00. Earlier than `from`: on the next day. A machine that has begun is finished later."}
+          zone: {type: text, max: 60, default: UTC, about: "Such as Europe/Berlin."}
+      watch: {type: duration, default: 10m, about: "So long all has to be well after a machine before the next one begins. 1m to 24h."}
+      except: {type: list, of: {type: text, max: 63}, about: "Machines that somebody updates by hand."}

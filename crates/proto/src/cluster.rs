@@ -1,6 +1,6 @@
 //! Questions about the machines of an installation: its nodes, and the members of the store.
 use crate::{
-    care::Care,
+    care::{Care, Package},
     node::CoreAt,
     signin::{PeopleView, PersonChange, Provider},
     tls::PublicKey,
@@ -160,6 +160,14 @@ pub enum ClusterRequest {
     TestAlerts,
     /// What the machines say about their hardware, and what follows from it.
     Health,
+    /// Which machines the updates of the system would take next, and why. Changes nothing.
+    Updates,
+    /// Now, without waiting for the window, and also after a stop.
+    StartUpdates,
+    /// No machine begins any more. One that has begun is finished.
+    StopUpdates {
+        reason: String,
+    },
     /// The sign-in provider, who has come from it, and who waits.
     People,
     /// `None`: nobody signs in with a provider any more.
@@ -179,11 +187,46 @@ pub enum ClusterRequest {
     CheckPower {
         name: String,
     },
+    /// The Ceph clusters for volumes.
+    Ceph,
+    /// `None`: forget it. Not while a volume uses it.
+    SetCeph {
+        name: String,
+        to: Option<Box<CephCluster>>,
+    },
     /// Switches a machine on that the core has switched off, or that is lost.
     SwitchOn {
         name: String,
         reason: String,
     },
+}
+/// A Ceph cluster that somebody else runs, for volumes of the class `ceph`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CephCluster {
+    pub monitors: Vec<String>,
+    /// `ceph fsid`
+    pub cluster: String,
+    pub pool: String,
+    /// The RADOS namespace in the pool. Empty: none.
+    #[serde(default)]
+    pub space: String,
+    /// `kermanich`, for `client.kermanich`.
+    pub user: String,
+    /// Namespace and label of the `Secret` with the key `key`.
+    pub secret: (String, String),
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CephView {
+    pub name: String,
+    pub is: CephCluster,
+    pub by: String,
+    pub since: u64,
+    /// How many volumes use it.
+    pub volumes: u64,
+    /// Machines that have what it takes.
+    pub machines: Vec<String>,
+    /// What does not work, in words.
+    pub wrong: String,
 }
 /// The management controller (BMC) of a machine, which speaks Redfish.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -238,6 +281,9 @@ pub struct AlertView {
     pub since: u64,
     /// 0: it goes on.
     pub ended: u64,
+    /// Since when it was not seen any more, or 0. It ends when this lasts for five minutes.
+    #[serde(default)]
+    pub away: u64,
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReceiverView {
@@ -408,6 +454,43 @@ pub enum ClusterReply {
     Alerts(AlertsView),
     Health(Vec<HealthView>),
     Power(Vec<PowerView>),
+    Ceph(Vec<CephView>),
+    Updates(Box<UpdatesView>),
+}
+/// For `kermanich updates`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UpdatesView {
+    /// The owner has said that machines are to be updated.
+    pub declared: bool,
+    /// The window in words. `None`: only when a person starts them.
+    pub window: Option<String>,
+    pub open: bool,
+    /// A person has started them.
+    pub started: bool,
+    /// Since when nothing begins, and why.
+    pub stopped: Option<(u64, String)>,
+    /// In the order in which they come.
+    pub machines: Vec<DueView>,
+}
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DueView {
+    pub name: String,
+    /// `up to date`, `due`, `unknown: ...`, or what is done there now.
+    pub state: String,
+    pub packages: Vec<Package>,
+    pub reboot: Vec<String>,
+    /// Updates that are not about security. They are left alone.
+    pub others: u32,
+    /// When it asked the package servers last. 0: never.
+    pub asked: u64,
+    /// It may start again without asking anybody.
+    pub alone: bool,
+    /// Programs that stop in place, because their disk lies there.
+    pub stops: Vec<String>,
+    /// Why it would not begin now.
+    pub why: Vec<String>,
+    /// When and why it was passed over.
+    pub skipped: Option<(u64, String)>,
 }
 /// One machine, for `kermanich node health`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

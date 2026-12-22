@@ -11,6 +11,61 @@ pub struct Care {
     /// `None`: not looked yet.
     #[serde(default)]
     pub hardware: Option<Hardware>,
+    /// `None`: not looked yet.
+    #[serde(default)]
+    pub updates: Option<Updates>,
+    /// The order that was taken last.
+    #[serde(default)]
+    pub work: Option<Work>,
+}
+
+// ---- updates of the system ----
+
+/// What is due. A look at what is there, without asking the servers for anything new.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Updates {
+    /// When the servers were asked last, by the clock of the machine. 0: never.
+    pub at: u64,
+    /// Security updates, as far as the lists of `at` know them.
+    pub due: Measured<Vec<Package>>,
+    /// How many others there are. They are not installed by themselves.
+    pub others: u32,
+    /// Why the machine should start again. Empty: no reason is known.
+    pub reboot: Vec<String>,
+    /// Its own settings let it start again without asking anybody.
+    pub alone: bool,
+    /// ID of the order that had ended when this was looked at.
+    pub after: String,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Package {
+    pub name: String,
+    pub from: String,
+    pub to: String,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Work {
+    pub id: String,
+    pub state: WorkState,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WorkState {
+    Runs,
+    Done,
+    Failed(String),
+}
+/// The core sends the same order again until `Care::work` says how it ended. One with a known ID is not
+/// done twice.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CareOrder {
+    /// Ask the package servers what is new.
+    Look { id: String },
+    /// Load the packages, install nothing.
+    Fetch { id: String, packages: Vec<Package> },
+    /// Install exactly these versions, and nothing else.
+    Install { id: String, packages: Vec<Package> },
+    /// Start again, but only if this is still the boot that is meant.
+    Reboot { id: String, boot: String },
 }
 
 // ---- hardware ----

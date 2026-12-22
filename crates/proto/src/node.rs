@@ -6,7 +6,7 @@ pub use crate::{care::*, join::*, network::*, numbers::*};
 use crate::{secrets::VersionRef, version::Program};
 use kermanich_model::Id;
 use serde::{Deserialize, Serialize};
-use std::net::Ipv4Addr;
+use std::net::{IpAddr, Ipv4Addr};
 
 pub const PROTOCOL: u32 = 1;
 /// With lists as changes, terms of leaders, and networks of several nodes.
@@ -107,8 +107,12 @@ pub enum ToNode {
         copy: Id,
     },
     Volume(VolumeOrder),
+    /// Only to agents with the feature `looked-after`.
+    Care(CareOrder),
     Services(Services),
     Edge(Edge),
+    /// Only to agents with the feature `MOVES`.
+    Moving(Moving),
     /// Everything known at this revision has been sent.
     AllSent {
         revision: u64,
@@ -167,6 +171,16 @@ pub struct Hello {
     /// that shows that the two belong together. Empty: the firmware has none.
     #[serde(default)]
     pub hardware: String,
+    /// Every address of the machine with the length of its network, without ours and those that move.
+    #[serde(default)]
+    pub networks: Vec<(IpAddr, u8)>,
+    /// Hardware addresses of its network cards.
+    #[serde(default)]
+    pub macs: Vec<[u8; 6]>,
+    /// Why keys of this node do not open, so that it has no secrets, certificates or tunnel. Empty: they open,
+    /// or the agent is older than this field. An agent says it once and starts anew when they open.
+    #[serde(default)]
+    pub locked: String,
 }
 /// Everything that `Assignment::needs` may name.
 pub const FEATURES: [&str; 6] =
@@ -178,6 +192,10 @@ pub const ENCRYPTS: &str = "encrypted-volumes";
 pub const SNAPSHOTS: &str = "volume-snapshots";
 /// In `Hello::features` of an agent that uses disks of the cloud (EBS) and can let go of them.
 pub const EBS: &str = "ebs";
+/// The agent can map images of Ceph: the programs `rbd`, `rados` and `ceph` are there.
+pub const CEPH: &str = "ceph-rbd";
+/// In `Hello::features` of an agent that takes over addresses with VRRP.
+pub const MOVES: &str = "moving-addresses";
 /// Room before the data of an encrypted volume for what LUKS notes. Always the same and never left to
 /// `cryptsetup`, because a disk that is copied to a machine with another default would be too small there.
 pub const LUKS_BYTES: u64 = 16 << 20;
@@ -219,6 +237,9 @@ pub struct Pulse {
     /// Certificates and tokens of copies that are due and that nobody could renew.
     #[serde(default)]
     pub late: Vec<Late>,
+    /// Addresses that move, as far as this machine may have them.
+    #[serde(default)]
+    pub moving: Vec<MovingHere>,
     /// About the machine itself. `None`: an agent that is older than this field.
     #[serde(default)]
     pub care: Option<Box<Care>>,
@@ -550,6 +571,53 @@ pub enum VolumeWant {
     },
     /// Unmount it, close it, and never use it again: it goes to another machine.
     Released,
+    /// An image of a Ceph cluster that somebody else runs. This machine maps it. Only for agents with `CEPH`.
+    Image {
+        is: CephImage,
+        bytes: u64,
+        filesystem: String,
+        /// As in `Exists`. Once the image was complete on a machine, that machine no longer believes it.
+        first: bool,
+        /// It is always encrypted.
+        key: VersionRef,
+        over: TakeOver,
+        /// The next three are as in `Exists`. No agent can do them yet, and each says so.
+        #[serde(default)]
+        snapshots: Option<SnapshotRule>,
+        #[serde(default)]
+        take: u64,
+        #[serde(default)]
+        from: Option<SnapshotSource>,
+    },
+    /// The image is deleted with everything on it. Sent only after the gate, to any machine that can do it.
+    ImageGone { is: CephImage, over: TakeOver },
+}
+/// Where the image `vol-<ID>` of a volume is, and with which login.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CephImage {
+    /// The ID (`fsid`) of the cluster. Another cluster with the same address is not the same one.
+    pub cluster: String,
+    pub monitors: Vec<String>,
+    pub pool: String,
+    /// The RADOS namespace in the pool. Empty: none.
+    #[serde(default)]
+    pub space: String,
+    /// `kermanich`, for `client.kermanich`.
+    pub user: String,
+    /// The secret of the user, under the name `key`.
+    pub login: VersionRef,
+}
+/// What a machine may do with the lock of another client.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TakeOver {
+    /// Nothing.
+    #[default]
+    No,
+    /// Put that client on the blocklist, read it back, and take the lock.
+    ShutOut,
+    /// The same. And it is proven that the machine that had the image is off, so a lock that names no single
+    /// client can go as well.
+    Off,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VolumeState {
@@ -572,7 +640,7 @@ pub enum VolumeIs {
     /// It existed and cannot be found. A person has to decide.
     Missing,
     Failed,
-    /// Nothing on this machine uses the disk of the cloud any more, read back from the kernel.
+    /// Nothing on this machine uses the disk of the cloud or the image any more, read back from the kernel.
     Released,
 }
 
@@ -639,6 +707,60 @@ pub struct Edge {
     /// Where the proxy sends spans. `None`: nowhere.
     #[serde(default)]
     pub tracing: Option<Tracing>,
+}
+/// Addresses that go to another machine when theirs fails, and the machines that may have them. The same for
+/// all, so that every machine comes to the same order without asking anybody.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Moving {
+    pub revision: u64,
+    pub addresses: Vec<MovingAddress>,
+    pub machines: Vec<EdgeMachine>,
+    /// The first in the order takes an address back when it works again. That breaks connections.
+    pub preempt: bool,
+    /// Must be true if `addresses` is empty. Otherwise the node keeps what it has.
+    pub on_purpose_empty: bool,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MovingAddress {
+    pub address: IpAddr,
+    /// Number of the virtual router in VRRP, 1 to 255. Other equipment in the network must not use it.
+    pub number: u8,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EdgeMachine {
+    pub node: Id,
+    pub name: String,
+    /// As in `Hello::networks`. Nobody else is heard.
+    pub networks: Vec<(IpAddr, u8)>,
+    /// As in `Hello::macs`. Whoever has an address with one of these is no stranger.
+    #[serde(default)]
+    pub macs: Vec<[u8; 6]>,
+    /// It gives up what it has and takes nothing, because of a drain for example.
+    pub out: bool,
+}
+/// Whether this address belongs to that network. One that has room for a single address is none.
+pub fn contains((net, bits): (IpAddr, u8), a: IpAddr) -> bool {
+    match (net, a) {
+        (IpAddr::V4(n), IpAddr::V4(a)) if (1..32).contains(&bits) => {
+            (n.to_bits() ^ a.to_bits()) >> (32 - u32::from(bits)) == 0
+        }
+        (IpAddr::V6(n), IpAddr::V6(a)) if (1..128).contains(&bits) => {
+            (n.to_bits() ^ a.to_bits()) >> (128 - u32::from(bits)) == 0
+        }
+        _ => false,
+    }
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MovingHere {
+    pub address: IpAddr,
+    pub holds: bool,
+    /// Why this machine could not take it now. Empty: it could, or has it.
+    pub why: String,
+    /// Hardware address of somebody else who uses the same address.
+    pub stranger: Option<String>,
+    /// It has the address, and yet not all is well: its messages do not go out, for example.
+    #[serde(default)]
+    pub but: String,
 }
 /// Where spans go, in OTLP.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

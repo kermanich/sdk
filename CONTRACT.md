@@ -45,6 +45,7 @@ The types are in `crates/proto`. This file holds what types cannot say. A change
 - Names: `<service>.<namespace parts, innermost first>.<installation>.internal`, so `Service/shop` in `/shop/payments` is `shop.payments.shop.laptop.internal`. Search domain: the same without the service.
 - Service addresses and names also work for programs on the machine itself, because engines run there.
 - A copy gets traffic only while `CopyState.phase` is `Running` and `ready` is true. The core sends new `Services` when that changes, and on one machine the node may apply it to its own table at once.
+- **Addresses that move** (`Entry.addresses`): the core sends the same `Moving` to every agent with the feature `moving-addresses`. The machines settle by VRRP who has which address, without the core, and say it in `Pulse.moving`. `MovingHere.but` says that a machine has an address and cannot tell the others. `Hello.macs` are the hardware addresses of the machine, so that others do not take it for a stranger.
 - Order when a copy stops: the core sends `Services` without it, waits for `Applied`, then sends `Stop`.
 
 ## What a workload gets from `uses`
@@ -68,6 +69,7 @@ The version of a workload is the digest of its pod, port mappings and the exact 
 - `Exec` with `more` is followed by `client::Input` messages on the same connection. A caller that closes the connection ends the session, and with it every process that it started.
 - **What a node offers** is `Hello.cpu_milli` and `memory_bytes`: the machine (`whole`) without what it keeps for the system and the core. Nobody else subtracts anything.
 - **Closed machines** (`CloseNode`, `OpenNode`, `Hello.closed` the first time) get no new copies, for as long as a person wants. What runs there stays. A drain is something else: it moves copies away and ends by itself.
+- **Keys that do not open** (`Hello.locked`): the agent says why, once for each start, and starts anew when they open. The core gives the node nothing new and stops nothing. An empty `tunnel_key` means "I cannot read it" and never "forget it".
 - **Power** (`Power`, `SetPower`, `CheckPower`, `SwitchOn`): how a machine is switched off and on through its management controller, and what the core thinks of that. The login is only named, never sent. A machine whose power was read back as off is `off`; one that comes back in the same boot is `barred` and gets nothing (`core/spec8-metal.md`).
 - **After a restart of the machine** a numbered copy, and a job that had not begun, wait for `Keep`, a newer `Assign` or `Stop`, for two minutes at most. All others start at once.
 - **Usage** comes with each `Pulse`, as counters from control groups. It is kept for an hour in memory and is never written down. A missing number is unknown, never 0.
@@ -118,6 +120,7 @@ An engine may remember something as done only after the call is done. A call can
 | `Config`, `Secret` | `version` |
 | `Secret` | `holders`: how many copies that still exist were given any version of it. An engine locks an old login only at 0. When it is missing, the engine waits 5 minutes |
 | `Volume` | `node`, `state` |
+| `Entry` | `addresses`: address to name of the machine that has it, empty if none |
 
 Every object has the condition `Ready`. When it is not `Yes`, its `text` is the sentence that `kermanich why` prints, and `fix` the next step.
 
