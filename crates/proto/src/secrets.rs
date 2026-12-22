@@ -120,10 +120,14 @@ pub enum Request {
     DropTokenKeys {
         before: u32,
     },
-    /// Registers the public key of a node (X25519, 32 bytes). Refused if another key is known.
+    /// Registers the public key of a node (X25519, 32 bytes). Refused if another key is known, unless the
+    /// node also has another identity than then: its keys were replaced.
     NodeKey {
         node: Id,
         public: Vec<u8>,
+        /// Who the node is in TLS. The core writes here what it has checked, whatever the node says.
+        #[serde(default)]
+        identity: Option<crate::tls::PublicKey>,
     },
     /// Permanently removes versions. The core sends it only after the gate.
     Forget {

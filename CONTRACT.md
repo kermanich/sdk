@@ -68,6 +68,8 @@ The version of a workload is the digest of its pod, port mappings and the exact 
 - `Exec` with `more` is followed by `client::Input` messages on the same connection. A caller that closes the connection ends the session, and with it every process that it started.
 - **What a node offers** is `Hello.cpu_milli` and `memory_bytes`: the machine (`whole`) without what it keeps for the system and the core. Nobody else subtracts anything.
 - **Closed machines** (`CloseNode`, `OpenNode`, `Hello.closed` the first time) get no new copies, for as long as a person wants. What runs there stays. A drain is something else: it moves copies away and ends by itself.
+- **Power** (`Power`, `SetPower`, `CheckPower`, `SwitchOn`): how a machine is switched off and on through its management controller, and what the core thinks of that. The login is only named, never sent. A machine whose power was read back as off is `off`; one that comes back in the same boot is `barred` and gets nothing (`core/spec8-metal.md`).
+- **After a restart of the machine** a numbered copy, and a job that had not begun, wait for `Keep`, a newer `Assign` or `Stop`, for two minutes at most. All others start at once.
 - **Usage** comes with each `Pulse`, as counters from control groups. It is kept for an hour in memory and is never written down. A missing number is unknown, never 0.
 - **`Source` and `Commits`** read the core's own copy of a trusted repository. `branch` names another branch of it, for a plan only. The core has no way to write to a repository.
 

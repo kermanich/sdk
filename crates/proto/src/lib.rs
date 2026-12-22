@@ -1,5 +1,6 @@
 //! The messages that kermanich programs send each other, and the framing that carries them.
 pub mod approval;
+pub mod care;
 pub mod change;
 pub mod client;
 pub mod cloud;

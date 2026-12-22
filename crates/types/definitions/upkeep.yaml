@@ -1,0 +1,15 @@
+definition: core/Upkeep
+version: 1.0.0
+about: How the machines are looked after. One for the whole installation. Without it there are alerts, and no machine is closed, drained, updated or rebooted.
+spec:
+  health:
+    type: object
+    about: "What follows when hardware fails. `kermanich node health` shows what the machines say. What cannot be read never leads to anything."
+    fields:
+      close: {type: list, of: {type: enum, values: [memory, disk, heat]}, about: "A machine with such a serious fault gets no new programs, until a person says `kermanich node open`."}
+      drain:
+        type: object
+        about: "Its programs also move away. Only one machine at a time, and only while everything else is well."
+        fields:
+          correctedErrors: {type: int, min: 1, max: 1000000000, about: "So many errors of one memory module within 24 hours, although each was put right."}
+          disk: {type: enum, values: [failing, worn], about: "`failing`: the disk says so itself. `worn`: also when its spare or its life is used up."}

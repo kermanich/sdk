@@ -13,7 +13,7 @@ use std::{
     sync::{Arc, LazyLock, RwLock},
 };
 
-const FILES: [(&str, &str); 18] = [
+const FILES: [(&str, &str); 20] = [
     ("service.yaml", include_str!("../definitions/service.yaml")),
     ("job.yaml", include_str!("../definitions/job.yaml")),
     ("config.yaml", include_str!("../definitions/config.yaml")),
@@ -31,7 +31,9 @@ const FILES: [(&str, &str); 18] = [
     ("bucket.yaml", include_str!("../definitions/bucket.yaml")),
     ("telemetry.yaml", include_str!("../definitions/telemetry.yaml")),
     ("alert.yaml", include_str!("../definitions/alert.yaml")),
+    ("upkeep.yaml", include_str!("../definitions/upkeep.yaml")),
     ("sim.yaml", include_str!("../definitions/sim.yaml")),
+    ("node-group.yaml", include_str!("../definitions/node-group.yaml")),
 ];
 
 static ALL: LazyLock<BTreeMap<String, Definition>> = LazyLock::new(|| {
@@ -138,7 +140,7 @@ mod tests {
 
     #[test]
     fn all_definitions_load() {
-        assert_eq!(all().len(), 22);
+        assert_eq!(all().len(), 24);
         let s = get("Service").unwrap();
         assert_eq!(s.name, "core/Service");
         let Type::Object(f) = &s.spec.ty else { panic!() };

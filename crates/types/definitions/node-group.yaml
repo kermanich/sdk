@@ -1,0 +1,17 @@
+definition: core/NodeGroup
+version: 1.0.0
+about: Machines that kermanich makes in a cloud, lets join and removes again, one instance each.
+spec:
+  class: {type: enum, values: [aws], required: true, onChange: refused, about: "Where the machines come from. aws: instances of EC2 in the account of the target."}
+  machines: {type: int, min: 0, max: 50, required: true, about: "How many. A smaller number empties the last machines one at a time, and then removes them."}
+  aws:
+    type: object
+    required: true
+    about: The instances. A change applies to new machines only.
+    fields:
+      type: {type: text, required: true, max: 40, about: "Such as t4g.small"}
+      image: {type: text, required: true, max: 30, about: "An image with the agent, such as ami-0abc…"}
+      subnet: {type: text, required: true, max: 200, links: true, about: "Its ID, or `{from: AWS::EC2::Subnet/a}`. It decides the zone."}
+      securityGroups: {type: list, of: {type: text, max: 200, links: true}}
+      spot: {type: bool, default: true, about: "Spot instances that are stopped, not ended, when AWS takes them back."}
+      disk: {type: size, default: 20Gi, about: The disk of the system.}

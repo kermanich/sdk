@@ -1,5 +1,6 @@
 //! Questions about the machines of an installation: its nodes, and the members of the store.
 use crate::{
+    care::Care,
     node::CoreAt,
     signin::{PeopleView, PersonChange, Provider},
     tls::PublicKey,
@@ -16,6 +17,11 @@ pub enum ClusterRequest {
     AddNode {
         name: String,
         labels: BTreeMap<String, String>,
+    },
+    /// Answered with a token like `AddNode`, for a machine that is a node already and has lost its keys, or
+    /// whose keys somebody may have. It stays the same node. The old key counts until `AcceptNode`.
+    ReplaceKey {
+        name: String,
     },
     /// A person has compared the fingerprint with the one on the machine's screen.
     AcceptNode {
@@ -152,6 +158,8 @@ pub enum ClusterRequest {
     },
     /// Sends everybody a message that says it is a test.
     TestAlerts,
+    /// What the machines say about their hardware, and what follows from it.
+    Health,
     /// The sign-in provider, who has come from it, and who waits.
     People,
     /// `None`: nobody signs in with a provider any more.
@@ -160,6 +168,58 @@ pub enum ClusterRequest {
         name: String,
         change: PersonChange,
     },
+    /// How each machine can be switched off, and what happens there now.
+    Power,
+    /// `None`: only people switch this machine off from now on.
+    SetPower {
+        name: String,
+        to: Option<Box<PowerControl>>,
+    },
+    /// Reads the state through the management controller, and changes nothing.
+    CheckPower {
+        name: String,
+    },
+    /// Switches a machine on that the core has switched off, or that is lost.
+    SwitchOn {
+        name: String,
+        reason: String,
+    },
+}
+/// The management controller (BMC) of a machine, which speaks Redfish.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PowerControl {
+    /// `https://10.0.0.21`, without a path.
+    pub address: String,
+    /// `/redfish/v1/Systems/1`. Empty: the only one that the controller has.
+    pub system: String,
+    /// Namespace and label of the `Secret` with the keys `username` and `password`.
+    pub secret: (String, String),
+    /// SHA-256 of its certificate, in hex. `None`: an authority that the machines of the core trust has
+    /// signed it.
+    pub certificate: Option<String>,
+    /// The core may switch the machine off without asking, when it is lost and something waits for that.
+    pub automatic: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PowerView {
+    /// The machine.
+    pub name: String,
+    /// `None`: nobody but a person can switch it off.
+    pub is: Option<PowerControl>,
+    pub by: String,
+    pub since: u64,
+    /// When the controller was read last without a fault. 0: never.
+    pub checked: u64,
+    /// The controller names the same hardware ID as the machine itself.
+    pub same: bool,
+    /// What does not work, in words.
+    pub wrong: String,
+    /// What the core does with the machine now, or why it does nothing.
+    pub now: String,
+    /// The operation that waits for a signature.
+    pub asks: Option<String>,
+    /// `on`, `off` or another word of the controller. Only in the answer to `CheckPower`.
+    pub power: String,
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AlertsView {
@@ -346,6 +406,32 @@ pub enum ClusterReply {
     Limits(Vec<LimitView>),
     Issuer(IssuerView),
     Alerts(AlertsView),
+    Health(Vec<HealthView>),
+    Power(Vec<PowerView>),
+}
+/// One machine, for `kermanich node health`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HealthView {
+    pub name: String,
+    /// `None`: it is not connected, or its agent is too old to say anything.
+    pub care: Option<Box<Care>>,
+    pub faults: Vec<FaultView>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FaultView {
+    /// `disk-sda/failing`
+    pub name: String,
+    pub grade: Grade,
+    pub text: String,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Grade {
+    /// Nobody can say.
+    Unknown,
+    /// Plan a repair.
+    Soon,
+    /// Data or programs are in danger now.
+    Serious,
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BackupView {
@@ -379,7 +465,8 @@ pub struct GrantView {
 pub struct NodeView {
     pub name: String,
     pub id: String,
-    /// `joining`, `ready`, `closed`, `silent`, `unreachable`, `lost`, `dead`
+    /// `joining`, `ready`, `closed`, `silent`, `unreachable`, `lost`, `dead`, `off` (the core has switched it
+    /// off), `barred` (it came back in the boot that counts as over)
     pub state: String,
     pub why: String,
     pub since: u64,

@@ -2,7 +2,7 @@
 //!
 //! A copy is stopped only by an explicit `Stop`. A copy that the core does not mention is
 //! reported in `Holding` and keeps running until the core answers for that ID.
-pub use crate::{join::*, network::*, numbers::*};
+pub use crate::{care::*, join::*, network::*, numbers::*};
 use crate::{secrets::VersionRef, version::Program};
 use kermanich_model::Id;
 use serde::{Deserialize, Serialize};
@@ -163,6 +163,10 @@ pub struct Hello {
     pub closed: bool,
     #[serde(default)]
     pub program: Program,
+    /// The UUID that the firmware gives to this hardware. Its management controller names the same one, and
+    /// that shows that the two belong together. Empty: the firmware has none.
+    #[serde(default)]
+    pub hardware: String,
 }
 /// Everything that `Assignment::needs` may name.
 pub const FEATURES: [&str; 6] =
@@ -215,6 +219,9 @@ pub struct Pulse {
     /// Certificates and tokens of copies that are due and that nobody could renew.
     #[serde(default)]
     pub late: Vec<Late>,
+    /// About the machine itself. `None`: an agent that is older than this field.
+    #[serde(default)]
+    pub care: Option<Box<Care>>,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Late {

@@ -73,6 +73,10 @@ pub struct Machine {
     pub instance: String,
     /// Its agent has said that it no longer uses the disk, and it will not use it again.
     pub released: bool,
+    /// Only for an instance that a machine group deletes without a signature: the core found the four
+    /// conditions true. The engine looks once more right before the call, and refuses if a disk is attached.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub free: bool,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct DoneStep {
