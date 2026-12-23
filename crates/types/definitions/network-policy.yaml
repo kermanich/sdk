@@ -9,10 +9,10 @@ spec:
     of:
       type: object
       fields:
-        from: {type: any, required: true}
-        to: {type: any, required: true}
+        from: {type: any, like: End, required: true, about: Who begins the connection.}
+        to: {type: any, like: End, required: true, about: Who takes it. Answers need no line of their own.}
         port: {type: int, min: 1, max: 65535, about: "Of the container, not of the service. Default: all."}
-        protocol: {type: enum, values: [tcp, udp], default: tcp}
-        why: {type: text, max: 500, required: true}
+        protocol: {type: enum, values: [tcp, udp], default: tcp, about: "Both need two lines."}
+        why: {type: text, max: 500, required: true, about: "For whoever reads it in a year. `kermanich why` shows it."}
         until: {type: text, max: 10, about: "Last day, such as 2027-03-31."}
   deny: {type: any, since: 5}

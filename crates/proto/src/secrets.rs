@@ -158,7 +158,20 @@ pub enum Request {
         what: VersionRef,
         name: String,
     },
+    /// For the program that lends credentials of AWS: a certificate for an hour with the name [`BROKER`], and
+    /// with no other, whatever the request says.
+    BrokerCertificate {
+        /// PKCS #10, as DER.
+        csr: Vec<u8>,
+    },
+    /// The authority for the names of workloads. AWS is told to trust it. Nothing in the answer is secret.
+    Authority,
+    /// Whether this is an installation for tests, as OpenBao and the file here say it.
+    Mode,
 }
+/// Name of the program that lends credentials of AWS. No workload can have it: their names are IDs.
+pub const BROKER: &str = "kermanich-broker-aws";
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Reply {
     Ok,
@@ -175,6 +188,13 @@ pub enum Reply {
     Signature(Vec<u8>),
     /// DER.
     SigningRequest(Vec<u8>),
+    Authority {
+        /// PEM.
+        ca: String,
+        /// The full name in certificates for [`BROKER`].
+        broker: String,
+    },
+    Mode(crate::mode::Says),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

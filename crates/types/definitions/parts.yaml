@@ -1,0 +1,248 @@
+# What the fields of type `any` hold. No kinds of their own: `pod.rs`, `workflow.rs` and the core check the
+# content, and a test compares them with these descriptions. For `explain`, the reference and the schemas.
+definition: part/Pod
+version: 1.0.0
+about: The containers of one copy. They share an address, are started together and end together.
+spec:
+  containers:
+    type: map
+    required: true
+    about: "By name, at most 20, and exactly one of them is the main container."
+    of:
+      type: object
+      fields:
+        image: {type: text, form: image, required: true, about: "With its digest: registry.example/shop@sha256:… A tag alone is refused, because it can change."}
+        role: {type: enum, values: [main, sidecar, setup], default: main, about: "setup: runs to its end before the others start. sidecar: runs beside the main container."}
+        after: {type: list, of: {type: text, form: name}, about: Setup and sidecar containers that must be there first.}
+        command: {type: list, of: {type: text, max: 1048576}, about: "In place of the one in the image (`ENTRYPOINT`)."}
+        args: {type: list, of: {type: text, max: 1048576}, about: "In place of those in the image (`CMD`)."}
+        workdir: {type: text, about: "Default: the one of the image."}
+        user: {type: either, of: [{type: int, min: 0, max: 4294967295}, {type: text, form: user}], about: "A number, or \"user:group\" as numbers. Default: the one of the image. Root is refused without `relax`."}
+        env:
+          type: map
+          of:
+            type: either
+            of:
+              - {type: text, max: 1048576}
+              - {type: bool}
+              - {type: number}
+              - type: object
+                fields:
+                  from: {type: text, form: label, required: true, about: "An object of the same namespace, such as Postgres/orders."}
+                  key: {type: text, required: true, about: "Which of its values, such as uri."}
+              - type: object
+                fields:
+                  self: {type: enum, values: [name, address, node, cpu, memory], required: true, about: Something about the copy itself.}
+          about: "Variables. A value is text, a number, true or false, `{from: Postgres/orders, key: host}`, or `{self: name}`. With `self`: name, address, node, cpu, memory."
+        files:
+          type: map
+          about: Files by their full path. Each has either `data` or `text`.
+          of:
+            type: object
+            one: true
+            fields:
+              data: {type: any, about: "Written as YAML or JSON, by the ending of the name."}
+              text: {type: text, max: 1048576, about: Written exactly so.}
+        ports:
+          type: map
+          of:
+            type: either
+            of:
+              - {type: int, min: 1, max: 65535}
+              - type: object
+                fields:
+                  port: {type: int, min: 1, max: 65535, required: true}
+                  udp: {type: bool, required: true}
+          about: "By name, such as `{http: 8080}`. For UDP `{dns: {port: 53, udp: true}}`."
+        scratch:
+          type: map
+          about: Folders to write into, by full path. They are empty at the start and gone with the copy.
+          of:
+            type: object
+            fields:
+              name: {type: text, form: name, about: Containers that give the same name share the folder.}
+              size: {type: text, form: size, default: 1Gi, about: "In memory no more fits in. On the disk the copy has one limit for all its folders: these sizes together, and 1Gi more for /tmp and the rest. Beyond it a write fails, as on a full disk."}
+              memory: {type: bool, default: false, about: In memory and not on the disk.}
+        resources:
+          type: object
+          about: What one copy of this container gets.
+          fields:
+            cpu: {type: cpu, default: 100m, about: "Reserved. More is used when the machine has it to spare."}
+            memory: {type: size, default: 128Mi, about: "Reserved, and also the limit. At least 4Mi."}
+            cpuMax: {type: cpu, about: "Never more than this. Default: no limit."}
+            processes: {type: int, min: 1, max: 4294967295, default: 1024, about: The most processes and threads.}
+        checks:
+          type: object
+          about: How the machine sees whether the program works.
+          fields:
+            started: {type: any, like: Check, about: "Until it is good, the other two wait. See `explain Check`."}
+            ready: {type: any, like: Check, about: "Only copies with a good answer get requests. See `explain Check`."}
+            stuck: {type: any, like: Check, about: "After so many bad answers the container is started again. See `explain Check`."}
+        stop:
+          type: object
+          about: How it is asked to end.
+          fields:
+            grace: {type: duration, default: 30s, about: "Between the signal and the end by force, at most 1h. That of the main container counts."}
+            signal: {type: text, about: "Default: the one of the image, or SIGTERM."}
+        relax:
+          type: list
+          about: Rules that this container cannot keep.
+          of:
+            type: object
+            fields:
+              allow: {type: enum, values: [root-user, writable-root], required: true, about: "root-user: runs as root, inside of its own range of users. writable-root: may write everywhere in its own copy of the image."}
+              reason: {type: text, required: true, about: "Why. It stands in the plan and in the history."}
+  identity:
+    type: object
+    about: Who the copies are for others.
+    fields:
+      as: {type: ref, kinds: [Identity], about: "Default: the workload itself."}
+      certificate: {type: bool, default: false, about: "tls.crt, tls.key and ca.crt in /run/identity, renewed there."}
+      tokens:
+        type: list
+        about: "Signed statements who it is, for others such as a cloud. At most 10, renewed in their files."
+        of:
+          type: object
+          fields:
+            audience: {type: text, form: audience, required: true, about: "Whoever checks it, such as sts.amazonaws.com."}
+            file: {type: text, form: file, required: true, about: A name in /run/identity.}
+  logins: {type: list, of: {type: ref, kinds: [Secret]}, about: "Logins for private registries, such as Secret/ghcr."}
+---
+definition: part/Check
+version: 1.0.0
+about: "One question to a container, again and again. Exactly one of http, tcp and exec."
+spec:
+  http: {type: text, about: "A path that answers with 200 to 399, such as /ready."}
+  tcp: {type: bool, default: false, about: It is enough that the port accepts a connection.}
+  exec: {type: list, of: {type: text}, about: A command in the container that ends with 0.}
+  port: {type: text, about: "Name of a port. Default: the only one."}
+  every: {type: duration, default: 5s, about: The time between two questions.}
+  timeout: {type: duration, default: 2s, about: No answer within this time is a bad one.}
+  failures: {type: int, min: 0, max: 4294967295, default: 3, about: So many bad answers in a row count.}
+  within: {type: duration, default: 2m, about: "Only for `started`: so long the program may take. Then it is started again."}
+---
+definition: part/Uses
+version: 1.0.0
+about: "One entry of the list `uses`: an object that the program connects to. The way in the network, the login and the order of the start follow from it."
+spec:
+  ref: {type: text, form: label, required: true, about: "Such as Postgres/orders, of the same namespace."}
+  as: {type: text, form: prefix, about: "Beginning of the names of variables: DB gives DB_HOST. Capital letters, digits and `_`. Needs this or `at`."}
+  at: {type: text, form: path, about: "A folder for files, or where a Volume is mounted. A full path."}
+  access: {type: text, about: "Role, where the object has several, such as `reader` of a Postgres. Without it a program asks for `app`."}
+  only: {type: list, of: {type: text}, about: Only these keys. Default is all.}
+  container: {type: text, about: "Default: all of them."}
+  readOnly: {type: bool, default: false, about: For a Volume.}
+---
+definition: part/Step
+version: 1.0.0
+about: "One entry of `steps` in a Workflow. It does exactly one of raisePin, operation, check, wait, ask, run and call. `$name` stands for an input or for the result of an earlier step."
+spec:
+  id: {type: text, max: 50, required: true, about: "Letters, digits and `-`."}
+  deadline: {type: duration, required: true, about: Longest time for this step.}
+  after: {type: list, of: {type: text}, about: Earlier steps that must have ended.}
+  onFailure: {type: enum, values: [stop, goOn], default: stop, about: "stop: the run ends as failed. goOn: the steps after it start all the same."}
+  forEach:
+    type: object
+    about: "Once for each entry. `$item` or `$group` stands for it. Either `groups` or `items`."
+    fields:
+      groups: {type: list, of: {type: text}, about: Names of groups of a TargetSet.}
+      items: {type: list, of: {type: text}, about: Any words. No one twice.}
+      atOnce: {type: int, min: 1, default: 1, about: How many of them run at the same time.}
+  raisePin:
+    type: object
+    about: Writes a new commit into the pin of a group of targets.
+    fields:
+      targets: {type: text, about: "Default: the only TargetSet of the namespace."}
+      group: {type: text, about: "Default: the entry of `forEach`."}
+      to: {type: text, required: true, about: The commit.}
+  operation:
+    type: object
+    about: Starts an operation of an object and waits for it.
+    fields:
+      on: {type: text, required: true, about: "Such as Postgres/orders."}
+      name: {type: text, required: true, about: "Such as rotate."}
+  check:
+    type: object
+    about: Goes on when something has been healthy for a time.
+    fields:
+      health: {type: text, about: "group/<name> of a TargetSet, or an object."}
+      targets: {type: text, about: "Default: the only TargetSet of the namespace."}
+      at: {type: text, about: "The commit that the group must be at. Default: the one that an earlier step has raised."}
+      for: {type: text, required: true, about: "A time such as 30m, or `$name`."}
+  wait: {type: text, about: "A time, such as 30m."}
+  ask: {type: text, about: A question that a person answers.}
+  run:
+    type: object
+    about: Starts a Job and waits for its end.
+    fields:
+      job: {type: text, required: true, about: "Its name with the kind, such as Job/smoke."}
+      parameters: {type: map, of: {type: either, of: [{type: text}, {type: bool}, {type: number}]}, about: "Values for the `parameters` of the job. `$name` works here too."}
+  call:
+    type: object
+    about: "The steps of another Workflow, at most 4 deep."
+    fields:
+      workflow: {type: text, required: true, about: "Its name with the kind, such as Workflow/release."}
+      inputs: {type: map, of: {type: either, of: [{type: text}, {type: bool}, {type: number}]}, about: "Values for its `inputs`."}
+---
+definition: part/End
+version: 1.0.0
+about: "One end of a connection in a NetworkPolicy."
+is:
+  type: either
+  of:
+    - {type: enum, values: [outside, any], about: "The world outside of the installation, or every workload."}
+    - {type: ref, about: "Such as Service/checkout, of the same namespace."}
+    - {type: object, fields: {namespace: {type: text, required: true, about: "Everything in and below it, such as /shop."}}}
+    - {type: object, fields: {addresses: {type: list, required: true, of: {type: text}, about: "Blocks such as 10.20.0.0/16."}}}
+---
+definition: file/Target
+version: 1.0.0
+about: "The file target.yaml: what one installation gets. Everything in its folder belongs to it."
+spec:
+  target: {type: text, form: id, required: true, about: "Its permanent ID, from `kermanich id`. A copy of a folder needs a new one."}
+  installation: {type: text, required: true, about: "Name of the installation, as `kermanich status` shows it. No other one applies these files."}
+  namespace: {type: text, form: space, required: true, about: "Where the objects live, such as /shop."}
+  packages:
+    type: list
+    about: "Folders with objects that several targets have in common. An object in the target with the same kind and name changes the one from the package: maps field by field, lists and everything else as a whole. `null` takes a field away, and `remove: true` beside `kind` and `name` the whole object."
+    of:
+      type: object
+      fields:
+        from: {type: text, form: folder, required: true, about: "A folder of this repository, such as packages/shop."}
+        commit: {type: text, form: commit, about: "Take it as it was at this commit. Without it: as it is now."}
+        parameters:
+          type: map
+          of: {type: either, of: [{type: text, max: 4096}, {type: bool}, {type: number}, {type: list, of: {type: text, max: 4096}}]}
+          about: "Values for the parameters that its package.yaml declares, such as {domain: shop.example.com}. One without a default has to be here."
+  retire: {type: bool, default: false, about: "Delete everything of this target. What holds data waits for a signature."}
+  aws:
+    type: object
+    about: The account in which its objects of a cloud live.
+    fields:
+      account: {type: text, form: account, required: true, about: "Its number, in quotes."}
+      region: {type: text, form: region, required: true, about: "Such as eu-central-1."}
+      manage: {type: bool, default: false, about: "false: read and compare, and never write."}
+      drift: {type: enum, values: [report, correct], default: report, about: "`correct` puts right what somebody changed outside, where nothing can be lost. Needs `manage: true`."}
+---
+definition: file/Namespace
+version: 1.0.0
+about: "The file namespace.yaml: the folder is a namespace below that of its target."
+spec:
+  kind: {type: any, about: "Namespace. Nothing reads it, and it may be missing."}
+  name: {type: text, form: name, required: true, about: "Its part of the path."}
+  id: {type: text, form: id, required: true, about: "Its permanent ID, from `kermanich id`."}
+---
+definition: file/Package
+version: 1.0.0
+about: "The file package.yaml. A package needs one only for parameters."
+spec:
+  name: {type: any, about: "For people. Nothing reads it."}
+  parameters:
+    type: map
+    about: "What differs from target to target. `{name}` in a text value of this package stands for the value, never in `kind`, `name` or a key. A name begins with a small letter and has letters and digits. Never for a secret: Git keeps it for ever."
+    of:
+      type: object
+      fields:
+        type: {type: enum, values: [text, number, switch, quantity, host, list], required: true, about: "`switch` is true or false. `quantity` is a size, CPUs, a time or a share. `host` is a host name without protocol and port. `list` is a list of text."}
+        about: {type: text, about: What it is for.}
+        default: {type: either, of: [{type: text, max: 4096}, {type: bool}, {type: number}, {type: list, of: {type: text, max: 4096}}], about: "Without it every target has to set the parameter."}

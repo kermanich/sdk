@@ -8,7 +8,7 @@ spec:
     type: object
     about: Only for the class aws.
     fields:
-      type: {type: enum, values: [gp3, gp2, io1, io2, st1, sc1], default: gp3}
+      type: {type: enum, values: [gp3, gp2, io1, io2, st1, sc1], default: gp3, about: "Type of the disk in EBS. gp3 fits most programs."}
       iops: {type: int, about: "Reads and writes a second, for gp3, io1 and io2."}
       throughput: {type: int, about: "MiB a second, for gp3."}
   ceph:
@@ -18,9 +18,9 @@ spec:
     fields:
       cluster: {type: text, max: 63, default: main, about: "Its name in `kermanich storage ceph list`."}
   size: {type: size, growOnly: true, about: At least this much. It can only grow. A disk needs it.}
-  filesystem: {type: enum, values: [ext4, none], default: ext4, onChange: refused}
-  keepAfterDelete: {type: duration, default: 7d, smallerLoses: time to undo a delete}
-  mode: {type: enum, values: [disk, shared], default: disk, onChange: refused}
+  filesystem: {type: enum, values: [ext4], default: ext4, onChange: refused, about: For now only this one.}
+  keepAfterDelete: {type: duration, default: 7d, smallerLoses: time to undo a delete, about: "So long `kermanich undelete` brings it back after a delete, and so long it takes its place."}
+  mode: {type: enum, values: [disk, shared], default: disk, onChange: refused, about: "disk: one copy writes. shared: a folder of `nfs`, for many copies at once."}
   nfs:
     type: object
     about: Only for `shared`. A folder on a server that you run. Nothing here ever deletes files on it.
@@ -35,8 +35,8 @@ spec:
     type: object
     about: Earlier states on the same disk, for mistakes. They are no backup, and go first when the disk is nearly full.
     fields:
-      every: {type: duration, required: true}
-      keep: {type: duration, required: true, smallerLoses: older snapshots}
+      every: {type: duration, required: true, about: "How often one is made, such as 1h."}
+      keep: {type: duration, required: true, smallerLoses: older snapshots, about: "How long each one stays, such as 2d."}
   backup: {type: any, since: 5}
   from: {type: text, max: 200, about: "A snapshot to begin with, as in Volume/uploads@2026-12-21T10:00:00Z. Read once, when the disk is made."}
   requires: {type: any, since: 5}

@@ -12,9 +12,9 @@ spec:
         name: {type: text, max: 50, about: "Default: the protocol."}
         port: {type: int, min: 1, max: 65535, required: true, about: The port that callers use.}
         to: {type: text, max: 50, required: true, onChange: newVersion, about: Name of a port of the main container.}
-        protocol: {type: enum, values: [http, grpc, tcp, udp], default: tcp, onChange: newVersion}
-  pod: {type: any, required: true, onChange: newVersion, about: "The containers. See `explain Pod`."}
-  uses: {type: any, onChange: newVersion, about: "What the program connects to. See `explain Uses`."}
+        protocol: {type: enum, values: [http, grpc, tcp, udp], default: tcp, onChange: newVersion, about: "With http and grpc each request goes to the copy with the least to do, failed ones are counted, and rollouts can look at them. With tcp and udp each connection goes to one copy."}
+  pod: {type: any, like: Pod, required: true, onChange: newVersion, about: "The containers. See `explain Pod`."}
+  uses: {type: any, like: [Uses], onChange: newVersion, about: "What the program connects to. See `explain Uses`."}
   maxDown: {type: count, default: 0, about: Copies that may be down during a change.}
   maxExtra: {type: count, default: 25%, about: "Extra copies during a change, at least one."}
   oneVersionOnly: {type: bool, default: false, about: Stop all old copies before a new one starts.}
@@ -24,8 +24,8 @@ spec:
     fields:
       firstCopyFor: {type: duration, default: 1m, about: How long the first new copy must stay healthy alone.}
       deadline: {type: duration, default: 10m, about: The rollout stops after this time without progress.}
-      before: {type: list, of: {type: object, fields: {run: {type: ref, kinds: [Job], required: true}}}, about: Jobs that must succeed once before the first new copy.}
-      after: {type: list, of: {type: object, fields: {run: {type: ref, kinds: [Job], required: true}}}, about: Jobs that run once when the version is stable.}
+      before: {type: list, of: {type: object, fields: {run: {type: ref, kinds: [Job], required: true, about: "Such as Job/migrate, of the same namespace."}}}, about: Jobs that must succeed once before the first new copy.}
+      after: {type: list, of: {type: object, fields: {run: {type: ref, kinds: [Job], required: true, about: "Such as Job/migrate, of the same namespace."}}}, about: Jobs that run once when the version is stable.}
       steps: {type: list, of: {type: count}, about: "Shares of the traffic before 100%, such as [5%, 25%]. Default: copies are replaced in batches."}
       hold: {type: duration, about: "Shortest time of a step. Default: 5m."}
       watch: {type: duration, about: "Time at 100% until the version is stable. Default: 30m."}
@@ -35,15 +35,15 @@ spec:
         of:
           type: object
           fields:
-            errorRate: {type: object, fields: {max: {type: text, max: 10, required: true, about: "A share such as 1% or 0.1%."}}}
-            time: {type: object, fields: {max: {type: duration, required: true, about: Within which 95 of 100 requests are answered.}}}
+            errorRate: {type: object, about: Share of the requests that may fail., fields: {max: {type: text, max: 10, required: true, about: "A share such as 1% or 0.1%."}}}
+            time: {type: object, about: How long an answer may take., fields: {max: {type: duration, required: true, about: Within which 95 of 100 requests are answered.}}}
       onFailure: {type: enum, values: [goBack, pause], about: "Default: goBack, and pause when it writes to a Volume."}
   scale:
     type: object
     about: The number of copies follows the load. Excludes `copies`.
     fields:
-      min: {type: int, min: 1, max: 10000, required: true}
-      max: {type: int, min: 1, max: 10000, required: true}
+      min: {type: int, min: 1, max: 10000, required: true, about: "Never fewer copies, also when nobody calls."}
+      max: {type: int, min: 1, max: 10000, required: true, about: "Never more copies, whatever the load."}
       on:
         type: list
         about: "What to look at. The highest result wins. Default: cpu 60%."

@@ -1,14 +1,14 @@
 definition: core/Entry
-version: 1.2.0
+version: 1.4.0
 about: Where requests from outside arrive. A machine has one named `public` by default.
 spec:
-  httpPort: {type: int, min: 1, max: 65535, default: 80}
-  httpsPort: {type: int, min: 1, max: 65535, default: 443}
-  allow: {type: list, of: {type: text, max: 500}, about: "Namespaces that may attach. Default: all."}
+  httpPort: {type: int, min: 1, max: 65535, default: 80, about: "Where plain HTTP arrives, on every machine of the Entry."}
+  httpsPort: {type: int, min: 1, max: 65535, default: 443, about: "Where HTTPS arrives, on every machine of the Entry."}
+  allow: {type: list, of: {type: text, max: 500}, about: "Namespaces whose Routes may attach, such as `/shop`, with everything below them. Without the list: all. An empty list: nobody."}
   addresses:
     type: list
     of: {type: text, max: 50}
-    about: "Free addresses in the network of the machines. Each one is on one machine and goes to another when that one fails. Needs `announce`."
+    about: "Free addresses. With `announce.l2` each one is on one machine and goes to another when that one fails; with `announce.bgp` all machines have all of them. Needs `announce`."
   nodes:
     type: object
     about: "Which machines may have the addresses. Default: all."
@@ -16,7 +16,7 @@ spec:
       labels: {type: map, of: {type: text, max: 63}, about: All of these must be there.}
   announce:
     type: object
-    about: How callers find the machine that has an address.
+    about: How callers find the machine that has an address. Either l2 or bgp.
     fields:
       l2:
         type: object
@@ -24,7 +24,21 @@ spec:
         fields:
           firstNumber: {type: int, min: 1, max: 255, default: 200, about: "Number of the first address in VRRP. The next ones follow. No other router in the network may use one of them."}
           preempt: {type: bool, default: false, about: An address goes back to the first machine in the order when that one works again. That breaks connections.}
-      bgp: {type: any, since: 5}
+      bgp:
+        type: object
+        about: "Every machine announces the addresses to your routers, which spread the callers. The routers have to know the machines as neighbours."
+        fields:
+          asn: {type: int, min: 1, max: 4294967294, required: true, about: "Number of our own autonomous system, for example 64512."}
+          peers:
+            type: list
+            required: true
+            about: The routers. Each one is in a network of the machines.
+            of:
+              type: object
+              fields:
+                address: {type: text, max: 50, required: true, about: "Address of the router, such as 10.0.0.1."}
+                asn: {type: int, min: 1, max: 4294967294, required: true, about: "The router's autonomous system."}
+          bfd: {type: bool, default: true, about: "A lost machine is noticed after about 1 s and not after 9 s. The router has to do it too."}
   tcpPorts: {type: any, since: 4}
   class: {type: enum, values: [aws], about: "Who brings the requests to our proxies. Without it callers reach the machines themselves; aws puts a network load balancer in front."}
   aws:
@@ -35,3 +49,4 @@ spec:
       subnets: {type: list, required: true, of: {type: text, max: 200, links: true}, about: At least two in different zones. The balancer stands in them.}
       internal: {type: bool, default: false, onChange: refused, about: Reachable only from inside the network.}
       callers: {type: list, of: {type: text, max: 50}, default: [0.0.0.0/0], about: Ranges of addresses that may connect.}
+      machines: {type: list, of: {type: text, max: 200, links: true}, about: "Security groups of the machines. Each one gets a rule that lets this balancer in, and only it. Without this somebody has to make the rules."}

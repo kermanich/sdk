@@ -2,23 +2,24 @@ definition: core/Job
 version: 1.0.0
 about: A program that runs to its end, by hand or by schedule.
 spec:
-  pod: {type: any, required: true, about: "The containers. See `explain Pod`."}
-  uses: {type: any, about: "What the program connects to. See `explain Uses`."}
+  pod: {type: any, like: Pod, required: true, about: "The containers. See `explain Pod`."}
+  uses: {type: any, like: [Uses], about: "What the program connects to. See `explain Uses`."}
   schedule:
     type: object
+    about: "When it starts by itself. Without it only by hand or by a workflow."
     fields:
       cron: {type: text, max: 100, required: true, about: "Minute, hour, day, month, weekday."}
-      timeZone: {type: text, max: 60, default: Etc/UTC}
+      timeZone: {type: text, max: 60, default: Etc/UTC, about: "Such as Europe/Berlin. The hours of `cron` are those of this place, also in summer."}
       startWithin: {type: duration, about: "How late a missed start may still happen. Default: no limit."}
       spread: {type: duration, since: 4}
   overlap: {type: enum, values: [skip, allow, replace], default: skip, about: What to do when a run is still active.}
   runOnce: {type: text, max: 100, about: A key. One that was never used here starts one run.}
   deadline: {type: duration, default: 1h, about: "Limit for a whole run, with waiting and retries."}
-  guarantee: {type: enum, values: [atLeastOnce, neverTwiceAtOnce, atMostOnce], default: atLeastOnce}
+  guarantee: {type: enum, values: [atLeastOnce, neverTwiceAtOnce, atMostOnce], default: atLeastOnce, about: "What happens when a machine is lost in the middle of a run. atLeastOnce: it starts again elsewhere, and the old one may still run for a while. neverTwiceAtOnce: again only when the old one has ended for certain. atMostOnce: never again, for what must not happen twice."}
   attempts: {type: int, min: 1, max: 100, default: 3, about: Always 1 with atMostOnce.}
   noRetryOn: {type: list, of: {type: int, min: 0, max: 255}, about: Exit codes that end the run at once.}
   parameters: {type: map, of: {type: text}, about: Inputs with defaults that `run` may set.}
-  keepRuns: {type: int, min: 1, max: 1000, default: 50}
+  keepRuns: {type: int, min: 1, max: 1000, default: 50, about: Runs that are over and still shown.}
   interruptible: {type: bool, since: 4}
   copies: {type: int, since: 4}
   atOnce: {type: int, since: 4}

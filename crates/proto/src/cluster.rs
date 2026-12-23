@@ -2,6 +2,7 @@
 use crate::{
     care::{Care, Package},
     node::CoreAt,
+    secrets::Sealed,
     signin::{PeopleView, PersonChange, Provider},
     tls::PublicKey,
     version::Program,
@@ -23,7 +24,7 @@ pub enum ClusterRequest {
     ReplaceKey {
         name: String,
     },
-    /// A person has compared the fingerprint with the one on the machine's screen.
+    /// A person has typed the code that the machine shows (`node_code`), or compared the fingerprint of its key.
     AcceptNode {
         name: String,
         fingerprint: String,
@@ -58,6 +59,10 @@ pub enum ClusterRequest {
         boot: String,
         reason: String,
     },
+    /// What a person should know before they say that a machine is off. Asks its neighbours now.
+    AboutNode {
+        name: String,
+    },
     /// Refused while anything is left on it.
     RemoveNode {
         name: String,
@@ -66,6 +71,21 @@ pub enum ClusterRequest {
     /// Answered with a token for one more member of the store.
     AddMember {
         name: String,
+    },
+    /// From a machine that wants to become a member and has none of the keys of the installation. Asking again
+    /// is the same request.
+    AskMember(Box<AskMember>),
+    /// Which machines ask, and how far each of them is.
+    Asking,
+    /// A person has typed the code that the machine shows. `keys` is what only that machine can open.
+    AcceptMember {
+        name: String,
+        code: String,
+        keys: Option<Box<Sealed>>,
+    },
+    /// From a machine that was a member, before it deletes what it had as one. Its key is proven by TLS.
+    StillMember {
+        key: PublicKey,
     },
     /// From a machine that wants to become a member. Asking again is the same request.
     JoinMember(Box<JoinMember>),
@@ -170,6 +190,14 @@ pub enum ClusterRequest {
     },
     /// The sign-in provider, who has come from it, and who waits.
     People,
+    /// Which jobs of a CI system may plan.
+    CiRules,
+    /// Makes a rule, or replaces the one with this name.
+    CiAllow(Box<crate::ci::Rule>),
+    /// Jobs that came in through this rule are out at once.
+    CiForget {
+        name: String,
+    },
     /// `None`: nobody signs in with a provider any more.
     SetProvider(Option<Box<Provider>>),
     ChangePerson {
@@ -284,6 +312,10 @@ pub struct AlertView {
     /// Since when it was not seen any more, or 0. It ends when this lasts for five minutes.
     #[serde(default)]
     pub away: u64,
+    /// Address of the page of the docs about it. `text` and `next` are enough without it: a cluster may have no
+    /// internet. Empty from a core of before.
+    #[serde(default)]
+    pub docs: String,
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReceiverView {
@@ -380,9 +412,12 @@ pub struct Share {
     /// For an account: may also change it, not only look.
     pub manage: bool,
 }
-/// Each one may do what those before it may.
+/// Each one may do what those before it may, except that a viewer does not plan.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Role {
+    /// Plans files, and sees nothing else: for a key in CI.
+    Planner,
+    /// Sees everything that is no secret, but plans nothing.
     Viewer,
     /// Changes what runs.
     Developer,
@@ -392,7 +427,8 @@ pub enum Role {
     Owner,
 }
 impl Role {
-    pub const ALL: [(&'static str, Role); 4] = [
+    pub const ALL: [(&'static str, Role); 5] = [
+        ("planner", Role::Planner),
         ("viewer", Role::Viewer),
         ("developer", Role::Developer),
         ("operator", Role::Operator),
@@ -413,11 +449,108 @@ pub struct JoinMember {
     pub key: PublicKey,
     #[serde(default)]
     pub program: Program,
+    /// Signed with the key of the installation, over `statement`. A token alone lets nobody in. Empty: a release
+    /// from before, which a person has to accept.
+    #[serde(default)]
+    pub proof: Vec<u8>,
+}
+impl JoinMember {
+    pub fn statement(&self, installation: &str) -> Vec<u8> {
+        let JoinMember { secret, id, name, address, key, .. } = self;
+        let all = ("kermanich: a member joins, 1", installation, secret, id, name, address, key);
+        wire::encode(&all).expect("plain data")
+    }
+}
+/// A machine without the keys of the installation, as it shows itself.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Newcomer {
+    pub name: String,
+    /// `host:port` for the other members.
+    pub address: String,
+    /// As a member. TLS proves it.
+    pub key: PublicKey,
+    /// As a node. `None`: it did not say it.
+    pub node: Option<PublicKey>,
+    /// X25519, for the keys that it is to get. Empty: it has them.
+    pub receiving: Vec<u8>,
+    pub program: Program,
+}
+/// No I, L, O and U.
+const LETTERS: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+impl Newcomer {
+    /// What a person carries from its screen to a member. It stands for all of its keys and for one token, so
+    /// that nobody can ask in its place. 80 bits: somebody who has the token has 15 minutes to find other keys
+    /// with the same code.
+    pub fn code(&self, installation: &str, token: &str) -> String {
+        let Newcomer { name, address, key, node, receiving, .. } = self;
+        let all =
+            ("kermanich: code of a new member, 1", installation, token, name, address, key, node, receiving);
+        short(&wire::encode(&all).expect("plain data"))
+    }
+}
+/// The same for a machine that only runs programs. It gets no keys, so its own one and its name are enough.
+pub fn node_code(name: &str, key: &PublicKey) -> String {
+    short(&wire::encode(&("kermanich: code of a new node, 1", name, key)).expect("plain data"))
+}
+fn short(all: &[u8]) -> String {
+    let hash = ring::digest::digest(&ring::digest::SHA256, all);
+    let bits = hash.as_ref()[..10].iter().fold(0u128, |n, b| n << 8 | u128::from(*b));
+    let letter = |i: u32| char::from(LETTERS[(bits >> (75 - 5 * i)) as usize & 31]);
+    let four = |g: u32| (4 * g..4 * g + 4).map(letter).collect::<String>();
+    (0..4).map(four).collect::<Vec<_>>().join("-")
+}
+/// Is this the code that a person has typed? Spaces, dashes, small letters and letters that look like others do
+/// not matter.
+pub fn same_code(typed: &str, code: &str) -> bool {
+    let plain = |t: &str| {
+        let t = t.chars().filter(|c| !c.is_whitespace() && *c != '-').map(|c| match c.to_ascii_uppercase() {
+            'O' => '0',
+            'I' | 'L' => '1',
+            c => c,
+        });
+        t.collect::<String>()
+    };
+    plain(code).len() == 16 && plain(typed) == plain(code)
+}
+/// By this the store knows a token. The secret itself is not kept.
+pub fn token_hash(secret: &str) -> String {
+    kermanich_model::Value::text(secret).digest()
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AskMember {
+    pub secret: String,
+    pub is: Newcomer,
+    /// It has written down what it got. Nothing is given any more.
+    pub done: bool,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AskAnswer {
+    /// Nobody has typed its code yet, or the keys are on their way.
+    Waiting,
+    /// Accepted. `None`: it said that it has the keys.
+    Accepted(Option<Box<Sealed>>),
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AskingView {
+    pub is: Newcomer,
+    /// `token_hash` of its token.
+    pub token: String,
+    pub installation: String,
+    pub accepted: bool,
+    /// The keys for it are in the memory of the one that leads. Another leader needs them again.
+    pub given: bool,
+    /// It has them.
+    pub done: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum ClusterReply {
     Nodes(Vec<NodeView>),
+    About(Box<AboutNode>),
+    Ask(AskAnswer),
+    /// Said by the member that leads, after the others have confirmed that it does.
+    StillMember(bool),
+    Asking(Vec<AskingView>),
     Members(Vec<MemberView>),
     Token(String),
     /// Two members at the same revision have the same hash, or one of them is wrong.
@@ -435,6 +568,12 @@ pub enum ClusterReply {
         last: Option<BackupView>,
     },
     Noted,
+    CiRules {
+        rules: Vec<crate::ci::RuleView>,
+        installation: String,
+        /// Where a job finds the cores. There is no secret in it. `None`: no core listens on the network.
+        token: Option<String>,
+    },
     People(Box<PeopleView>),
     /// What the new member will have to know.
     Joined {
@@ -567,6 +706,20 @@ pub struct NodeView {
     #[serde(default)]
     pub program: Program,
 }
+/// Before a person says that a machine is off.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AboutNode {
+    pub node: NodeView,
+    /// Its last sign, in milliseconds since 1970. `None`: the one that leads has not heard it since it leads.
+    pub heard: Option<u64>,
+    pub now: u64,
+    /// `Some(true)`: another machine reaches it at this moment. `None`: no other could be asked.
+    pub seen: Option<bool>,
+    /// What may start elsewhere then.
+    pub copies: Vec<String>,
+    /// What stays on it, and what may then be used elsewhere.
+    pub disks: Vec<String>,
+}
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MemberView {
     pub name: String,
@@ -591,6 +744,12 @@ pub struct MemberToken {
     /// For the same machine as a node, a `kj1.` token.
     #[serde(default)]
     pub node: Option<String>,
+    /// The members know `AskMember`, so no file with keys has to be carried.
+    #[serde(default)]
+    pub asks: bool,
+    /// `test` for an installation for tests, or empty. The keys of the others say it once more.
+    #[serde(default)]
+    pub mode: String,
 }
 const MARK: &str = "kc1.";
 impl MemberToken {
@@ -599,5 +758,44 @@ impl MemberToken {
     }
     pub fn read(text: &str) -> Option<MemberToken> {
         wire::decode(&crate::join::unbase64(text.trim().strip_prefix(MARK)?)?).ok()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tls::SecretKey;
+
+    #[test]
+    fn a_code_stands_for_everything_that_is_accepted() {
+        let k = || SecretKey::fresh().public();
+        let is = Newcomer {
+            name: "m2".into(),
+            address: "192.0.2.12:14611".into(),
+            key: k(),
+            node: Some(k()),
+            receiving: vec![7; 32],
+            program: Program::default(),
+        };
+        let code = is.code("home", "t");
+        assert_eq!(code.len(), 19, "{code}");
+        assert_eq!(code, is.code("home", "t"));
+        let others = [
+            Newcomer { name: "m3".into(), ..is.clone() }.code("home", "t"),
+            Newcomer { address: "192.0.2.13:14611".into(), ..is.clone() }.code("home", "t"),
+            Newcomer { key: k(), ..is.clone() }.code("home", "t"),
+            Newcomer { node: Some(k()), ..is.clone() }.code("home", "t"),
+            Newcomer { node: None, ..is.clone() }.code("home", "t"),
+            Newcomer { receiving: vec![8; 32], ..is.clone() }.code("home", "t"),
+            is.code("work", "t"),
+            is.code("home", "other"),
+        ];
+        assert!(others.iter().all(|o| !same_code(o, &code)), "{code} {others:?}");
+        assert!(same_code(&code.to_lowercase().replace('-', " "), &code));
+        assert!(same_code("oiL0-0000-0000-0000", "0110-0000-0000-0000"));
+        for wrong in ["", &code[..18], "yes"] {
+            assert!(!same_code(wrong, &code));
+        }
+        assert!(!same_code("", ""));
     }
 }

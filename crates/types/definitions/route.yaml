@@ -2,24 +2,27 @@ definition: core/Route
 version: 1.0.0
 about: Brings requests from outside to a Service.
 spec:
-  hosts: {type: list, required: true, of: {type: text, max: 253}}
+  hosts: {type: list, required: true, of: {type: text, max: 253}, about: "Names that callers use, such as shop.example.com. Several Routes may have the same one, each with other paths."}
+  share: {type: list, of: {type: text, max: 500}, about: "Other namespaces, such as `/shop/eu`, that may serve more paths of these hosts, with everything below them. Default: only this one."}
   to: {type: ref, kinds: [Service], about: Short form for one rule.}
-  entry: {type: ref, kinds: [Entry]}
+  entry: {type: any, since: 5}
   rules:
     type: list
+    about: "For several services behind one name. The longest path that fits wins. In place of `to`."
     of:
       type: object
       fields:
         match:
           type: object
+          about: "Which requests. Without it all that no other rule takes."
           fields:
             path: {type: text, max: 1000, about: "Exact, or a prefix when it ends in `/`."}
             method: {type: any, since: 5}
             headers: {type: any, since: 5}
             query: {type: any, since: 5}
-        to: {type: ref, kinds: [Service], required: true}
+        to: {type: ref, kinds: [Service], required: true, about: Where they go.}
         port: {type: text, max: 50, about: "Name of a port of the Service. Default: the only one."}
-        timeout: {type: duration, default: 60s}
+        timeout: {type: duration, default: 60s, about: "After this time without a whole answer the caller gets a 504."}
         rewrite: {type: any, since: 5}
         redirect: {type: any, since: 5}
         limit: {type: any, since: 5}

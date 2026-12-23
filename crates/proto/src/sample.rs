@@ -46,6 +46,8 @@ struct Maker {
     /// Numbers differ, so that two fields that were swapped are noticed.
     number: u64,
     depth: usize,
+    /// How many examples in a row brought nothing new. Each one goes another way.
+    stuck: usize,
 }
 impl Maker {
     fn next(&mut self) -> u64 {
@@ -248,12 +250,16 @@ impl<'de> de::Deserializer<'de> for &mut Maker {
         for p in &self.path {
             self.holds.entry(*p).or_default().insert(name);
         }
-        let mut all = 0..variants.len();
+        let all = 0..variants.len();
         let fresh = all.clone().find(|i| !self.used.contains(&(name, *i)));
         // Otherwise one that leads to a variant which is still missing.
         let open: BTreeSet<_> = self.known.difference(&self.used).map(|k| k.0).collect();
         let leads = |i: &usize| self.holds.get(&(name, *i)).is_some_and(|h| !h.is_disjoint(&open));
-        let index = fresh.or_else(|| all.find(leads)).filter(|_| self.depth < 24).unwrap_or(0);
+        // The first one may be a dead end, because it lies too deep there. Then it is the turn of the next.
+        let ways: Vec<usize> = all.filter(leads).collect();
+        let turn = self.stuck.wrapping_mul(2_654_435_761 + 40_502 * self.path.len()) >> 8;
+        let way = || ways.get(turn % ways.len().max(1)).copied();
+        let index = fresh.or_else(way).filter(|_| self.depth < 24).unwrap_or(0);
         self.used.insert((name, index));
         self.path.push((name, index));
         let r = v.visit_enum(Variant { m: &mut *self, index, name: variants[index] });
@@ -293,9 +299,13 @@ pub fn all<T: DeserializeOwned>() -> Vec<T> {
         };
         m = made.1;
         if !out.is_empty() && m.used.len() == before {
-            break;
+            if m.known.len() == m.used.len() || m.stuck == 200 {
+                break;
+            }
+            (m.depth, m.place, m.stuck) = (0, String::new(), m.stuck + 1);
+            continue;
         }
-        (m.depth, m.place) = (0, String::new());
+        (m.depth, m.place, m.stuck) = (0, String::new(), 0);
         out.push(made.0);
     }
     let never: Vec<_> = m.known.difference(&m.used).collect();

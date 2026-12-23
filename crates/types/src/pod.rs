@@ -72,7 +72,7 @@ pub enum Role {
     #[default]
     Main,
 }
-/// `10001` or `"10001:10001"`.
+/// `10001`, `"10001"` or `"10001:10001"`.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(untagged)]
 pub enum User {
@@ -84,7 +84,7 @@ impl User {
         match self {
             User::Id(u) => Some((*u, *u)),
             User::Both(s) => {
-                let (u, g) = s.split_once(':')?;
+                let (u, g) = s.split_once(':').unwrap_or((s, s));
                 Some((u.parse().ok()?, g.parse().ok()?))
             }
         }
@@ -297,40 +297,104 @@ const LATER: [(&str, u32); 9] = [
 /// Reads and checks `spec.pod` and `spec.uses`.
 pub fn read(spec: &Value) -> Result<(Pod, Vec<Use>), Vec<Problem>> {
     let mut bad: Vec<Problem> = Vec::new();
-    let mut no = |path: &str, what: String| bad.push(Problem { path: path.into(), what });
     let empty = Value::Null;
     let raw = spec.get("pod").unwrap_or(&empty);
+    let containers = raw.get("containers").and_then(Value::as_map);
     for (field, build) in LATER {
-        let hit = raw.get(field).is_some()
-            || raw
-                .get("containers")
-                .and_then(Value::as_map)
-                .is_some_and(|m| m.values().any(|c| c.get(field).is_some()));
-        if hit {
-            no(&format!("spec.pod…{field}"), format!("is not supported yet. It comes with build {build}"));
+        let inside = containers.into_iter().flatten().filter(|(_, c)| c.get(field).is_some());
+        let mut places: Vec<String> =
+            inside.map(|(c, _)| format!("spec.pod.containers.{c}.{field}")).collect();
+        if raw.get(field).is_some() {
+            places.push(format!("spec.pod.{field}"));
         }
+        let what = format!("is not supported yet. It comes with build {build}");
+        bad.extend(places.into_iter().map(|path| Problem { path, what: what.clone() }));
     }
     let pod: Option<Pod> = match raw.parse() {
         Ok(p) => Some(p),
         Err(e) => {
-            no("spec.pod", e.to_string());
+            mistakes("Pod", raw, "spec.pod", &e.to_string(), &mut bad);
             None
         }
     };
     let uses: Vec<Use> = match spec.get("uses") {
         None => vec![],
         Some(u) => u.parse().unwrap_or_else(|e| {
-            no("spec.uses", e.to_string());
+            let before = bad.len();
+            for (i, x) in u.as_list().unwrap_or_default().iter().enumerate() {
+                if x.parse::<Use>().is_err() {
+                    mistakes("Uses", x, &format!("spec.uses.{i}"), &e.to_string(), &mut bad);
+                }
+            }
+            if bad.len() == before {
+                bad.push(Problem { path: "spec.uses".into(), what: format!("is a list: {e}") });
+            }
             vec![]
         }),
     };
     if let Some(pod) = &pod {
-        check_pod(pod, &uses, &mut no);
+        check_pod(pod, &uses, &mut |path: &str, what| bad.push(Problem { path: path.into(), what }));
     }
     match pod {
         Some(p) if bad.is_empty() => Ok((p, uses)),
         _ => Err(bad),
     }
+}
+/// Says where in a value of the type `any` the mistakes are. The reader stops at the first one and does not
+/// know its place, the description finds them all. What it does not find is told in the reader's words.
+pub(crate) fn mistakes(part: &str, v: &Value, at: &str, read: &str, bad: &mut Vec<Problem>) {
+    // These are named already, with the build that brings them.
+    let known = |p: &Problem| bad.iter().any(|b| b.path == p.path);
+    let found: Vec<Problem> = described(part, v, at).into_iter().filter(|p| !known(p)).collect();
+    if found.is_empty() && bad.is_empty() {
+        bad.push(Problem { path: at.into(), what: format!("cannot be read: {read}") });
+    }
+    bad.extend(found);
+}
+/// Everything in which a value differs from its description.
+fn described(part: &str, v: &Value, at: &str) -> Vec<Problem> {
+    let mut out = crate::parts()[part].spec.problems(v, at);
+    // The one part that stands inside of another one.
+    for (c, x) in v.get("containers").and_then(Value::as_map).into_iter().flatten() {
+        for (k, x) in x.get("checks").and_then(Value::as_map).into_iter().flatten() {
+            if ["started", "ready", "stuck"].contains(&k.as_str()) {
+                out.extend(
+                    crate::parts()["Check"].spec.problems(x, &format!("{at}.containers.{c}.checks.{k}")),
+                );
+            }
+        }
+    }
+    nothing(v, at, &mut out);
+    out
+}
+/// `checks:` with nothing behind it. In other places that is an empty map, and here the reader wants one.
+fn nothing(v: &Value, at: &str, out: &mut Vec<Problem>) {
+    match v {
+        Value::Null if !out.iter().any(|p| p.path == at) => {
+            out.push(Problem {
+                path: at.into(),
+                what: "is empty. Leave it out, or write what belongs there".into(),
+            });
+        }
+        Value::Map(m) => {
+            m.iter().filter(|(k, _)| *k != "data").for_each(|(k, x)| nothing(x, &format!("{at}.{k}"), out))
+        }
+        Value::List(l) => l.iter().enumerate().for_each(|(i, x)| nothing(x, &format!("{at}.{i}"), out)),
+        _ => {}
+    }
+}
+/// What the reader takes, although it means nothing: a field that it passes over, a word that only the
+/// machine would refuse, a name with nothing behind it. A warning for whoever writes the file. No mistake,
+/// because files from before have to go on working.
+pub fn unread(spec: &Value) -> Vec<Problem> {
+    let mut out = vec![];
+    if let Some(p) = spec.get("pod") {
+        out.extend(described("Pod", p, "spec.pod"));
+    }
+    for (i, u) in spec.get("uses").and_then(Value::as_list).unwrap_or_default().iter().enumerate() {
+        out.extend(described("Uses", u, &format!("spec.uses.{i}")));
+    }
+    out
 }
 
 fn check_pod(pod: &Pod, uses: &[Use], no: &mut impl FnMut(&str, String)) {
@@ -349,16 +413,16 @@ fn check_pod(pod: &Pod, uses: &[Use], no: &mut impl FnMut(&str, String)) {
         let f = t.file.as_str();
         if f.is_empty() || f.len() > 100 || f.starts_with('.') || !f.bytes().all(plain) {
             let text = "a name in /run/identity: letters, digits, `.`, `_` and `-`, and no `.` at the start";
-            no(&format!("spec.pod.identity.tokens[{i}].file"), text.into());
+            no(&format!("spec.pod.identity.tokens.{i}.file"), text.into());
         } else if !names.insert(f) {
-            no(&format!("spec.pod.identity.tokens[{i}].file"), format!("`{f}` is there twice"));
+            no(&format!("spec.pod.identity.tokens.{i}.file"), format!("`{f}` is there twice"));
         }
         if t.audience.is_empty()
             || t.audience.len() > 255
             || !t.audience.bytes().all(|b| b.is_ascii_graphic())
         {
             let text = "1 to 255 visible ASCII characters, exactly as the other side expects them";
-            no(&format!("spec.pod.identity.tokens[{i}].audience"), text.into());
+            no(&format!("spec.pod.identity.tokens.{i}.audience"), text.into());
         }
     }
     let mut seen = BTreeSet::new();
@@ -387,6 +451,10 @@ fn check_pod(pod: &Pod, uses: &[Use], no: &mut impl FnMut(&str, String)) {
                 "needs a digest: name@sha256:… with 64 characters. A tag can change".into(),
             );
         }
+        // `kermanich init` writes it when it knows no image.
+        if digest.is_some_and(|d| d.bytes().all(|b| b == b'0')) {
+            no(&format!("{at}.image"), "names no image yet: these zeros keep the place for yours".into());
+        }
         for a in &c.after {
             match pod.containers.get(a) {
                 Some(x) if x.role != Role::Main && a != name => {}
@@ -394,7 +462,7 @@ fn check_pod(pod: &Pod, uses: &[Use], no: &mut impl FnMut(&str, String)) {
             }
         }
         if c.user.as_ref().is_some_and(|u| u.ids().is_none()) {
-            no(&format!("{at}.user"), "is a number, or \"user:group\" as numbers".into());
+            no(&format!("{at}.user"), "is a number such as 10001, or \"user:group\" as numbers".into());
         }
         for (what, ok) in [
             ("cpu", c.resources.cpu.cpu_milli().is_some_and(|n| n > 0)),
@@ -527,10 +595,12 @@ mod tests {
         );
         // `priority` stops the typed reading, so look at both.
         let e = format!("{:?}", read(&v).unwrap_err());
-        assert!(e.contains("comes with build 4"), "{e}");
+        assert!(e.contains("comes with build 4") && e.contains("\"spec.pod.priority\""), "{e}");
+        assert!(!e.contains("is not known"), "{e}");
         let v = spec(&kermanich_file::write(&v, None).replace("  priority: high\n", ""));
         let e = format!("{:?}", read(&v).unwrap_err());
         for want in [
+            "spec.pod.containers.main.image",
             "needs a digest",
             "exactly one main",
             "needs `port`",
@@ -538,6 +608,20 @@ mod tests {
             "host-network",
             "belongs to the system",
             "needs `at`",
+        ] {
+            assert!(e.contains(want), "{want} not in {e}");
+        }
+        // Each mistake has its own place, and says what was meant.
+        let v = spec(
+            "pod:\n  containers:\n    main:\n      imgae: x\n      ports: {http: eighty}\n      checks: {redy: {}}\n    b: {image: x@sha256:DIGEST, role: sidcar}\nuses: [{ref: Volume/v, att: /x}]\n",
+        );
+        let e = format!("{:?}", read(&v).unwrap_err());
+        for want in [
+            "spec.pod.containers.main.imgae\", what: \"is not known. Did you mean `image`",
+            "spec.pod.containers.main.ports.http",
+            "Did you mean `ready`",
+            "Did you mean `sidecar`",
+            "spec.uses.0.att\", what: \"is not known. Did you mean `at`",
         ] {
             assert!(e.contains(want), "{want} not in {e}");
         }

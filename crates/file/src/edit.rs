@@ -395,6 +395,15 @@ kind: Volume
 name: v
 spec:
   size: 1Gi"#;
+    #[test]
+    fn a_pin_leaves_the_parameters_alone() {
+        let t = "target: x\npackages:\n  - from: packages/shop\n    commit: aa\n    # where\n    parameters: {domain: a.example.com, copies: 3}\n";
+        let new = set_pin("t.yaml", t, "packages/shop", "bb").unwrap().unwrap();
+        assert_eq!(new, t.replace("aa", "bb"));
+        let short = "packages: [{from: packages/shop, parameters: {copies: 3}}]\n";
+        let new = set_pin("t.yaml", short, "packages/shop", "bb").unwrap().unwrap();
+        assert!(new.contains("parameters: {copies: 3}") && new.contains("commit: bb"), "{new}");
+    }
     fn ok(of: (&str, &str), path: &str, v: Option<Value>) -> String {
         let def = kermanich_definition();
         let d = (of.0 == "Service").then_some(&def);

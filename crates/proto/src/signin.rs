@@ -1,6 +1,7 @@
 //! Signing in with an OpenID Connect provider. The core talks to the provider and checks what it says. The
 //! console only shows pages and passes on, and a computer of a person proves its key.
 use crate::tls::PublicKey;
+use kermanich_model::Id;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -56,6 +57,19 @@ pub enum Request {
     Leave {
         key: PublicKey,
     },
+    /// From a job of a CI system, over the network. `token` is what its forge says about it, `rule` a name from
+    /// `kermanich ci allow`.
+    /// From a machine over the network, before `kermanich uninstall`: whether the installation still knows it.
+    Machine {
+        key: PublicKey,
+        /// As it calls itself. The agent beside a core shows no key to it, so only this names it.
+        node: Id,
+    },
+    Job {
+        key: PublicKey,
+        rule: String,
+        token: Word,
+    },
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Reply {
@@ -89,6 +103,15 @@ pub enum Reply {
     },
     Allowed {
         person: String,
+        until: u64,
+    },
+    /// As which node or member. `None`: nobody with this key.
+    Machine {
+        known: Option<String>,
+    },
+    /// A job may plan for these namespaces.
+    Job {
+        namespaces: Vec<String>,
         until: u64,
     },
     Done,

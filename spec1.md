@@ -99,6 +99,15 @@ operations:
 - Versions: adding an optional field is a minor version. Removing or changing one is a major version and needs a conversion. Build 1 has only version 1.
 - A definition with objects cannot be removed.
 
+**When a field gets a meaning, or a stricter one.** A field that had no effect, or a stricter reading of one that had, comes into force with the next applied plan, never by an upgrade alone. `status` says so until then.
+
+- `plan`, `apply` and `check` are strict at once, and the plan names whoever loses something: a program, a `Route`, a login.
+- A controller goes on with an object that is stored as it did before the upgrade. Two readings stand in the code for that time, and a test starts the new core on an object of the old one.
+- A field that is refused from now on stays in the stored object and harms nothing. Only files that still have it are refused.
+- Each such change gets a line on the page `core/docs/reference/changes.md`.
+
+Prior art: Kubernetes, `kubernetes/enhancements` 9945ebc34b5e, `keps/sig-api-machinery/4008-crd-ratcheting/README.md`. There a stricter check does not refuse an update of a stored object as long as the field that fails is unchanged. Here the plan refuses the files also for an unchanged field, because the files are the truth and somebody is there who reads the message. What runs is left alone until then, as there.
+
 **Definitions in build 1:** `Namespace`, `Service`, `Job`, `Config`, `Secret`, `Route`, `Entry`, `Volume`, `Postgres`, and for tests `sim/Database`, `sim/Shelf`, `sim/Network`. Each lists every field of its design. A field that build 1 does not implement is marked `since: 2` (or later) and **refused with that message**, never ignored.
 
 ## 5. Files
@@ -123,6 +132,79 @@ packages:
 ```
 
 **Merging** a package with a target: objects match by kind and name. Maps merge by key. Lists and text are replaced whole. `remove: true` on an object drops a package's object from this target. Every resulting value remembers the file and line it came from, because the plan shows it.
+
+### Parameters of a package
+
+What differs between places has a name, and is set once per target.
+
+```yaml
+# packages/shop/package.yaml
+name: shop
+parameters:
+  domain: {type: host, about: The name under which people reach the shop.}
+  copies: {type: number, default: 2}
+```
+```yaml
+# packages/shop/shop.yaml, two of its objects in short
+kind: Route
+name: shop
+spec: {hosts: ["{domain}", "www.{domain}"], to: Service/shop}
+---
+kind: Service
+name: shop
+spec:
+  copies: "{copies}"
+  pod: {containers: {main: {image: …, env: {SHOP_URL: "https://{domain}/"}}}}
+```
+```yaml
+# targets/live/target.yaml
+packages:
+  - {from: packages/shop, parameters: {domain: shop.example.com, copies: 3}}
+```
+
+**Declaring.** `parameters` in `package.yaml` is a map from a name to `type`, `about` and `default`. A name begins with a small letter and has letters and digits, at most 40. A package has at most 100.
+
+| `type` | Takes |
+|---|---|
+| `text` | text up to 4,096 characters. `18` without quotes is a number and is refused |
+| `number` | `3`, `0.5` |
+| `switch` | `true`, `false` |
+| `quantity` | a size, CPUs, a time or a share, such as `512Mi`, `500m`, `30s`, `25%`, or a whole number |
+| `host` | a host name in small letters such as `shop.example.com`, without a protocol, a port or a dot at the end |
+| `list` | a list of text, at most 1,000 |
+
+- Nothing is converted and nothing is guessed. The type of the field in the object is checked afterwards, as always.
+- Without `default`, every target has to set it. A target that does not is refused, with the line of the package in `target.yaml`.
+- There is no type for secrets, and `type: secret` is refused with the way that works: a `Secret` in the target. A value that is a known kind of key, or an address with a password, is refused in both files, and the message does not repeat it. A value that is a secret only by the name of its parameter is a warning in `kermanich check`, like everywhere else.
+
+**Setting.** `parameters` beside `from` in `target.yaml`. A name that the package does not declare is refused, with the one that was probably meant. `null` is refused: leaving the line out takes the default.
+
+**Using.** `{name}` in a text value of the package.
+
+- The whole value: it becomes the value of the parameter with its type, so `"{copies}"` is the number 3.
+- Inside of a text: it is put in as text. A `list` cannot be, and it cannot be one item of another list either.
+- YAML needs the quotes when a value begins with `{`, and inside of `[ ]` and `{ }`. `copies: {copies}` without them is a map with one empty key. That is refused, and the message says where the quotes go.
+- Values that were put in are not read again. A value in `target.yaml` or a default that contains `{name}` of a parameter of this package is refused: there is no nesting.
+- **No conditions, loops or calculation**, now and later. Who needs those writes the object in the target.
+
+**A brace is a brace.** Only `{name}` of a parameter that *this* package declares counts, so every file that exists keeps its meaning, and JSON in a `Config` needs no care. There is no way to escape one. Whoever needs `{domain}` as text calls the parameter something else, and that always works because the name belongs to the author of the package. Three cases are refused, because both meanings are likely:
+
+- `${domain}` and `{{domain}}`: other programs read these as their own variables.
+- `{domian}`: one slip of the finger away from a declared name.
+
+**Where it is refused.** In `kind`, `name`, `remove` and `adopt`, and in every key of a map. Objects are matched by kind and name, and maps by key. If a parameter could be part of one, a changed value would delete one thing and create another, a volume for example. A reference such as `to: Service/{backend}` is a value and is allowed.
+
+**Order.** Package, then parameters, then what the target overrides. So an override wins, and it sees the value that was put in. Files of the target itself have no parameters: `{domain}` is text there. `check` warns when such an object changes one from a package that declares this name.
+
+**Where a value comes from.** `Desired.sources` keeps the place of use, and `Desired.given` the place where the parameter was set: `target.yaml`, or `package.yaml` for a default. A line of a plan names both, and so does a mistake in the value: `packages/shop/shop.yaml:3, domain set in targets/live/target.yaml:6`.
+
+**Reading stays three-way.** Every mistake above is `Broken`, so nothing is applied. The size of a target is counted with the values put in.
+
+**Older installations** refuse both `package.yaml` and `target.yaml` with `parameters`, because they do not know the key. They never apply half of it.
+
+**Raising a pin** to a commit of the package that asks for one more parameter makes the target `Broken` until somebody sets it. What runs stays as it is. It cannot be set before, because the older package does not know the name. A new parameter with a default needs no such step.
+
+**Not done: a warning when only some objects of a package got a new host name by an override.** The rule would be "a target replaces a host of a `Route`, and another object of the package still names the old one". A shop in a test installation that goes on using the login page of production looks exactly like that, and is right. Parameters solve the same problem without guessing.
 
 **The canonical form** has fixed key order (`kind`, `name`, `spec`, then the order of the definition), two spaces, and no defaults written out. Comments stay with the line they precede. Formatting twice changes nothing.
 
@@ -281,12 +363,17 @@ Its rules come from [`prototype/src/core.rs`](https://github.com/kermanich/desig
 | Kubernetes `1218fe6f`: `client-go/tools/cache/reflector.go` | list, then watch from that revision; on "expired" list again with growing pauses | an explicit `AllSent` mark, so nobody acts on a half-received list |
 | same: `pkg/controller/garbagecollector/garbagecollector.go:444` | an owner is identified by ID and not by name | no background search for owners: a parent names its complete list of children |
 | same: `pkg/kubelet/pod_workers.go` | a copy only moves forward: running, stopping, stopped | – |
+| Kustomize `452b07df`: `api/types/replacement.go`, `api/filters/replacement/replacement.go:230` | the value stands in one place and the plain YAML stays readable | there, the list of places stands far away from them, and a part of a text is found by a delimiter and a number. Ours stands where it is used. There, a number may become text without a word (`:251`) |
+| Helm `271f54b9`: `pkg/strvals/parser.go:526`, `pkg/chart/common/util/coalesce.go:235`; its docs `e444c4ea`: `docs/chart_best_practices/values.md` | names in one flat list, in camel case. Its own advice prefers that to nested ones | it puts text into text before YAML is read, so quotes and indentation go wrong; it guesses types ("quote all strings"); `null` sometimes deletes a default; unknown names are accepted. Ours works on values that were read already, and refuses |
+| Timoni `60bafa5e`: `blueprints/starter/templates/config.cue:85`, `api/v1alpha1/runtime.go:56`; CUE `9fa40586` | a type and a default at one place, checked before anything is sent | no language: CUE can calculate and import, and a reader needs to know it |
+| OpenTofu `923192f4`: `internal/configs/named_values.go:31`, `internal/tofu/eval_variable.go:28-206` | declared with type, description and default; required without a default; a wrong value is reported with both places | `18` becomes `"18"` there. `sensitive` marks a value that is written into the state all the same: ours has no such type. Ideas only, no code taken |
 
 ## 13. Tests that finish this part
 
 - Round trip of every definition through file, value, CBOR and back, with generated inputs.
 - Formatting 1,000 generated files twice gives identical bytes.
 - `simcloud` with the reference engine: 100,000 simulated objects with crashes, zero violations, under 10 minutes on one machine *(estimate)*.
+- Parameters: each refusal of section 5 has a test that fails without it, and files without parameters give the same objects as before.
 - Each removed protection is detected.
 
 ## 14. Order of work and cut list

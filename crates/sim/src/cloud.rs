@@ -115,6 +115,8 @@ pub(crate) struct State {
     live: BTreeMap<String, usize>,
     tokens: BTreeMap<String, String>,
     flying: BTreeMap<(u64, u64), Perform>,
+    /// While a call lands: when it did. We look only when somebody asks, which may be much later.
+    landing: Option<u64>,
     results: BTreeMap<u64, Outcome>,
     calls: u64,
     names: u64,
@@ -140,6 +142,7 @@ impl Cloud {
             live: BTreeMap::new(),
             tokens: BTreeMap::new(),
             flying: BTreeMap::new(),
+            landing: None,
             results: BTreeMap::new(),
             calls: 0,
             names: 0,
@@ -238,7 +241,7 @@ fn refused(code: &str, text: &str, permanent: bool) -> Outcome {
 
 impl State {
     pub fn now(&self) -> u64 {
-        Instant::now().duration_since(self.start).as_millis() as u64
+        self.landing.unwrap_or_else(|| Instant::now().duration_since(self.start).as_millis() as u64)
     }
     /// Chance is drawn per object, so one object's history does not depend on the others.
     fn dice(&mut self, by: &Id) -> &mut fastrand::Rng {
@@ -301,7 +304,9 @@ impl State {
         let now = self.now();
         while let Some(first) = self.flying.first_entry().filter(|e| e.key().0 <= now) {
             let ((at, ticket), p) = first.remove_entry();
+            self.landing = Some(at);
             let out = self.act(at, &p);
+            self.landing = None;
             self.results.insert(ticket, out);
         }
     }

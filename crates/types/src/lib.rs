@@ -1,11 +1,14 @@
 //! The base definitions, as data, typed views of the specs that several programs read, and packages
 //! with the types of a cloud, loaded at run time.
+pub mod explain;
 pub mod package;
 pub mod pod;
+pub mod policy;
+pub mod schema;
 pub mod workflow;
 
 use kermanich_file::parse;
-use kermanich_model::Definition;
+use kermanich_model::{Definition, Value, definition::Problem};
 use package::{BadPackage, Package};
 use std::{
     collections::{BTreeMap, HashMap},
@@ -47,6 +50,35 @@ static ALL: LazyLock<BTreeMap<String, Definition>> = LazyLock::new(|| {
     }
     out
 });
+
+static PARTS: LazyLock<BTreeMap<String, Definition>> = LazyLock::new(|| {
+    let text = include_str!("../definitions/parts.yaml");
+    let docs = parse("parts.yaml", text.as_bytes()).unwrap_or_else(|e| panic!("{e}"));
+    let one = |doc: kermanich_file::Doc| {
+        let d = Definition::from_value(&doc.value, &|p| doc.line_of_text(p));
+        let d = d.unwrap_or_else(|e| panic!("parts.yaml: {e}"));
+        (d.kind().to_owned(), d)
+    };
+    docs.into_iter().map(one).collect()
+});
+/// What stands in the fields of type `any`: `Pod`, `Check`, `Uses` (one entry of the list) and `Step`. They are
+/// no kinds. For people and editors, and not for checks: those are in `pod` and `workflow`.
+pub fn parts() -> &'static BTreeMap<String, Definition> {
+    &PARTS
+}
+
+/// Fields that are accepted and do nothing yet. A new one is refused with `since` in its place: these have a
+/// default, so they stand in objects that are stored already.
+pub const NO_EFFECT: &[(&str, &str)] = &[("Secret", "keepVersions")];
+/// Those that somebody has set to anything but the default. A warning, never a mistake.
+pub fn without_effect(kind: &str, spec: &Value) -> Vec<Problem> {
+    let Some(d) = ALL.get(kind) else { return vec![] };
+    let mine = NO_EFFECT.iter().filter(|(k, _)| *k == kind);
+    let set = mine.filter(|(_, f)| {
+        spec.get(f).is_some_and(|x| d.spec.at(f).and_then(|f| f.default.as_ref()) != Some(x))
+    });
+    set.map(|(_, f)| Problem { path: format!("spec.{f}"), what: "has no effect yet".into() }).collect()
+}
 
 /// The base definitions of this build, by kind. Types from packages are found with `get`.
 pub fn all() -> &'static BTreeMap<String, Definition> {
@@ -133,6 +165,24 @@ pub fn install_from(list: &Path) -> Result<Vec<Arc<Package>>, String> {
     Ok(out)
 }
 
+/// The packages of this machine: those that its `types.yaml` names, or the one that came with the programs. It
+/// lies beside them, and whoever can write there can replace the programs too.
+pub fn install_here(etc: &Path, programs: &Path) -> Result<Vec<Arc<Package>>, String> {
+    let list = etc.join("types.yaml");
+    if list.exists() {
+        return install_from(&list);
+    }
+    let file = programs.join(AWS);
+    let at = |e: &dyn std::fmt::Display| format!("{}: {e}", file.display());
+    match std::fs::read(&file) {
+        Ok(b) => Ok(vec![Package::open(b).and_then(install).map_err(|e| at(&e))?]),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(vec![]),
+        Err(e) => Err(at(&e)),
+    }
+}
+/// The types of AWS, in the folder of the programs.
+pub const AWS: &str = "aws.types";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -146,6 +196,64 @@ mod tests {
         let Type::Object(f) = &s.spec.ty else { panic!() };
         assert!(f["copies"].order < f["pod"].order);
         assert!(!get("Volume").unwrap().operations["destroy"].loss.eq(&kermanich_model::Loss::Nothing));
+    }
+    /// The descriptions name exactly the fields that the checks take. Serde lists those when it meets another one.
+    #[test]
+    fn parts_name_the_fields_that_exist() {
+        let spec = |s: &str| {
+            let s = s.replace("IMG", &format!("a@sha256:{}", "a".repeat(64)));
+            kermanich_file::parse("t", s.as_bytes()).unwrap().remove(0).value
+        };
+        let expected = |e: String| -> std::collections::BTreeSet<String> {
+            let (_, l) = e.split_once("unknown field `zz`").unwrap_or_else(|| panic!("{e}"));
+            l.split('`').skip(1).step_by(2).map(str::to_owned).collect()
+        };
+        let pod = |s: &str| {
+            let v = spec(s);
+            let e = v.get("pod").unwrap().parse::<pod::Pod>().err();
+            let e = e.or_else(|| v.get("uses").unwrap().parse::<Vec<pod::Use>>().err());
+            expected(e.unwrap().to_string())
+        };
+        let step = |s: &str| {
+            let v = spec(&format!("steps: [{{id: a, deadline: 1m, {s}}}]"));
+            expected(workflow::typed(v.get("steps.0").unwrap()).unwrap())
+        };
+        let c = |s: &str| pod(&format!("pod: {{containers: {{main: {{image: IMG, {s}}}}}}}"));
+        for (part, at, found) in [
+            ("Pod", "", pod("pod: {zz: 1}")),
+            ("Pod", "identity", pod("pod: {containers: {}, identity: {zz: 1}}")),
+            ("Pod", "identity.tokens", pod("pod: {containers: {}, identity: {tokens: [{zz: 1}]}}")),
+            ("Pod", "containers", c("zz: 1")),
+            ("Pod", "containers.files", c("files: {/a: {zz: 1}}")),
+            ("Pod", "containers.scratch", c("scratch: {/a: {zz: 1}}")),
+            ("Pod", "containers.resources", c("resources: {zz: 1}")),
+            ("Pod", "containers.checks", c("checks: {zz: 1}")),
+            ("Pod", "containers.stop", c("stop: {zz: 1}")),
+            ("Pod", "containers.relax", c("relax: [{zz: 1}]")),
+            ("Check", "", c("checks: {ready: {zz: 1}}")),
+            ("Uses", "", pod("pod: {containers: {main: {image: IMG}}}\nuses: [{zz: 1}]")),
+            ("Step", "", step("zz: 1")),
+            ("Step", "forEach", step("forEach: {zz: 1}")),
+            ("Step", "raisePin", step("raisePin: {zz: 1}")),
+            ("Step", "operation", step("operation: {zz: 1}")),
+            ("Step", "check", step("check: {zz: 1}")),
+            ("Step", "run", step("run: {zz: 1}")),
+            ("Step", "call", step("call: {zz: 1}")),
+        ] {
+            let mut f = &parts()[part].spec;
+            for p in at.split('.').filter(|p| !p.is_empty()) {
+                while let Type::List(i) | Type::Map(i) = f.shape() {
+                    f = i;
+                }
+                let Type::Object(m) = f.shape() else { panic!("{part}.{at}") };
+                f = &m[p];
+            }
+            while let Type::List(i) | Type::Map(i) = f.shape() {
+                f = i;
+            }
+            let Type::Object(m) = f.shape() else { panic!("{part}.{at}") };
+            assert_eq!(m.keys().cloned().collect::<std::collections::BTreeSet<_>>(), found, "{part}.{at}");
+        }
     }
     /// An engine of another release compares the parts that it made with what is stored. A default that it
     /// does not know would look like a change that never ends (found by core/e2e/build1).

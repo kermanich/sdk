@@ -140,6 +140,52 @@ pub struct AdoptResult {
     pub owner: Option<String>,
 }
 
+/// One thing whose price is asked for, whether it exists or not.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ToPrice {
+    pub kind: String,
+    pub name: String,
+    pub spec: Value,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Quote {
+    pub installation: String,
+    pub cloud: InCloud,
+    pub objects: Vec<ToPrice>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Cost {
+    /// Millionths of a dollar for a month of 730 hours.
+    Month(u64),
+    /// Nothing while nobody uses it.
+    ByUse,
+    Free,
+    /// Never to be shown or added as 0.
+    Unknown,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Price {
+    /// `AWS::EC2::Volume/data`
+    pub object: String,
+    pub cost: Cost,
+    /// What is in the sum and what is not, or why nothing is known.
+    pub note: String,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Day {
+    /// `2026-12-22`, in UTC.
+    pub date: String,
+    /// Name of the service, and millionths of a dollar. Less than 0 when the cloud pays back.
+    pub services: Vec<(String, i64)>,
+    /// The cloud may still change it.
+    pub estimated: bool,
+}
+/// What an account has cost.
+#[derive(Clone, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Bill {
+    pub days: Vec<Day>,
+}
+
 /// One of the rights that a role lacks.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MissingRight {
@@ -216,6 +262,15 @@ pub struct Imported {
     pub name: String,
     pub identifier: String,
 }
+/// Is this the same thing of one kind? Identifiers with several parts are written differently here and there: the parts
+/// in another order, a name with or without its last dot, an empty part or none.
+pub fn same_identifier(a: &str, b: &str) -> bool {
+    let parts = |t: &str| -> std::collections::BTreeSet<String> {
+        let one = |p: &str| p.trim_end_matches('.').replace("\\052", "*");
+        t.split('|').map(one).filter(|p| !p.is_empty()).collect()
+    };
+    a == b || a.contains('|') && b.contains('|') && parts(a) == parts(b)
+}
 /// What `kermanich import` found. The files are written by the command line, never by the core.
 #[derive(Clone, Debug, PartialEq, Default, Serialize, Deserialize)]
 pub struct ImportReport {
@@ -288,18 +343,77 @@ pub enum CloudRequest {
         folder: String,
         /// Empty: every kind that can be listed.
         kinds: Vec<String>,
+        /// Only these: kind and identifier. Empty: everything of these kinds.
+        #[serde(default)]
+        only: Vec<(String, String)>,
     },
     Status,
     /// Checks credentials and rights. `None`: every account that a target names.
     Doctor {
         place: Option<Place>,
     },
+    /// What the files of a target would cost, against what is there now. Changes nothing.
+    Price {
+        files: crate::client::Files,
+        target: String,
+    },
+    /// What every account that a target names has cost on the last full days.
+    Costs {
+        days: u32,
+    },
+    /// Everything that carries our mark in one account now, whether an object here stands for it or not.
+    Left {
+        place: Place,
+    },
+}
+/// How the names begin of everything in an account that gives an installation its rights. They follow from its name
+/// alone, so nobody copies them back from AWS. A role has at most 64 characters in its name, and an installation up to
+/// 63: a long one is cut and gets a number that follows from the whole name.
+pub fn access_stem(installation: &str) -> String {
+    let i = installation;
+    if i.len() <= 40 {
+        return format!("kermanich-{i}");
+    }
+    // FNV-1a. It only has to be the same everywhere.
+    let n = i.bytes().fold(0xcbf2_9ce4_8422_2325u64, |n, b| (n ^ b as u64).wrapping_mul(0x100_0000_01b3));
+    format!("kermanich-{}-{:08x}", &i[..31], n as u32)
+}
+/// The policy that is the limit of every role that kermanich makes for others.
+pub fn access_boundary(installation: &str) -> String {
+    access_stem(installation) + "-boundary"
+}
+/// Where the roles, profiles and policies lie that kermanich makes for others.
+pub fn access_path(installation: &str) -> String {
+    format!("/kermanich/{installation}/")
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Left {
+    pub installation: String,
+    /// As the cloud names it, and the object that stands for it, if there is one.
+    pub all: Vec<(String, Option<String>)>,
+}
+/// By the public list of the cloud.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PriceList {
+    pub place: Place,
+    pub now: Vec<Price>,
+    pub after: Vec<Price>,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AccountBill {
+    pub place: Place,
+    pub bill: Bill,
+    /// Why there is no bill.
+    pub problem: Option<Fault>,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum CloudReply {
     Import(Box<ImportReport>),
     Status(CloudStatus),
     Doctor(Vec<RoleCheck>),
+    Price(Box<PriceList>),
+    Costs(Vec<AccountBill>),
+    Left(Left),
 }
 #[derive(Clone, Debug, PartialEq, Default, Serialize, Deserialize)]
 pub struct CloudStatus {
@@ -331,6 +445,9 @@ pub struct AccountUse {
     /// The oldest last look at an object, in milliseconds since 1970. 0: one was never looked at
     /// since the core started.
     pub oldest_look: u64,
+    /// Types of these objects. A core from before does not say them.
+    #[serde(default)]
+    pub kinds: std::collections::BTreeSet<String>,
 }
 /// Something outside with our mark that no object knows. Only reported.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

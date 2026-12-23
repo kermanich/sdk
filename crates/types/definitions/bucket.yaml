@@ -2,10 +2,12 @@ definition: core/Bucket
 version: 1.0.0
 about: A place for objects with the S3 API. Never public, and what is overwritten or deleted stays as an old version.
 holdsData: true
+gives: [bucket, endpoint, region]
 spec:
   class: {type: enum, values: [aws], required: true, about: Who keeps the objects. aws is S3 in the account of the target.}
   versions:
     type: object
+    about: What was overwritten or deleted stays as an old version. That is always on.
     fields:
       keep: {type: duration, smallerLoses: old versions of objects, about: "How long old versions stay, in whole days. Without it for ever, and they cost as much as new ones."}
   abortUploadsAfter: {type: duration, default: 7d, about: "Uploads in parts that nobody finished are removed after so many days."}

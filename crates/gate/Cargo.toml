@@ -1,0 +1,18 @@
+[package]
+name = "kermanich-gate"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+[dependencies]
+kermanich-proto.workspace = true
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+[lints]
+workspace = true

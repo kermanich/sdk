@@ -133,6 +133,20 @@ impl Plain {
     }
 }
 
+/// What the reader takes although the description says otherwise, such as a number in the place of a name.
+/// A warning: files from before have to go on working.
+pub fn unread(spec: &Value) -> Vec<Problem> {
+    let steps = spec.get("steps").and_then(Value::as_list).unwrap_or_default();
+    let step = &crate::parts()["Step"].spec;
+    steps.iter().enumerate().flat_map(|(i, s)| step.problems(s, &format!("spec.steps.{i}"))).collect()
+}
+
+/// Why the reader does not take a step, in its own words.
+#[cfg(test)]
+pub(crate) fn typed(step: &Value) -> Option<String> {
+    step.parse::<Written>().err().map(|e| e.to_string())
+}
+
 /// Finds the spec of another workflow by its label.
 pub type Find<'a> = &'a dyn Fn(&str) -> Option<Value>;
 
@@ -231,7 +245,11 @@ fn expand(
     let mut known: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for (i, v) in list.iter().enumerate() {
         let at = format!("spec.steps.{i}");
-        let w: Written = v.parse().map_err(|e| bad(&at, format!("cannot be read: {e}")))?;
+        let w: Written = v.parse().map_err(|e| {
+            let mut found = vec![];
+            crate::pod::mistakes("Step", v, &at, &e.to_string(), &mut found);
+            found
+        })?;
         if !name(&w.id) {
             return Err(bad(&at, "needs an `id` of letters, digits and `-`"));
         }
@@ -492,7 +510,7 @@ steps:
             ("steps: [{id: a, wait: 1m, deadline: 1m, after: [b]}]", "no earlier step"),
             ("steps: [{id: a, wait: 1m, deadline: 1m}, {id: a, wait: 1m, deadline: 1m}]", "twice"),
             ("steps: [{id: a, ask: $b, deadline: 1m}]", "neither"),
-            ("steps: [{id: a, wiat: 1m, deadline: 1m}]", "cannot be read"),
+            ("steps: [{id: a, wiat: 1m, deadline: 1m}]", "Did you mean `wait`"),
             ("steps: [{id: a, check: {health: group/x, for: 1m}, deadline: 1m}]", "needs `at`"),
             ("inputs: {v: {type: int, default: x}}\nsteps: [{id: a, wait: 1m, deadline: 1m}]", "no int"),
         ] {

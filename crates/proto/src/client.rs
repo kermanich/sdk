@@ -113,6 +113,16 @@ pub enum Request {
         #[serde(default)]
         more: bool,
     },
+    /// One connection to a port of an object. `Input` messages follow, and it streams `Reply::Session`.
+    Connect {
+        namespace: String,
+        label: String,
+        /// Needed only if there are several.
+        port: Option<u16>,
+        copy: Option<String>,
+        /// Only says which port it would be, as `Reply::Text`.
+        look: bool,
+    },
     Undelete {
         namespace: String,
         label: String,
@@ -227,6 +237,8 @@ pub enum Request {
     Cluster(ClusterRequest),
     /// What pages of the web console show. Reads only.
     Look(crate::look::Question),
+    /// Only in installations for tests.
+    Env(crate::env::EnvRequest),
 }
 
 /// Follows `Request::Exec` with `more`.
@@ -262,6 +274,7 @@ pub enum Reply {
     Cloud(crate::cloud::CloudReply),
     Cluster(ClusterReply),
     Look(crate::look::Told),
+    Env(crate::env::EnvReply),
 }
 
 /// One object in a few words: enough for lists and trees of ten thousand.

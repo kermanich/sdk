@@ -70,6 +70,155 @@ pub enum Type {
     Number,
     /// One description used in several places, possibly inside itself.
     Shared(Part),
+    /// Any one of these, such as a port as a number or with its protocol.
+    Either(Vec<Field>),
+}
+
+/// What a text has to look like, beyond its length. Each has a rule here and a pattern for editors, and a
+/// test holds the two together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Form {
+    /// Small letters, digits and dashes.
+    Name,
+    /// `Secret/ghcr`: a kind that the pattern does not know, and a name.
+    Label,
+    /// A full path that does not belong to the system.
+    Path,
+    /// With a digest.
+    Image,
+    /// Capital letters, digits and `_`.
+    Prefix,
+    /// `10001:10001`
+    User,
+    /// Visible ASCII characters.
+    Audience,
+    /// A file name without folders, that does not begin with a dot.
+    File,
+    /// A permanent ID.
+    Id,
+    /// `/shop/payments`
+    Space,
+    /// A folder inside of a repository.
+    Folder,
+    /// A full commit hash.
+    Commit,
+    /// The number of an account of AWS.
+    Account,
+    /// `eu-north-1`
+    Region,
+    /// A size that may not be written as a plain number.
+    Size,
+}
+impl Form {
+    pub const ALL: [(&'static str, Form); 15] = [
+        ("name", Form::Name),
+        ("label", Form::Label),
+        ("path", Form::Path),
+        ("image", Form::Image),
+        ("prefix", Form::Prefix),
+        ("user", Form::User),
+        ("audience", Form::Audience),
+        ("file", Form::File),
+        ("id", Form::Id),
+        ("space", Form::Space),
+        ("folder", Form::Folder),
+        ("commit", Form::Commit),
+        ("account", Form::Account),
+        ("region", Form::Region),
+        ("size", Form::Size),
+    ];
+    /// For JSON Schema, together with the pattern before: this one may not fit.
+    pub fn never(self) -> Option<&'static str> {
+        (self == Form::Path).then_some("^/(proc|sys|dev)(/|$)|/\\.{1,2}(/|$)")
+    }
+    /// For JSON Schema. Whatever fits the rule fits the pattern too.
+    pub fn pattern(self) -> &'static str {
+        match self {
+            Form::Name => "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+            Form::Label => "^[^/]+/.+$",
+            Form::Path => "^(/[^/]+)+$",
+            Form::Image => "@sha256:[0-9a-fA-F]{64}$",
+            Form::Prefix => "^[A-Z0-9_]+$",
+            Form::User => "^\\+?[0-9]+(:\\+?[0-9]+)?$",
+            Form::Audience => "^[!-~]{1,255}$",
+            Form::File => "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}$",
+            Form::Id => "^[0-7][0-9a-z]{25}$",
+            Form::Space => "^(/[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$",
+            Form::Folder => "[^/]",
+            Form::Commit => "^[0-9a-fA-F]{40}$",
+            Form::Account => "^[0-9]{12}$",
+            Form::Region => "^[a-z0-9-]{8,}$",
+            Form::Size => "^[0-9]+(Ki|Mi|Gi|Ti|k|M|G|T)?$",
+        }
+    }
+    pub fn fits(self, s: &str) -> bool {
+        let name = |s: &str| {
+            (1..=63).contains(&s.len())
+                && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+                && !s.starts_with('-')
+                && !s.ends_with('-')
+        };
+        match self {
+            Form::Name => name(s),
+            Form::Label => s.split_once('/').is_some_and(|(k, n)| !k.is_empty() && !n.is_empty()),
+            Form::Path => {
+                let system = |r: &str| s == r || s.strip_prefix(r).is_some_and(|x| x.starts_with('/'));
+                s.strip_prefix('/')
+                    .is_some_and(|r| r.split('/').all(|x| !x.is_empty() && x != "." && x != ".."))
+                    && !["/proc", "/sys", "/dev"].into_iter().any(system)
+            }
+            Form::Image => s
+                .rsplit_once("@sha256:")
+                .is_some_and(|(_, d)| d.len() == 64 && d.bytes().all(|b| b.is_ascii_hexdigit())),
+            Form::Prefix => {
+                !s.is_empty() && s.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+            }
+            Form::User => {
+                let (u, g) = s.split_once(':').unwrap_or((s, s));
+                u.parse::<u32>().is_ok() && g.parse::<u32>().is_ok()
+            }
+            Form::Audience => (1..=255).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_graphic()),
+            Form::File => {
+                (1..=100).contains(&s.len())
+                    && !s.starts_with('.')
+                    && s.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+            }
+            Form::Size => units::size(s).is_some(),
+            Form::Id => crate::Id::parse(s).is_some(),
+            Form::Space => s.strip_prefix('/').is_some_and(|n| n.split('/').all(name)),
+            Form::Folder => {
+                let s = s.trim_matches('/');
+                !s.is_empty() && s.split('/').all(|x| x != ".." && !x.is_empty())
+            }
+            Form::Commit => s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit()),
+            Form::Account => s.len() == 12 && s.bytes().all(|b| b.is_ascii_digit()),
+            Form::Region => {
+                let plain = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-';
+                s.len() >= 8 && s.bytes().all(plain)
+            }
+        }
+    }
+    pub fn needs(self) -> &'static str {
+        match self {
+            Form::Name => "a name of small letters, digits and dashes",
+            Form::Label => "a reference such as Postgres/orders",
+            Form::Path => "a full path such as /data, outside of /proc, /sys and /dev",
+            Form::Image => {
+                "an image with its digest: name@sha256:… with 64 characters. A tag can change, a digest cannot"
+            }
+            Form::Prefix => "capital letters, digits and `_`",
+            Form::User => "a number such as 10001, or \"user:group\" as numbers",
+            Form::Audience => "1 to 255 visible ASCII characters",
+            Form::File => "a file name of letters, digits, `.`, `_` and `-`, without folders",
+            Form::Id => "an ID, which `kermanich id` makes",
+            Form::Space => "a path such as /shop",
+            Form::Folder => "a folder of this repository",
+            Form::Commit => "a full commit hash of 40 characters in quotes",
+            Form::Account => "a number of 12 digits in quotes",
+            Form::Region => "a name such as eu-north-1",
+            Form::Size => "a size such as 1Gi",
+        }
+    }
 }
 
 /// A description that is filled in later, so that it can contain itself.
@@ -109,6 +258,12 @@ pub struct Field {
     pub links: bool,
     /// What the cloud takes when nothing is written. Never filled in by us.
     pub usual: Option<Value>,
+    /// Name of a part that describes this value in full, such as `Pod`, and whether this is a list of them.
+    /// For `explain`, schemas and messages: what is checked and compared does not change by it.
+    pub like: Option<(String, bool)>,
+    /// Exactly one of the fields of this object has to be there.
+    pub one: bool,
+    pub form: Option<Form>,
 }
 impl Default for Field {
     fn default() -> Field {
@@ -126,6 +281,9 @@ impl Default for Field {
             compare: Compare::Exact,
             links: false,
             usual: None,
+            like: None,
+            one: false,
+            form: None,
         }
     }
 }
@@ -146,6 +304,8 @@ pub struct Definition {
     pub about: String,
     pub spec: Field,
     pub operations: BTreeMap<String, Operation>,
+    /// Keys that whoever `uses` it gets, such as `host`. Empty: they depend on the object, or there are none.
+    pub gives: Vec<String>,
     /// Only for types that a cloud describes itself.
     pub cloud: Option<Box<Cloud>>,
 }
@@ -179,7 +339,11 @@ impl Definition {
     /// `line` gives the line of a dotted path in the source, which fixes the order of fields.
     pub fn from_value(v: &Value, line: &dyn Fn(&str) -> u32) -> Result<Definition, Problem> {
         let m = v.as_map().ok_or_else(|| problem("", "a definition is a map"))?;
-        only(m, "", &["definition", "version", "nameMax", "holdsData", "about", "spec", "operations"])?;
+        only(
+            m,
+            "",
+            &["definition", "version", "nameMax", "holdsData", "about", "spec", "is", "operations", "gives"],
+        )?;
         let text = |k: &str| {
             v.get(k).and_then(Value::as_text).map(str::to_owned).ok_or_else(|| problem(k, "is missing"))
         };
@@ -187,12 +351,19 @@ impl Definition {
         if !name.contains('/') {
             return Err(problem("definition", "needs a publisher, such as core/Volume"));
         }
-        let fields = v.get("spec").and_then(Value::as_map).ok_or_else(|| problem("spec", "is missing"))?;
-        let spec = Field {
-            ty: Type::Object(object_fields(fields, "spec", line)?),
-            required: true,
-            on_change: Some(OnChange::InPlace),
-            ..Field::default()
+        let spec = match v.get("is") {
+            // A part that is no map.
+            Some(f) => Field::from_value(f, "is", line)?,
+            None => {
+                let fields = v.get("spec").and_then(Value::as_map);
+                let fields = fields.ok_or_else(|| problem("spec", "is missing"))?;
+                Field {
+                    ty: Type::Object(object_fields(fields, "spec", line)?),
+                    required: true,
+                    on_change: Some(OnChange::InPlace),
+                    ..Field::default()
+                }
+            }
         };
         let mut operations = BTreeMap::new();
         for (k, o) in v.get("operations").and_then(Value::as_map).into_iter().flatten() {
@@ -215,6 +386,13 @@ impl Definition {
             about: v.get("about").and_then(Value::as_text).unwrap_or("").into(),
             spec,
             operations,
+            gives: v
+                .get("gives")
+                .and_then(Value::as_list)
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|k| k.as_text().map(str::to_owned))
+                .collect(),
             cloud: None,
         })
     }
@@ -298,6 +476,9 @@ impl Field {
                 "fields",
                 "about",
                 "links",
+                "like",
+                "one",
+                "form",
             ],
         )?;
         let int = |k: &str, d: i64| v.get(k).and_then(Value::as_int).unwrap_or(d);
@@ -316,6 +497,7 @@ impl Field {
         let ty = match v.get("type").and_then(Value::as_text).unwrap_or("") {
             "any" => Type::Any,
             "bool" => Type::Bool,
+            "number" => Type::Number,
             "int" => Type::Int { min: int("min", 0), max: int("max", i64::MAX) },
             "text" => Type::Text { max: int("max", 4096) as usize },
             "enum" => Type::Enum(texts("values")),
@@ -331,7 +513,23 @@ impl Field {
                 let f = v.get("fields").and_then(Value::as_map).ok_or_else(|| problem(&p, "is missing"))?;
                 Type::Object(object_fields(f, &p, line)?)
             }
+            "either" => {
+                let p = join(at, "of");
+                let l = v.get("of").and_then(Value::as_list).ok_or_else(|| problem(&p, "is a list"))?;
+                let one = |(i, x)| Field::from_value(x, &join(&p, &format!("{i}")), line);
+                Type::Either(l.iter().enumerate().map(one).collect::<Result<_, _>>()?)
+            }
             t => return Err(problem(at, format!("unknown type `{t}`"))),
+        };
+        let form = match v.get("form").and_then(Value::as_text) {
+            None => None,
+            Some(t) => Some(
+                Form::ALL
+                    .iter()
+                    .find(|f| f.0 == t)
+                    .ok_or_else(|| problem(&join(at, "form"), "is not known"))?
+                    .1,
+            ),
         };
         let on_change = match v.get("onChange") {
             None => None,
@@ -349,8 +547,20 @@ impl Field {
             order: 0,
             about: v.get("about").and_then(Value::as_text).unwrap_or("").into(),
             links: v.get("links").and_then(Value::as_bool).unwrap_or(false),
+            like: match v.get("like") {
+                Some(Value::List(l)) => l.first().and_then(Value::as_text).map(|t| (t.to_owned(), true)),
+                x => x.and_then(Value::as_text).map(|t| (t.to_owned(), false)),
+            },
+            one: v.get("one").and_then(Value::as_bool).unwrap_or(false),
+            form,
             ..Field::default()
         })
+    }
+    /// Mistakes in a value, with their paths below `at`.
+    pub fn problems(&self, v: &Value, at: &str) -> Vec<Problem> {
+        let mut bad = vec![];
+        self.check(v, at, &mut bad);
+        bad
     }
     /// The type behind any sharing.
     pub fn shape(&self) -> &Type {
@@ -395,13 +605,45 @@ impl Field {
                 Some(_) => want(bad, &format!("a number from {min} to {max}")),
                 None => want(bad, "a whole number"),
             },
+            Type::Either(all) => {
+                let tries: Vec<_> = all
+                    .iter()
+                    .map(|f| {
+                        let mut bad = vec![];
+                        (f.check(v, at, &mut bad), bad, f)
+                    })
+                    .collect();
+                if let Some(t) = tries.iter().find(|t| t.1.is_empty()) {
+                    return t.0.clone();
+                }
+                // A map was meant as the one that takes maps, and its own mistakes say more.
+                let map = v.as_map().and_then(|m| {
+                    let inside = |t: &&(Value, Vec<Problem>, &Field)| {
+                        matches!(t.2.shape(), Type::Object(f) if m.keys().any(|k| f.contains_key(k)))
+                    };
+                    tries.iter().find(inside)
+                });
+                if let Some(t) = map {
+                    bad.extend(t.1.iter().cloned());
+                    return v.clone();
+                }
+                want(bad, &all.iter().map(Field::short).collect::<Vec<_>>().join(" or "))
+            }
             Type::Text { max } => match v.as_text() {
+                Some(s) if s.len() <= *max && self.form.is_some_and(|f| !f.fits(s)) => {
+                    want(bad, self.form.map_or("", Form::needs))
+                }
                 Some(s) if s.len() <= *max => v.clone(),
                 Some(_) => want(bad, &format!("at most {max} bytes of text")),
                 None => want(bad, "text (put it in quotes)"),
             },
             Type::Enum(all) => match v.as_text() {
                 Some(s) if all.iter().any(|a| a == s) => v.clone(),
+                Some(s) if let Some(n) = nearest(s, all.iter()) => {
+                    want(bad, &format!("one of {}", all.join(", ")));
+                    bad.last_mut().expect("just added").what += &format!(". Did you mean `{n}`?");
+                    v.clone()
+                }
                 _ => want(bad, &format!("one of {}", all.join(", "))),
             },
             Type::Size => self.amount(v, units::size, "a size such as 512Mi", bad, at),
@@ -467,6 +709,12 @@ impl Field {
                     } else if f.required {
                         bad.push(problem(&p, "is required"));
                     }
+                }
+                if self.one && m.len() != 1 {
+                    let mut known: Vec<_> = fields.iter().filter(|f| f.1.since <= BUILD).collect();
+                    known.sort_by_key(|f| f.1.order);
+                    let known: Vec<&str> = known.into_iter().map(|f| f.0.as_str()).collect();
+                    bad.push(problem(at, format!("needs exactly one of {}", known.join(", "))));
                 }
                 Value::Map(out)
             }
@@ -599,6 +847,44 @@ impl Field {
     }
 }
 
+impl Field {
+    /// The type in a few words, for people.
+    pub fn short(&self) -> String {
+        match self.shape() {
+            Type::Any | Type::Shared(_) => match &self.like {
+                Some((p, false)) => p.clone(),
+                Some((p, true)) => format!("a list of {p}"),
+                None => "any data".into(),
+            },
+            Type::Number => "a number".into(),
+            Type::Bool => "true or false".into(),
+            Type::Int { min, max } if *max == i64::MAX => format!("a number from {min}"),
+            Type::Int { min, max } => format!("a number from {min} to {max}"),
+            Type::Text { .. } => match self.form {
+                Some(f) => f.needs().split([':', ',']).next().unwrap_or_default().into(),
+                None => "text".into(),
+            },
+            Type::Enum(v) => v.join(" | "),
+            Type::Size => "a size such as 512Mi".into(),
+            Type::Cpu => "CPUs such as 500m".into(),
+            Type::Duration => "a time such as 30s".into(),
+            Type::Count => "a number or a share such as 25%".into(),
+            Type::Ref(k) if k.is_empty() => "a reference such as Postgres/orders".into(),
+            Type::Ref(k) => format!("a reference to {}", k.join(" or ")),
+            Type::List(f) => format!("a list of {}", f.short()),
+            Type::Map(f) => format!("a map of {}", f.short()),
+            Type::Object(m) => {
+                let mut l: Vec<_> = m.iter().collect();
+                l.sort_by_key(|f| f.1.order);
+                let names: Vec<&str> = l.iter().map(|f| f.0.as_str()).take(3).collect();
+                let more = if m.len() > 3 { ", …" } else { "" };
+                format!("{{{}{more}}}", names.join(", "))
+            }
+            Type::Either(l) => l.iter().map(Field::short).collect::<Vec<_>>().join(" or "),
+        }
+    }
+}
+
 fn describe(v: &Value) -> String {
     match v {
         Value::Null => "nothing".into(),
@@ -615,11 +901,28 @@ fn describe(v: &Value) -> String {
     }
 }
 
-fn nearest<'a>(k: &str, all: impl Iterator<Item = &'a String>) -> Option<&'a String> {
+/// The word that was probably meant.
+pub fn nearest<'a>(k: &str, all: impl Iterator<Item = &'a String>) -> Option<&'a String> {
     all.map(|a| (distance(k, a), a))
-        .filter(|(d, _)| *d <= 1 + k.len() / 4)
+        .filter(|(d, a)| *d <= 1 + k.len() / 4 || *d == 2 && same_letters(k, a))
         .min_by_key(|(d, _)| *d)
         .map(|x| x.1)
+}
+/// One of them is probably the other one with a slip of the finger. Stricter than `nearest`: people also give
+/// names that are alike on purpose, such as `web-1` and `web-2`.
+pub fn slip(a: &str, b: &str) -> bool {
+    let letters = |s: &str| s.chars().filter(|c| !c.is_ascii_digit()).collect::<String>();
+    let d = distance(a, b);
+    a.len().min(b.len()) > 3 && letters(a) != letters(b) && (d == 1 || d == 2 && same_letters(a, b))
+}
+/// Two letters that changed places, as in `wbe`.
+fn same_letters(a: &str, b: &str) -> bool {
+    let sorted = |s: &str| {
+        let mut l: Vec<char> = s.to_lowercase().chars().collect();
+        l.sort_unstable();
+        l
+    };
+    sorted(a) == sorted(b)
 }
 fn distance(a: &str, b: &str) -> usize {
     let b: Vec<char> = b.to_lowercase().chars().collect();
@@ -717,6 +1020,49 @@ mod tests {
         assert_eq!(by("spec.keep").loss, Loss::Named("time to undo a delete".into()));
         assert_eq!(by("spec.tags.a").after, Value::Null);
         assert_eq!(ch.len(), 5);
+    }
+    #[test]
+    fn a_form_and_its_pattern_say_the_same() {
+        // The patterns are tried by the test of the schemas, which has a reader for them. Here the rules alone.
+        for (f, good, bad) in [
+            (Form::Path, "/übung/a", "/proc/x"),
+            (Form::Path, "/devices", "/a/../b"),
+            (Form::User, "1:2", "1:x"),
+            (Form::User, "1000", "root"),
+            (Form::Name, "a-1", "a-"),
+            (Form::File, "aws", ".aws"),
+        ] {
+            assert!(f.fits(good) && !f.fits(bad), "{f:?}");
+        }
+    }
+    #[test]
+    fn either_and_exactly_one() {
+        let j = serde_json::json!({
+            "definition": "x/Y", "version": "1", "spec": {
+                "port": {"type": "either", "of": [
+                    {"type": "int", "min": 1, "max": 65535},
+                    {"type": "object", "fields": {"port": {"type": "int", "required": true}, "udp": "bool"}}
+                ]},
+                "source": {"type": "object", "one": true, "fields": {"a": "text", "b": "text"}},
+                "mode": {"type": "enum", "values": ["replace", "overlap"]}
+            }
+        });
+        let d = Definition::from_value(&v(j), &|_| 0).unwrap();
+        let bad = |j| {
+            let l = d.check(&v(j)).err().unwrap_or_default();
+            l.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n")
+        };
+        assert_eq!(bad(serde_json::json!({"port": 80})), "");
+        assert_eq!(bad(serde_json::json!({"port": {"port": 80, "udp": true}, "source": {"a": "x"}})), "");
+        let e = bad(serde_json::json!({"port": {"prot": 80, "udp": true}}));
+        assert!(e.contains("spec.port.prot: is not known. Did you mean `port`?"), "{e}");
+        let e = bad(serde_json::json!({"port": "x"}));
+        assert!(e.contains("needs a number from 1 to 65535 or {"), "{e}");
+        for s in [serde_json::json!({}), serde_json::json!({"a": "x", "b": "y"})] {
+            let e = bad(serde_json::json!({"source": s}));
+            assert!(e.contains("spec.source: needs exactly one of a, b"), "{e}");
+        }
+        assert!(bad(serde_json::json!({"mode": "repalce"})).contains("Did you mean `replace`"));
     }
     #[test]
     fn undeclared_operations_lose_data() {

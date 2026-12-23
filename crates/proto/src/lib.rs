@@ -1,18 +1,24 @@
 //! The messages that kermanich programs send each other, and the framing that carries them.
 pub mod approval;
+pub mod backup;
 pub mod care;
 pub mod change;
+pub mod ci;
 pub mod client;
 pub mod cloud;
 pub mod cluster;
+pub mod disk;
 pub mod engine;
+pub mod env;
 pub mod exchange;
 pub mod health;
 pub mod join;
 pub mod look;
+pub mod mode;
 pub mod network;
 pub mod node;
 pub mod numbers;
+pub mod proof;
 #[cfg(feature = "sample")]
 pub mod sample;
 pub mod secrets;

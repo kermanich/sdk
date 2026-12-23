@@ -17,9 +17,9 @@ spec:
         name: {type: text, max: 50, about: "Default: the protocol."}
         port: {type: int, min: 1, max: 65535, required: true, about: The port that callers use.}
         to: {type: text, max: 50, required: true, onChange: newVersion, about: Name of a port of the main container.}
-        protocol: {type: enum, values: [http, grpc, tcp, udp], default: tcp, onChange: newVersion}
-  pod: {type: any, required: true, onChange: newVersion, about: "The containers. See `explain Pod`."}
-  uses: {type: any, onChange: newVersion, about: "What the program connects to. See `explain Uses`."}
+        protocol: {type: enum, values: [http, grpc, tcp, udp], default: tcp, onChange: newVersion, about: "With http and grpc each request goes to the copy with the least to do, failed ones are counted, and rollouts can look at them. With tcp and udp each connection goes to one copy."}
+  pod: {type: any, like: Pod, required: true, onChange: newVersion, about: "The containers. See `explain Pod`."}
+  uses: {type: any, like: [Uses], onChange: newVersion, about: "What the program connects to. See `explain Uses`."}
   update: {type: enum, values: [overlap, replace], default: overlap, about: Whether the new copy starts before the old one stops.}
   atOnce: {type: count, default: 10%, about: "Nodes that change at the same time, at least one. The first one goes alone."}
   firstCopyFor: {type: duration, default: 1m, about: How long the first new copy must stay healthy alone.}

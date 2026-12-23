@@ -6,12 +6,17 @@ pub use crate::{care::*, join::*, network::*, numbers::*};
 use crate::{secrets::VersionRef, version::Program};
 use kermanich_model::Id;
 use serde::{Deserialize, Serialize};
-use std::net::{IpAddr, Ipv4Addr};
+use std::{
+    collections::BTreeMap,
+    net::{IpAddr, Ipv4Addr},
+};
 
 pub const PROTOCOL: u32 = 1;
 /// With lists as changes, terms of leaders, and networks of several nodes.
 pub const PROTOCOL_MAX: u32 = 2;
 
+// Read and used one at a time. A box would only make every use longer.
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum FromNode {
     Hello(Hello),
@@ -27,6 +32,10 @@ pub enum FromNode {
         edge: u64,
         #[serde(default)]
         network: u64,
+        /// Hosts of the `Edge` that are not served as it says, and why: the `route` of each. What was served
+        /// before goes on, and so does everything else.
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        left_out: BTreeMap<String, String>,
     },
     /// Some weight or copy of this revision could not be put in force. The old ones stay.
     ServicesRefused {
@@ -62,6 +71,8 @@ pub enum FromNode {
         event: SessionEvent,
     },
 }
+// Read and used one at a time. A box would only make every use longer.
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum ToNode {
     Welcome {
@@ -181,6 +192,12 @@ pub struct Hello {
     /// or the agent is older than this field. An agent says it once and starts anew when they open.
     #[serde(default)]
     pub locked: String,
+    /// What the notes of this machine say about its installation: `test`, or empty. See `mode`.
+    #[serde(default)]
+    pub mode: String,
+    /// Names in its `node.yaml` that nobody knows, one sentence for each. They do nothing.
+    #[serde(default)]
+    pub unknown: Vec<String>,
 }
 /// Everything that `Assignment::needs` may name.
 pub const FEATURES: [&str; 6] =
@@ -194,8 +211,13 @@ pub const SNAPSHOTS: &str = "volume-snapshots";
 pub const EBS: &str = "ebs";
 /// The agent can map images of Ceph: the programs `rbd`, `rados` and `ceph` are there.
 pub const CEPH: &str = "ceph-rbd";
+/// In `Hello::features` of an agent that knows `SessionOrder::Connect`. An older one could not read the message.
+pub const CONNECTS: &str = "connections";
 /// In `Hello::features` of an agent that takes over addresses with VRRP.
 pub const MOVES: &str = "moving-addresses";
+/// In `Hello::features` of an agent that can announce the same addresses to routers with BGP. Others get no list
+/// with `Moving::bgp`: they would settle it with VRRP.
+pub const SPEAKS_BGP: &str = "bgp";
 /// Room before the data of an encrypted volume for what LUKS notes. Always the same and never left to
 /// `cryptsetup`, because a disk that is copied to a machine with another default would be too small there.
 pub const LUKS_BYTES: u64 = 16 << 20;
@@ -212,6 +234,22 @@ pub struct Pool {
     pub promised: u64,
     /// In percent, of data or of LVM's own notes, whichever is fuller. At 100 every volume fails.
     pub used: u8,
+    /// Bytes that only snapshots still hold. `None`: there are no snapshots, or nobody can say, because a volume is
+    /// switched off.
+    #[serde(default)]
+    pub held: Option<u64>,
+}
+/// Room of deleted files that was given back to the pool of a volume.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Trimmed {
+    /// When this was last done to the end, in seconds. 0: not yet.
+    pub at: u64,
+    /// Bytes that came back to the pool then.
+    pub back: u64,
+    /// Bytes that the volume gave up then, and that its snapshots still hold.
+    pub held: u64,
+    /// Why the last try did not get to the end. Empty: it did.
+    pub text: String,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Pulse {
@@ -631,6 +669,9 @@ pub struct VolumeState {
     /// When the snapshots were made that are there, in seconds, the oldest first. `None` as above.
     #[serde(default)]
     pub snapshots: Option<Vec<u64>>,
+    /// `None`: an agent that is older than this field, or a disk that is not trimmed.
+    #[serde(default)]
+    pub trim: Option<Trimmed>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum VolumeIs {
@@ -697,8 +738,15 @@ pub struct Target {
     pub node: Option<Id>,
 }
 
+/// Is `namespace` one of these, or below one of them?
+pub fn lets_in(allow: &[String], namespace: &str) -> bool {
+    let below = |a: &String| {
+        a == namespace || namespace.strip_prefix(a.trim_end_matches('/')).is_some_and(|r| r.starts_with('/'))
+    };
+    allow.iter().any(below)
+}
 /// Configuration of the Envoy that serves traffic from outside.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Edge {
     pub revision: u64,
     pub http_port: u16,
@@ -707,6 +755,15 @@ pub struct Edge {
     /// Where the proxy sends spans. `None`: nowhere.
     #[serde(default)]
     pub tracing: Option<Tracing>,
+    /// Namespaces whose rules may be served, with all below them. `None`: all.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allow: Option<Vec<String>>,
+}
+impl Edge {
+    pub fn lets_in(&self, r: &EdgeRule) -> bool {
+        let named = |l: &Vec<String>| r.namespace.as_ref().is_some_and(|n| lets_in(l, n));
+        self.allow.as_ref().is_none_or(named)
+    }
 }
 /// Addresses that go to another machine when theirs fails, and the machines that may have them. The same for
 /// all, so that every machine comes to the same order without asking anybody.
@@ -717,8 +774,24 @@ pub struct Moving {
     pub machines: Vec<EdgeMachine>,
     /// The first in the order takes an address back when it works again. That breaks connections.
     pub preempt: bool,
+    /// All machines have all addresses and announce them to these routers. `None`: one machine has each, by VRRP.
+    #[serde(default)]
+    pub bgp: Option<Bgp>,
     /// Must be true if `addresses` is empty. Otherwise the node keeps what it has.
     pub on_purpose_empty: bool,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Bgp {
+    /// Number of our own autonomous system.
+    pub asn: u32,
+    pub routers: Vec<Router>,
+    /// A lost machine is noticed after 0.9 s and not after 9 s, if the router does it too.
+    pub bfd: bool,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Router {
+    pub address: IpAddr,
+    pub asn: u32,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MovingAddress {
@@ -808,6 +881,7 @@ impl Tracing {
 /// private key travels.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EdgeHost {
+    /// ID of the `Route`. Several with a `,` between them if they share these hosts, the owner first.
     pub route: String,
     pub hosts: Vec<String>,
     pub http: HttpMode,
@@ -838,6 +912,19 @@ pub struct EdgeRule {
     pub service: Id,
     pub port: u16,
     pub timeout_ms: u32,
+    /// Where it was written, if the `Edge` has a list of those that are let in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub namespace: Option<String>,
+}
+/// Can the proxy serve this name?
+pub fn is_host(n: &str) -> bool {
+    let plain = n.strip_prefix("*.").unwrap_or(n);
+    let label = |l: &str| !l.is_empty() && l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+    !plain.is_empty() && plain.split('.').all(label)
+}
+/// Envoy takes others too, but they would never fit a request.
+pub fn is_path(p: &str) -> bool {
+    p.starts_with('/') && !p.contains(['?', '#'])
 }
 
 // ---- sessions ----
@@ -864,6 +951,12 @@ pub enum SessionOrder {
     /// The caller has passed on output of this `cost`.
     Taken(u64),
     Close,
+    /// A connection to this port of the copy. What comes and goes is `Input` and `Output`. Only for an agent with
+    /// `CONNECTS`.
+    Connect {
+        copy: Id,
+        port: u16,
+    },
 }
 /// Each side of a session sends at most this much that the other has not confirmed with `Taken`.
 /// So a slow reader slows the program down, and fills nobody's memory.

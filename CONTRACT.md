@@ -45,7 +45,7 @@ The types are in `crates/proto`. This file holds what types cannot say. A change
 - Names: `<service>.<namespace parts, innermost first>.<installation>.internal`, so `Service/shop` in `/shop/payments` is `shop.payments.shop.laptop.internal`. Search domain: the same without the service.
 - Service addresses and names also work for programs on the machine itself, because engines run there.
 - A copy gets traffic only while `CopyState.phase` is `Running` and `ready` is true. The core sends new `Services` when that changes, and on one machine the node may apply it to its own table at once.
-- **Addresses that move** (`Entry.addresses`): the core sends the same `Moving` to every agent with the feature `moving-addresses`. The machines settle by VRRP who has which address, without the core, and say it in `Pulse.moving`. `MovingHere.but` says that a machine has an address and cannot tell the others. `Hello.macs` are the hardware addresses of the machine, so that others do not take it for a stranger.
+- **Addresses that move** (`Entry.addresses`): the core sends the same `Moving` to every agent with the feature `moving-addresses`. The machines settle by VRRP who has which address, without the core, and say it in `Pulse.moving`. `MovingHere.but` says that a machine has an address and cannot tell the others. `Hello.macs` are the hardware addresses of the machine, so that others do not take it for a stranger. With `Moving.bgp` nothing moves: every machine announces all addresses to these routers. Only agents with the feature `bgp` get such a list; others get an empty one with `on_purpose_empty`.
 - Order when a copy stops: the core sends `Services` without it, waits for `Applied`, then sends `Stop`.
 
 ## What a workload gets from `uses`
@@ -90,10 +90,10 @@ The messages are in `proto::cloud`. Only AWS so far.
 |---|---|---|
 | A target for a cloud | `aws: {account, region, manage, drift}` in `target.yaml` | `manage` is false unless written: the objects are read and never changed. `drift` is `report` or `correct` |
 | Account of an object | `Place` | never changes. A move to another account is an error, not a delete and a create |
-| Type packages | `/etc/kermanich/types.yaml`, or `KERMANICH_TYPES` | names each file with its SHA-256. Core, engine and emptying program read the same list |
-| Broker | `/run/kermanich/broker.sock` | only the core (`KERMANICH_CALLERS`) may borrow. Its accounts are in `/etc/kermanich/accounts.yaml` |
+| Type packages | `aws.types` beside the programs (`KERMANICH_PROGRAMS`), or those named in `/etc/kermanich/types.yaml` | the list names each file with its SHA-256, and then it alone counts. Core and engine read the same. `KERMANICH_TYPES` names another list for the engine and the emptying program |
+| Broker | `/run/kermanich/broker.sock` | only the core may borrow: the user `kermanich`, or `KERMANICH_CALLERS`. Root may ask for `Health`. Its accounts are in `/etc/kermanich/accounts.yaml` |
 | Credentials | `InCloud.credential` in each request | reader for everything except `Perform`. Never written down, and printing one shows nothing. Missing means "cannot tell" |
-| Budgets | `/run/kermanich/budget.sock` | an engine asks before every call and says when the cloud answered "slower". The core owns the numbers |
+| Budgets | `/run/kermanich/budget.sock`, for the group `kermanich-engines` | an engine asks before every call and says when the cloud answered "slower". The core owns the numbers |
 | Adoption | `adopt: <identifier>` on an object | the object is taken over as it is. The first plan is empty or an error of ours |
 | `Outcome::Working` | answer of `Perform` | accepted and still running. The same call with the same token continues it |
 | `Next.drift` | answer of `next` | a difference that nobody ordered. Reported; put right only if `InCloud.correct` is set |

@@ -8,9 +8,9 @@ spec:
     of:
       type: object
       fields:
-        type: {type: enum, values: [commit, text, int, bool, duration], required: true}
-        default: {type: text, max: 1000}
-  steps: {type: list, required: true, of: {type: any}, about: "Each has an `id`, a `deadline`, `after`, and one of raisePin, operation, check, wait, ask, run, call."}
+        type: {type: enum, values: [commit, text, int, bool, duration], required: true, about: "What may be given. commit: 40 letters and digits of Git."}
+        default: {type: text, max: 1000, about: Without it every start has to give the value.}
+  steps: {type: list, required: true, of: {type: any, like: Step}, about: "Each has an `id`, a `deadline`, `after`, and one of raisePin, operation, check, wait, ask, run, call."}
 ---
 definition: core/TargetSet
 version: 1.0.0
@@ -25,7 +25,7 @@ spec:
     of:
       type: object
       fields:
-        name: {type: text, max: 50, required: true}
+        name: {type: text, max: 50, required: true, about: "Such as canary or eu."}
         targets: {type: list, required: true, of: {type: text, max: 500}, about: Folders with a target.yaml.}
         policy: {type: enum, values: [commit, pullRequest], default: commit, about: How the pin is raised.}
 ---
@@ -33,7 +33,7 @@ definition: core/Promotion
 version: 1.0.0
 about: Takes each new commit of a package from group to group, as long as it stays healthy.
 spec:
-  targets: {type: ref, kinds: [TargetSet], required: true}
+  targets: {type: ref, kinds: [TargetSet], required: true, about: The groups and their order.}
   watch: {type: duration, default: 30m, about: How long a group must stay healthy before the next one follows.}
   deadline: {type: duration, default: 2h, about: Longest time for one group. Afterwards the run stops.}
   follow: {type: bool, default: true, about: Start by itself when a commit touches the package.}

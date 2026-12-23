@@ -318,3 +318,21 @@ fn new_things_show_up_late_and_errors_are_not_absence() {
         assert!(c.list("test").await.is_err());
     });
 }
+
+/// A late call takes effect when it lands, and not when somebody looks for the first time after that.
+#[test]
+fn a_late_call_keeps_the_promised_time_though_nobody_looks() {
+    paused(async {
+        for seed in 0..200 {
+            let c = Cloud::new(seed, Faults { lag: true, ..Faults::NONE });
+            let o = object("Shelf", Id::from_parts(seed, 1), "a", Value::map::<&str>([]));
+            let call = first_call(&c, &o);
+            c.force([Fate::Late]);
+            let promised = u64::from(kermanich_sim::LONGEST_CALL + kermanich_sim::LISTING_DELAY);
+            let p = perform(&o, call, "t");
+            // No look in between, not even at the clock of the cloud.
+            tokio::join!(c.perform(&p), sleep(Duration::from_secs(promised)));
+            assert_eq!(c.list("test").await.unwrap().len(), 1, "seed {seed}");
+        }
+    });
+}

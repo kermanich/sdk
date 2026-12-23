@@ -2,7 +2,8 @@
 //! deletion gate and writes the intent down; only then does `perform` act.
 use crate::{
     BoxFuture, Fault,
-    cloud::{AdoptRequest, AdoptResult, Drift, InCloud, Inventory, Look, MissingRight},
+    cloud::{AdoptRequest, AdoptResult, Bill, Drift, InCloud, Inventory, Look, MissingRight, Price, Quote},
+    proof::{Vouch, Vouched},
 };
 use kermanich_model::{Id, Loss, Maturity, Object, PlanLine, Value};
 use serde::{Deserialize, Serialize};
@@ -279,6 +280,18 @@ pub trait Engine: Send + Sync {
     fn rights<'a>(&'a self, _: &'a Look) -> BoxFuture<'a, Result<Vec<MissingRight>, Fault>> {
         Box::pin(async { Err(not_in_cloud()) })
     }
+    /// What each object costs a month, in the same order. What is not known is said to be unknown.
+    fn prices<'a>(&'a self, _: &'a Quote) -> BoxFuture<'a, Result<Vec<Price>, Fault>> {
+        Box::pin(async { Err(not_in_cloud()) })
+    }
+    /// Who has signed this proof of a machine that wants to join, as the cloud says it.
+    fn vouch<'a>(&'a self, _: &'a Vouch) -> BoxFuture<'a, Vouched> {
+        Box::pin(async { Vouched::Unclear("this engine cannot ask a cloud who a machine is".into()) })
+    }
+    /// What the account has cost on the last full days.
+    fn bill<'a>(&'a self, _: &'a Look, _days: u32) -> BoxFuture<'a, Result<Bill, Fault>> {
+        Box::pin(async { Err(not_in_cloud()) })
+    }
 }
 fn not_in_cloud() -> Fault {
     Fault::new("NotInCloud", "this engine does not work in accounts of a cloud")
@@ -299,6 +312,9 @@ pub enum Request {
     Inventory(Box<Look>),
     Adopt(Box<AdoptRequest>),
     Rights(Box<Look>),
+    Prices(Box<Quote>),
+    Bill(Box<Look>, u32),
+    Vouch(Box<Vouch>),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Reply {
@@ -312,6 +328,9 @@ pub enum Reply {
     Inventory(Inventory),
     Adopted(Box<AdoptResult>),
     Rights(Vec<MissingRight>),
+    Prices(Vec<Price>),
+    Bill(Bill),
+    Vouched(Vouched),
 }
 
 /// Answers one request from an `Engine`.
@@ -329,5 +348,8 @@ pub async fn answer(e: &dyn Engine, r: Request) -> Result<Reply, Fault> {
         Request::Inventory(l) => Reply::Inventory(e.inventory(&l).await?),
         Request::Adopt(a) => Reply::Adopted(Box::new(e.adopt(&a).await?)),
         Request::Rights(l) => Reply::Rights(e.rights(&l).await?),
+        Request::Prices(q) => Reply::Prices(e.prices(&q).await?),
+        Request::Bill(l, days) => Reply::Bill(e.bill(&l, days).await?),
+        Request::Vouch(v) => Reply::Vouched(e.vouch(&v).await),
     })
 }

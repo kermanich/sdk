@@ -191,7 +191,7 @@ fn field(o: &mut Out, t: &mut Strings, parts: &mut Parts, f: &Field) {
             o.int(n);
         }
         // Types of our own definitions. No cloud has them.
-        Type::Size | Type::Cpu | Type::Duration | Type::Count | Type::Ref(_) => o.int(0),
+        Type::Size | Type::Cpu | Type::Duration | Type::Count | Type::Ref(_) | Type::Either(_) => o.int(0),
     }
 }
 fn handler(o: &mut Out, t: &mut Strings, h: &Option<Handler>) {
@@ -448,6 +448,7 @@ impl In<'_> {
             about,
             spec,
             operations,
+            gives: vec![],
             cloud: Some(Box::new(c)),
         })
     }
@@ -690,6 +691,7 @@ mod tests {
                 "zap".into(),
                 Operation { loss: Loss::Named("all".into()), since: 1 },
             )]),
+            gives: vec![],
             cloud: Some(Box::new(Cloud {
                 identifier: vec!["Id".into()],
                 given: vec!["Arn".into()],

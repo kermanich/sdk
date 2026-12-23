@@ -8,3 +8,5 @@
 | zeroize | Apache-2.0 or MIT | clears secrets |
 | saphyr-parser | MIT or Apache-2.0 | YAML events with positions |
 | proptest, fastrand | MIT or Apache-2.0 | tests |
+| hyper 1.13.1, hyper-util, http-body-util, and what they need: http, http-body, httparse, httpdate, atomic-waker, futures-core | MIT, some also Apache-2.0 | `crates/gate` answers restic over HTTP. The same versions as in core |
+| jsonschema | MIT | tests only: puts files through the schemas for editors, and compares with our reader |

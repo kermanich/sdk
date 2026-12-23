@@ -1,8 +1,11 @@
 //! From files to the complete list of objects that a target wants.
 //!
 //! Reading ends in one of three ways. Only `Complete` may lead to a change.
-use crate::yaml::{Doc, FileError, parse};
-use kermanich_model::{Id, Value, value::Map};
+use crate::{
+    parameters::{Given, Set, Values},
+    yaml::{Doc, FileError, parse},
+};
+use kermanich_model::{Id, Value, definition::nearest, value::Map};
 use std::collections::BTreeMap;
 
 /// Path inside the repository and content.
@@ -57,8 +60,26 @@ pub struct Desired {
     pub adopt: Option<String>,
     /// Where values came from, by dotted path from `spec`: file and line.
     pub sources: BTreeMap<String, (String, u32)>,
+    /// Parameters of the package that went into values, by the same paths.
+    pub given: BTreeMap<String, Vec<Given>>,
 }
 impl Desired {
+    /// Parameters in a value, in something inside of it, or in the list that it belongs to.
+    pub fn given_at(&self, path: &str) -> Vec<&Given> {
+        let below = |a: &str, b: &str| a.strip_prefix(b).is_some_and(|r| r.is_empty() || r.starts_with('.'));
+        let mut all: Vec<&Given> =
+            self.given.iter().filter(|(p, _)| below(p, path) || below(path, p)).flat_map(|x| x.1).collect();
+        all.sort();
+        all.dedup();
+        all
+    }
+    /// Where the parameters in a value were set, for behind a place: `, domain set in targets/live/target.yaml:6`.
+    pub fn set_in(&self, path: &str) -> String {
+        let all = self.given_at(path);
+        let one = |g: &&Given| format!(", {} set in {}:{}", g.name, g.file, g.line);
+        let more = if all.len() > 3 { format!(", and {} more", all.len() - 3) } else { String::new() };
+        all.iter().take(3).map(one).collect::<String>() + &more
+    }
     /// Source of a path or of its nearest parent.
     pub fn source(&self, path: &str) -> (&str, u32) {
         let mut p = path;
@@ -74,27 +95,83 @@ impl Desired {
     }
 }
 
+/// What kind of mistake it is. The words are fixed: `kermanich check --json` shows them.
+pub mod rule {
+    /// The file is no YAML, or uses a part of YAML that is not allowed.
+    pub const SYNTAX: &str = "syntax";
+    /// `target.yaml`, `namespace.yaml`, `package.yaml`, or a folder.
+    pub const FOLDER: &str = "folder";
+    /// What stands around the `spec` of an object.
+    pub const OBJECT: &str = "object";
+}
+/// Everything that could be read, together with everything that is wrong. For somebody who looks at files.
+/// Nothing may be applied from it: that takes `load`.
+#[derive(Clone, Debug, Default)]
+pub struct Seen {
+    pub target: Option<Target>,
+    pub namespaces: Vec<(String, Id)>,
+    pub objects: Vec<Desired>,
+    /// Each with a word of `rule`.
+    pub errors: Vec<(&'static str, FileError)>,
+    /// A `null` that takes nothing away, because its key is not in the package. Files that did this before are
+    /// still applied, so it is no error. The same for a parameter that nothing uses, and for one that stands in
+    /// an object of the target, where it is only text.
+    pub idle: Vec<FileError>,
+    /// Parameters without a value. Their names still stand in the objects, at the paths in `Desired::given`.
+    pub open: Vec<String>,
+    /// Something could not be read, so an object that is not here may exist all the same.
+    pub partly: bool,
+    /// A commit that cannot be had.
+    pub unreadable: Option<String>,
+}
+
 /// `files(None)` gives the files of the commit being read, `files(Some(commit))` those of a pin.
 pub fn load(folder: &str, files: &mut dyn FnMut(Option<&str>) -> Result<Files, String>) -> Read<Loaded> {
+    let s = look(folder, files);
+    if let Some(e) = s.unreadable {
+        return Read::Unreadable(e);
+    }
+    match s.target {
+        Some(target) if s.errors.is_empty() && !s.partly => {
+            Read::Complete(Loaded { target, namespaces: s.namespaces, objects: s.objects })
+        }
+        _ => {
+            let mut e: Vec<FileError> = s.errors.into_iter().map(|e| e.1).collect();
+            e.sort();
+            e.dedup();
+            Read::Broken(e)
+        }
+    }
+}
+/// The same, and goes on after a mistake.
+pub fn look(folder: &str, files: &mut dyn FnMut(Option<&str>) -> Result<Files, String>) -> Seen {
     let folder = folder.trim_matches('/');
     let here = match files(None) {
         Ok(f) => f,
-        Err(e) => return Read::Unreadable(e),
+        Err(e) => return Seen { unreadable: Some(e), partly: true, ..Seen::default() },
     };
-    let mut l = Loader { errors: vec![], found: BTreeMap::new(), size: 0 };
+    let mut l = Loader::default();
     let inside = under(&here, folder);
     let target_file = format!("{folder}/target.yaml");
     let Some(text) = here.get(&target_file) else {
         // An empty or missing folder says nothing. It never means "delete everything".
         let what = if inside.is_empty() { "the folder is empty or missing" } else { "is missing" };
-        return Read::Broken(vec![FileError { file: target_file, line: 0, what: what.into() }]);
+        l.fail(&target_file, 0, what);
+        return Seen { errors: l.errors, partly: true, ..Seen::default() };
     };
+    let mut unreadable = None;
     let (target, packages) = match target_of(&target_file, text) {
-        Ok(t) => t,
-        Err(e) => return Read::Broken(vec![e]),
+        Ok((t, p)) => (Some(t), p),
+        Err(e) => {
+            // Nobody knows which packages belong to it. The other files can be looked at.
+            l.partly = true;
+            l.errors.push((rule::FOLDER, e));
+            (None, vec![])
+        }
     };
+    let home = target.as_ref().map_or("/", |t| t.namespace.as_str()).to_owned();
 
-    for (from, commit, line) in packages {
+    for Taken { from, commit, line, set: values } in packages {
         let other;
         let set = match &commit {
             None => &here,
@@ -103,23 +180,18 @@ pub fn load(folder: &str, files: &mut dyn FnMut(Option<&str>) -> Result<Files, S
                     other = f;
                     &other
                 }
-                Err(e) => return Read::Unreadable(format!("{target_file}:{line}: {e}")),
+                Err(e) => {
+                    unreadable.get_or_insert(format!("{target_file}:{line}: {e}"));
+                    l.partly = true;
+                    continue;
+                }
             },
         };
         let found = under(set, &from);
         if found.is_empty() {
             l.fail(&target_file, line, format!("the package `{from}` has no files at this commit"));
         }
-        for (name, text) in found {
-            let rest = &name[from.len() + 1..];
-            if rest == "package.yaml" {
-                l.package(&name, text);
-            } else if rest.contains('/') {
-                l.fail(&name, 0, "packages have no folders inside");
-            } else if is_yaml(&name) {
-                l.file(&name, text, &target.namespace, false);
-            }
-        }
+        l.package(&from, &found, &home, Some((&target_file, line, values)));
     }
 
     // Child namespaces first: a folder needs its `namespace.yaml`.
@@ -133,7 +205,7 @@ pub fn load(folder: &str, files: &mut dyn FnMut(Option<&str>) -> Result<Files, S
             Ok((own, id)) => {
                 let parent = dir.rsplit_once('/').map_or("", |x| x.0);
                 let base = if parent == folder {
-                    target.namespace.clone()
+                    home.clone()
                 } else {
                     match namespaces.get(parent) {
                         Some((p, _)) => p.clone(),
@@ -150,7 +222,10 @@ pub fn load(folder: &str, files: &mut dyn FnMut(Option<&str>) -> Result<Files, S
                 }
                 namespaces.insert(dir.into(), (path, id));
             }
-            Err(e) => l.errors.push(e),
+            Err(e) => {
+                l.partly = true;
+                l.errors.push((rule::FOLDER, e));
+            }
         }
     }
     for (name, text) in &inside {
@@ -159,15 +234,18 @@ pub fn load(folder: &str, files: &mut dyn FnMut(Option<&str>) -> Result<Files, S
             continue;
         }
         if dir == folder {
-            l.file(name, text, &target.namespace, true);
+            l.file(name, text, &home, None);
         } else if let Some((ns, _)) = namespaces.get(dir) {
             let ns = ns.clone();
-            l.file(name, text, &ns, true);
+            l.file(name, text, &ns, None);
         } else {
-            l.fail(name, 0, format!("`{dir}` needs a namespace.yaml with its own ID"));
+            l.partly = true;
+            if !here.contains_key(&format!("{dir}/namespace.yaml")) {
+                l.fail(name, 0, format!("`{dir}` needs a namespace.yaml with its own ID"));
+            }
         }
     }
-    let mut ids: Vec<&Id> = namespaces.values().map(|x| &x.1).chain([&target.id]).collect();
+    let mut ids: Vec<&Id> = namespaces.values().map(|x| &x.1).chain(target.iter().map(|t| &t.id)).collect();
     ids.sort();
     if let Some(w) = ids.windows(2).find(|w| w[0] == w[1]) {
         l.fail(&target_file, 0, format!("the ID {} is used twice in this target", w[0]));
@@ -175,17 +253,33 @@ pub fn load(folder: &str, files: &mut dyn FnMut(Option<&str>) -> Result<Files, S
     if l.size > MAX_TARGET {
         l.fail(&target_file, 0, "the files of this target are larger than 10 MiB");
     }
-    if !l.errors.is_empty() {
-        l.errors.sort();
-        l.errors.dedup();
-        return Read::Broken(l.errors);
-    }
+    let open = l.open();
     let objects: Vec<Desired> = l.found.into_values().filter(|f| !f.removed).map(|f| f.d).collect();
-    if objects.is_empty() && !target.retire {
+    if objects.is_empty() && l.errors.is_empty() && unreadable.is_none() && target.iter().any(|t| !t.retire) {
         let what = "this target describes no objects. To delete everything write `retire: true`";
-        return Read::Broken(vec![FileError { file: target_file, line: 0, what: what.into() }]);
+        l.errors.push((rule::FOLDER, FileError { file: target_file, line: 0, what: what.into() }));
     }
-    Read::Complete(Loaded { target, namespaces: namespaces.into_values().collect(), objects })
+    l.errors.sort_by(|a, b| a.1.cmp(&b.1));
+    l.errors.dedup();
+    Seen {
+        target,
+        namespaces: namespaces.into_values().collect(),
+        objects,
+        errors: l.errors,
+        idle: l.idle,
+        open,
+        partly: l.partly,
+        unreadable,
+    }
+}
+/// The objects of a package alone, which is not complete before a target takes it. Parameters have their defaults.
+pub fn look_at_package(folder: &str, files: &Files) -> Seen {
+    let folder = folder.trim_matches('/');
+    let mut l = Loader::default();
+    l.package(folder, &under(files, folder), "/", None);
+    let open = l.open();
+    let objects = l.found.into_values().map(|f| f.d).collect();
+    Seen { objects, errors: l.errors, idle: l.idle, open, partly: true, ..Seen::default() }
 }
 
 fn is_yaml(n: &str) -> bool {
@@ -220,11 +314,22 @@ impl Header<'_> {
             .ok_or_else(|| self.err(key, format!("`{key}` is not an ID. Make one with `kermanich id`")))
     }
     fn only(&self, keys: &[&str]) -> Result<(), FileError> {
-        let Some(m) = self.doc.value.as_map() else { return Err(self.err("", "must be a map")) };
-        match m.keys().find(|k| !keys.contains(&k.as_str())) {
-            Some(k) => Err(self.err(k, format!("`{k}` is not known here"))),
-            None => Ok(()),
-        }
+        self.unknown(keys).into_iter().next().map_or(Ok(()), Err)
+    }
+    fn unknown(&self, keys: &[&str]) -> Vec<FileError> {
+        let Some(m) = self.doc.value.as_map() else { return vec![self.err("", "must be a map")] };
+        let known: Vec<String> = keys.iter().map(|k| (*k).to_owned()).collect();
+        let one = |k: &String| {
+            let more = match (k.as_str(), nearest(k, known.iter())) {
+                ("apiVersion" | "metadata", _) if keys.contains(&"spec") => {
+                    ". An object has `kind`, `name` and `spec`. Its namespace comes from the folder".into()
+                }
+                (_, Some(n)) if !m.contains_key(n) => format!(". Did you mean `{n}`?"),
+                _ => String::new(),
+            };
+            self.err(k, format!("`{k}` is not known here{more}"))
+        };
+        m.keys().filter(|k| !keys.contains(&k.as_str())).map(one).collect()
     }
 }
 pub fn valid_name(n: &str) -> bool {
@@ -235,8 +340,14 @@ pub fn valid_name(n: &str) -> bool {
         && !n.ends_with('-')
 }
 
-type Package = (String, Option<String>, u32);
-fn target_of(file: &str, text: &[u8]) -> Result<(Target, Vec<Package>), FileError> {
+/// A package as a target takes it.
+struct Taken {
+    from: String,
+    commit: Option<String>,
+    line: u32,
+    set: Set,
+}
+fn target_of(file: &str, text: &[u8]) -> Result<(Target, Vec<Taken>), FileError> {
     let doc = one_doc(file, text)?;
     let h = Header { file, doc: &doc };
     h.only(&["target", "installation", "namespace", "packages", "retire", "aws"])?;
@@ -261,8 +372,8 @@ fn target_of(file: &str, text: &[u8]) -> Result<(Target, Vec<Package>), FileErro
                 let line = doc.line_of(&["packages".into(), i.to_string()]);
                 let bad = |what: &str| FileError { file: file.into(), line, what: what.into() };
                 let m = p.as_map().ok_or_else(|| bad("a package is written as {from: …, commit: …}"))?;
-                if m.keys().any(|k| k != "from" && k != "commit") {
-                    return Err(bad("a package has only `from` and `commit` in build 1"));
+                if m.keys().any(|k| !["from", "commit", "parameters"].contains(&k.as_str())) {
+                    return Err(bad("a package has only `from`, `commit` and `parameters`"));
                 }
                 let from = p.get("from").and_then(Value::as_text).unwrap_or("").trim_matches('/');
                 if from.is_empty() || from.split('/').any(|x| x == ".." || x.is_empty()) {
@@ -275,7 +386,18 @@ fn target_of(file: &str, text: &[u8]) -> Result<(Target, Vec<Package>), FileErro
                     }
                     Some(_) => return Err(bad("`commit` is a full commit hash of 40 characters in quotes")),
                 };
-                packages.push((from.to_owned(), commit, line));
+                let mut set = Set::new();
+                match p.get("parameters") {
+                    None => {}
+                    Some(Value::Map(m)) => {
+                        for (k, v) in m {
+                            let at = ["packages", &i.to_string(), "parameters", k].map(str::to_owned);
+                            set.insert(k.clone(), (v.clone(), doc.line_of(&at)));
+                        }
+                    }
+                    Some(_) => return Err(bad("`parameters` is a map from a name to its value")),
+                }
+                packages.push(Taken { from: from.to_owned(), commit, line, set });
             }
         }
         Some(_) => return Err(h.err("packages", "`packages` is a list")),
@@ -332,51 +454,136 @@ fn namespace_of(file: &str, text: &[u8]) -> Result<(String, Id), FileError> {
 
 struct Entry {
     d: Desired,
+    /// Which of `Loader::values`, where a package brought it.
+    package: Option<usize>,
     /// Already written in the target itself, so a second one is a mistake.
     own: bool,
     removed: bool,
 }
+#[derive(Default)]
 struct Loader {
-    errors: Vec<FileError>,
+    /// One for each package.
+    values: Vec<Values>,
+    errors: Vec<(&'static str, FileError)>,
+    idle: Vec<FileError>,
     found: BTreeMap<(String, String, String), Entry>,
     size: usize,
+    partly: bool,
 }
 impl Loader {
     fn fail(&mut self, file: &str, line: u32, what: impl Into<String>) {
-        self.errors.push(FileError { file: file.into(), line, what: what.into() });
+        self.errors.push((rule::FOLDER, FileError { file: file.into(), line, what: what.into() }));
     }
-    fn package(&mut self, file: &str, text: &[u8]) {
-        match one_doc(file, text) {
-            Ok(doc) => {
-                if let Err(e) = (Header { file, doc: &doc }).only(&["name"]) {
-                    self.errors.push(e);
+    fn open(&self) -> Vec<String> {
+        self.values.iter().flat_map(Values::open).cloned().collect()
+    }
+    /// `taken`: file and line of the target that takes it, and the parameters that it sets.
+    fn package(
+        &mut self,
+        folder: &str,
+        found: &[(String, &Vec<u8>)],
+        namespace: &str,
+        taken: Option<(&str, u32, Set)>,
+    ) {
+        // Before the objects, whatever their files are called.
+        let head = format!("{folder}/package.yaml");
+        let mut values = Values::default();
+        let mut bad = vec![];
+        if let Some((_, text)) = found.iter().find(|f| f.0 == head) {
+            match one_doc(&head, text) {
+                Ok(doc) => {
+                    bad = Header { file: &head, doc: &doc }.unknown(&["name", "parameters"]);
+                    values = Values::declared(&head, &doc, &mut bad);
+                }
+                Err(e) => {
+                    values = Values::unknown();
+                    bad.push(e);
                 }
             }
-            Err(e) => self.errors.push(e),
+        }
+        if let Some((file, line, set)) = taken {
+            values.set(folder, file, line, set, &mut bad);
+        }
+        self.errors.extend(bad.into_iter().map(|e| (rule::FOLDER, e)));
+        self.values.push(values);
+        let (n, before) = (self.values.len() - 1, self.errors.len());
+        for (name, text) in found.iter().filter(|f| f.0 != head) {
+            if name[folder.len() + 1..].contains('/') {
+                self.fail(name, 0, "packages have no folders inside");
+            } else if is_yaml(name) {
+                self.file(name, text, namespace, Some(n));
+            }
+        }
+        // A file that cannot be read may use them.
+        if self.errors.len() == before {
+            self.idle.extend(self.values[n].unused());
         }
     }
-    fn file(&mut self, file: &str, text: &[u8], namespace: &str, own: bool) {
+    /// `package`: which of `values`. Without it the file belongs to the target itself.
+    fn file(&mut self, file: &str, text: &[u8], namespace: &str, package: Option<usize>) {
         self.size += text.len();
         if self.size > MAX_TARGET {
+            self.partly = true;
             return; // It is refused at the end, and nobody has to read the rest for that.
         }
         let docs = match parse(file, text) {
             Ok(d) => d,
-            Err(e) => return self.errors.push(e),
-        };
-        for doc in docs {
-            if let Err(e) = self.object(file, &doc, namespace, own) {
-                self.errors.push(e);
+            Err(mut e) => {
+                self.partly = true;
+                if let Some(n) = package {
+                    e.what += &self.values[n].quotes(text, e.line);
+                }
+                return self.errors.push((rule::SYNTAX, e));
             }
+        };
+        for mut doc in docs {
+            let (mut bad, mut wrong, mut given) = (vec![], vec![], BTreeMap::new());
+            if let Some(n) = package {
+                let before = MAX_TARGET - self.size;
+                let mut room = before;
+                given = self.values[n].fill(file, &mut doc, &mut room, &mut wrong);
+                // Used up means that something did not go in.
+                self.size += if room == 0 { before + 1 } else { before - room };
+                if self.size > MAX_TARGET {
+                    self.partly = true;
+                    return;
+                }
+            }
+            if let Err(e) = self.object(file, &doc, namespace, package, given, &mut bad) {
+                bad.push(e);
+            }
+            // `{name}` in a wrong place is no name with wrong letters as well.
+            bad.retain(|b| !wrong.iter().any(|w| w.line == b.line));
+            self.errors.extend(wrong.into_iter().chain(bad).map(|e| (rule::OBJECT, e)));
         }
     }
-    fn object(&mut self, file: &str, doc: &Doc, namespace: &str, own: bool) -> Result<(), FileError> {
+    /// Mistakes after which the object is still one go into `bad`.
+    fn object(
+        &mut self,
+        file: &str,
+        doc: &Doc,
+        namespace: &str,
+        package: Option<usize>,
+        given: BTreeMap<String, Vec<Given>>,
+        bad: &mut Vec<FileError>,
+    ) -> Result<(), FileError> {
+        let own = package.is_none();
         let h = Header { file, doc };
-        h.only(&["kind", "name", "spec", "remove", "adopt"])?;
-        let (kind, name) = (h.text("kind")?, h.text("name")?);
+        *bad = h.unknown(&["kind", "name", "spec", "remove", "adopt"]);
+        if doc.value.as_map().is_none() {
+            return Ok(());
+        }
+        let (kind, name) = match (h.text("kind"), h.text("name")) {
+            (Ok(k), Ok(n)) => (k, n),
+            (Err(k), Err(n)) => {
+                bad.push(k);
+                return Err(n);
+            }
+            (Err(e), _) | (_, Err(e)) => return Err(e),
+        };
         if !valid_name(&name) {
-            return Err(
-                h.err("name", format!("`{name}`: a name has small letters, digits and dashes, at most 63"))
+            bad.push(
+                h.err("name", format!("`{name}`: a name has small letters, digits and dashes, at most 63")),
             );
         }
         let spec = match doc.value.get("spec") {
@@ -409,7 +616,26 @@ impl Loader {
                 Err(FileError { file: file.into(), line: doc.line, what })
             }
             Some(e) => {
-                merge(&mut e.d.spec, spec, "spec", &mut e.d.sources);
+                let mentioned = e.package.and_then(|n| self.values[n].mentioned(&spec, "spec"));
+                if let Some((path, name)) = mentioned {
+                    let what = format!(
+                        "{kind}/{name_}: `{{{name}}}` is only text here. A parameter counts in the files of its package: write the value",
+                        name_ = e.d.name
+                    );
+                    let line = doc.line_of_text(&path);
+                    self.idle.push(FileError { file: file.into(), line, what });
+                }
+                let mut idle = vec![];
+                merge(&mut e.d.spec, spec, "spec", &mut e.d.sources, &mut e.d.given, &mut idle);
+                for (path, meant) in idle {
+                    let meant = meant.map(|m| format!(" Did you mean `{m}`?")).unwrap_or_default();
+                    let short = path.strip_prefix("spec.").unwrap_or(&path);
+                    let what = format!(
+                        "{kind}/{name}: `{short}: null` takes nothing away, because the package has no such key.{meant}"
+                    );
+                    let line = sources.get(&path).map_or(doc.line, |s| s.1);
+                    self.idle.push(FileError { file: file.into(), line, what });
+                }
                 e.d.sources.extend(sources);
                 e.own = true;
                 if adopt.is_some() {
@@ -431,23 +657,36 @@ impl Loader {
                     file: file.into(),
                     line: doc.line,
                     sources,
+                    given,
                 };
-                self.found.insert(key, Entry { d, own, removed });
+                self.found.insert(key, Entry { d, package, own, removed });
                 Ok(())
             }
         }
     }
 }
-/// Maps merge by key, everything else is replaced whole. `null` takes a key away.
-fn merge(base: &mut Value, over: Value, at: &str, sources: &mut BTreeMap<String, (String, u32)>) {
+/// Maps merge by key, everything else is replaced whole. `null` takes a key away. `idle`: where there was none,
+/// and which one was probably meant.
+fn merge(
+    base: &mut Value,
+    over: Value,
+    at: &str,
+    sources: &mut BTreeMap<String, (String, u32)>,
+    given: &mut BTreeMap<String, Vec<Given>>,
+    idle: &mut Vec<(String, Option<String>)>,
+) {
     match (base, over) {
         (Value::Map(b), Value::Map(o)) => {
             for (k, v) in o {
                 let p = format!("{at}.{k}");
                 if v == Value::Null {
-                    b.remove(&k);
+                    let inner = format!("{p}.");
+                    given.retain(|k, _| *k != p && !k.starts_with(&inner));
+                    if b.remove(&k).is_none() {
+                        idle.push((p, nearest(&k, b.keys()).cloned()));
+                    }
                 } else if let Some(x) = b.get_mut(&k) {
-                    merge(x, v, &p, sources);
+                    merge(x, v, &p, sources, given, idle);
                 } else {
                     b.insert(k, v);
                 }
@@ -456,6 +695,7 @@ fn merge(base: &mut Value, over: Value, at: &str, sources: &mut BTreeMap<String,
         (b, o) => {
             let inner = format!("{at}.");
             sources.retain(|k, _| !k.starts_with(&inner));
+            given.retain(|k, _| k != at && !k.starts_with(&inner));
             *b = o;
         }
     }
@@ -596,5 +836,37 @@ mod tests {
         let e =
             errors(&[("targets/dev/target.yaml", T), SHOP, ("targets/dev/sub/a.yaml", "kind: A\nname: a\n")]);
         assert!(e.contains("needs a namespace.yaml"), "{e}");
+    }
+
+    /// Whoever checks files hears of every mistake at once, and `load` gives nothing of it away.
+    #[test]
+    fn looks_on_after_a_mistake() {
+        let f = files(&[
+            ("t/target.yaml", &T.replace("packages:\n  - from: packages/shop\n", "")),
+            ("t/a.yaml", "kind: Config\nnaem: a\n---\nkind: Config\nname: B_\nsepc: {}\n"),
+            ("t/b.yaml", "a: [\n"),
+            ("t/c.yaml", "apiVersion: v1\nkind: Config\nname: c\nspec: {empty: true}\n"),
+        ]);
+        let s = look("t", &mut |_| Ok(f.clone()));
+        let text: Vec<String> = s.errors.iter().map(|(r, e)| format!("{r} {e}")).collect();
+        let text = text.join("\n");
+        for want in [
+            "object t/a.yaml:2: `naem` is not known here. Did you mean `name`?",
+            "object t/a.yaml:1: `name` is missing",
+            "object t/a.yaml:5: `B_`: a name has",
+            "object t/a.yaml:6: `sepc` is not known here. Did you mean `spec`?",
+            "syntax t/b.yaml:",
+            "object t/c.yaml:1: `apiVersion` is not known here. An object has",
+        ] {
+            assert!(text.contains(want), "{want} not in\n{text}");
+        }
+        assert!(s.partly && s.objects.iter().any(|o| o.name == "c"));
+        let Read::Broken(e) = load("t", &mut |_| Ok(f.clone())) else { panic!() };
+        assert_eq!(e.len(), s.errors.len());
+        // A target that cannot be read does not hide what is wrong elsewhere.
+        let mut g = f.clone();
+        g.insert("t/target.yaml".into(), "target: x\n".into());
+        let more = look("t", &mut |_| Ok(g.clone()));
+        assert!(more.target.is_none() && more.errors.len() == s.errors.len() + 1, "{more:?}");
     }
 }

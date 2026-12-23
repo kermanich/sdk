@@ -1,5 +1,5 @@
 //! How a machine becomes a node, and where the cores are.
-use crate::{node::Hello, tls::PublicKey};
+use crate::{node::Hello, proof::CloudProof, tls::PublicKey};
 use kermanich_model::Id;
 use serde::{Deserialize, Serialize};
 use std::net::{Ipv4Addr, SocketAddr};
@@ -42,12 +42,21 @@ pub struct JoinRequest {
     pub facts: Hello,
     /// Routes of the machine, to find ranges that overlap with ours.
     pub routes: Vec<String>,
+    /// Of a machine that a group made. Then `secret` and `name` are empty, and the core knows its name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof: Option<CloudProof>,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum JoinAnswer {
     /// Waits for a person who compares this fingerprint of the node's key.
     Pending {
         fingerprint: String,
+        /// Only for a machine of a group: what is still missing.
+        #[serde(default)]
+        why: String,
+        /// The clock of the core, in milliseconds since 1970, for a machine whose own is wrong. 0: not said.
+        #[serde(default)]
+        now: u64,
     },
     Accepted(Box<Accepted>),
     Refused {
@@ -64,11 +73,14 @@ pub struct Accepted {
     /// First address of its range of 256 for copies: `100.64.3.1`.
     pub address: Ipv4Addr,
     pub packet_size: u32,
+    /// `test` for an installation for tests, or empty.
+    #[serde(default)]
+    pub mode: String,
 }
 
 const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 /// The variant for URLs, without padding, so that a double click selects all of it.
-pub(crate) fn base64(b: &[u8]) -> String {
+pub fn base64(b: &[u8]) -> String {
     let mut out = String::new();
     for c in b.chunks(3) {
         let n = c.iter().fold(0u32, |n, b| n << 8 | u32::from(*b)) << (8 * (3 - c.len()));
@@ -76,7 +88,7 @@ pub(crate) fn base64(b: &[u8]) -> String {
     }
     out
 }
-pub(crate) fn unbase64(t: &str) -> Option<Vec<u8>> {
+pub fn unbase64(t: &str) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     for c in t.as_bytes().chunks(4) {
         let mut n = 0u32;

@@ -12,6 +12,7 @@ spec:
       type: {type: text, required: true, max: 40, about: "Such as t4g.small"}
       image: {type: text, required: true, max: 30, about: "An image with the agent, such as ami-0abc…"}
       subnet: {type: text, required: true, max: 200, links: true, about: "Its ID, or `{from: AWS::EC2::Subnet/a}`. It decides the zone."}
-      securityGroups: {type: list, of: {type: text, max: 200, links: true}}
+      role: {type: text, max: 64, about: "Name for a role, one for each group, that kermanich makes for the machines, without any rights. With it they join by themselves; without it each one needs a token and a person."}
+      securityGroups: {type: list, of: {type: text, max: 200, links: true}, about: "Their IDs, or `{from: AWS::EC2::SecurityGroup/a}`. They have to let the machines of kermanich talk to each other."}
       spot: {type: bool, default: true, about: "Spot instances that are stopped, not ended, when AWS takes them back."}
       disk: {type: size, default: 20Gi, about: The disk of the system.}

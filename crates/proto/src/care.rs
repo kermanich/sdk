@@ -17,6 +17,45 @@ pub struct Care {
     /// The order that was taken last.
     #[serde(default)]
     pub work: Option<Work>,
+    /// `None`: this machine is not told of any UPS.
+    #[serde(default)]
+    pub power: Option<Power>,
+}
+
+// ---- the UPS behind the machine ----
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Power {
+    /// `rack1@10.0.0.5:3493`. Machines that say the same hang on the same battery.
+    pub ups: String,
+    /// The last that was known for sure. Silence does not change it.
+    pub is: PowerIs,
+    pub since: u64,
+    /// Percent, and seconds, if the UPS says them.
+    pub charge: Option<u8>,
+    pub runtime: Option<u64>,
+    /// Why nobody knows how it is now.
+    pub silent: Option<String>,
+    /// A member of the store runs here, so this machine goes last.
+    pub member: bool,
+    /// The machine goes down: the step, and whether it is done.
+    pub down: Option<(DownStep, bool)>,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum PowerIs {
+    Unknown,
+    Mains,
+    Battery,
+    /// On battery, and nearly empty.
+    Low,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum DownStep {
+    /// Copies without data of their own end.
+    Programs,
+    /// Databases and the rest.
+    Data,
+    Off,
 }
 
 // ---- updates of the system ----
@@ -66,6 +105,8 @@ pub enum CareOrder {
     Install { id: String, packages: Vec<Package> },
     /// Start again, but only if this is still the boot that is meant.
     Reboot { id: String, boot: String },
+    /// The UPS is nearly empty. There is no way back to an earlier step.
+    Down { step: DownStep },
 }
 
 // ---- hardware ----

@@ -1,0 +1,195 @@
+# One example for each kind. Together they are one target, and a test checks them as such.
+kind: Service
+name: shop
+spec:
+  copies: 3
+  ports:
+    - {port: 80, to: http, protocol: http}
+  pod:
+    containers:
+      main:
+        image: ghcr.io/acme/shop@sha256:3f1c7a5b9d2e4f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8
+        env:
+          LOG_LEVEL: info
+          DB_URI: {from: Postgres/orders, key: uri}
+          PGPASSWORD: {from: Postgres/orders, key: password}
+        ports: {http: 8080}
+        resources: {cpu: 200m, memory: 256Mi}
+        checks:
+          ready: {http: /ready}
+        scratch:
+          /tmp: {size: 256Mi}
+  uses:
+    - {ref: Secret/session, as: SESSION}
+    - {ref: Config/shop, at: /etc/shop}
+---
+kind: Job
+name: report
+spec:
+  schedule: {cron: "30 4 * * *", timeZone: Europe/Berlin}
+  deadline: 30m
+  pod:
+    containers:
+      main:
+        image: ghcr.io/acme/shop@sha256:3f1c7a5b9d2e4f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8
+        args: [report, --yesterday]
+  uses:
+    - {ref: Postgres/orders, as: DB, access: reader}
+---
+kind: Config
+name: shop
+spec:
+  values: {PAGE_SIZE: 50}
+  files:
+    switches.yaml:
+      data: {payByInvoice: false}
+---
+# The value itself comes from `kermanich secret set`, or is made here.
+kind: Secret
+name: session
+spec:
+  source: {generate: {keys: {key: {password: 32}}}}
+  access:
+    - {to: Service/shop}
+---
+kind: Volume
+name: uploads
+spec:
+  size: 20Gi
+  snapshots: {every: 6h, keep: 7d}
+---
+# https://shop.example.com leads to the Service. The name itself has to point to a machine.
+kind: Route
+name: shop
+spec:
+  hosts: [shop.example.com]
+  to: Service/shop
+---
+# Without one there is an Entry on ports 80 and 443 of every machine. These addresses move to another
+# machine when theirs fails.
+kind: Entry
+name: public
+spec:
+  addresses: [192.0.2.80]
+  announce: {l2: {}}
+---
+kind: Postgres
+name: orders
+spec:
+  version: "18"
+  extensions: [pg_trgm]
+---
+kind: StatefulService
+name: search
+spec:
+  copies: 3
+  ports:
+    - {port: 9200, to: http, protocol: http}
+  pod:
+    containers:
+      main:
+        image: ghcr.io/acme/search@sha256:9e8d7c6b5a493827160f5e4d3c2b1a09f8e7d6c5b4a392817060504030201000
+        ports: {http: 9200}
+        env: {NODE_NAME: {self: name}}
+        checks:
+          ready: {tcp: true}
+  volumes:
+    data: {size: 50Gi, mount: /data}
+---
+kind: NodeService
+name: log-shipper
+spec:
+  pod:
+    containers:
+      main:
+        image: ghcr.io/acme/shipper@sha256:1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809
+        env: {MACHINE: {self: node}}
+---
+kind: NetworkPolicy
+name: payments
+spec:
+  allow:
+    - {from: Service/shop, to: outside, port: 443, why: the payment provider}
+---
+# Several workloads act as one party.
+kind: Identity
+name: billing
+---
+# A second name for programs inside of the installation.
+kind: Domain
+name: orders
+spec:
+  dnsName: orders.internal.example
+  to: Service/shop
+---
+# target.yaml needs `aws: {account: …, region: …}` for it.
+kind: Bucket
+name: invoices
+spec:
+  class: aws
+  versions: {keep: 90d}
+---
+# One for the whole installation.
+kind: Telemetry
+name: default
+spec:
+  alerts:
+    to:
+      - {name: chat, webhook: {address: Secret/chat, format: slack}}
+    quiet: {from: "22:00", until: "07:00", zone: Europe/Berlin}
+---
+# `kermanich secret set Secret/chat --key url`
+kind: Secret
+name: chat
+spec:
+  source: {import: {keys: [url]}}
+  access:
+    - {to: Telemetry/default}
+---
+kind: Alert
+name: shop-fails
+spec:
+  about: Service/shop
+  check: {errorRate: {max: 1%}}
+  next: https://wiki.example.com/shop
+---
+# One for the whole installation. Without it no machine is updated or closed by itself.
+kind: Upkeep
+name: default
+spec:
+  health: {close: [memory, disk]}
+  updates:
+    window: {days: [tue, wed], from: "02:00", until: "05:00", zone: Europe/Berlin}
+---
+# target.yaml needs `aws: {account: …, region: …}` for it.
+kind: NodeGroup
+name: workers
+spec:
+  class: aws
+  machines: 3
+  aws:
+    type: t4g.large
+    image: ami-0abcdef1234567890
+    subnet: subnet-0abcdef1234567890
+---
+kind: Workflow
+name: monthly
+spec:
+  inputs: {month: {type: text}}
+  steps:
+    - {id: report, run: {job: Job/report}, deadline: 1h}
+    - {id: look, after: [report], ask: Is the report right?, deadline: 2d}
+---
+kind: TargetSet
+name: shop
+spec:
+  package: packages/shop
+  groups:
+    - {name: test, targets: [targets/test]}
+    - {name: production, targets: [targets/eu, targets/us], policy: pullRequest}
+---
+kind: Promotion
+name: shop
+spec:
+  targets: TargetSet/shop
+  watch: 1h
