@@ -1,0 +1,10 @@
+{
+  "Cluster": {
+    "RetireMembers": {
+      "names": [
+        "shop-109",
+        "shop-110"
+      ]
+    }
+  }
+}

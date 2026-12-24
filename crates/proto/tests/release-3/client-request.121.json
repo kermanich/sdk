@@ -1,0 +1,12 @@
+{
+  "Cluster": {
+    "ChangePerson": {
+      "change": {
+        "Accept": {
+          "code": "shop-6"
+        }
+      },
+      "name": "shop-5"
+    }
+  }
+}

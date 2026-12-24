@@ -98,6 +98,7 @@ The messages are in `proto::cloud`. Only AWS so far.
 | Adoption | `adopt: <identifier>` on an object | the object is taken over as it is. The first plan is empty or an error of ours |
 | `Outcome::Working` | answer of `Perform` | accepted and still running. The same call with the same token continues it |
 | `Next.drift` | answer of `next` | a difference that nobody ordered. Reported; put right only if `InCloud.correct` is set |
+| `Next.fix` | answer of `next`, with `Step::Wait` | what a person can do so that it goes on. Shown by `why` and in the condition. Empty: it goes on by itself |
 
 An engine may remember something as done only after the call is done. A call can be turned away, and then nothing has happened.
 

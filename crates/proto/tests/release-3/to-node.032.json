@@ -1,0 +1,20 @@
+{
+  "Volume": {
+    "closed_for": "01jfk3v8m2000000000000003q",
+    "revision": 113,
+    "volume": "01jfk3v8m2000000000000003g",
+    "want": {
+      "CopyGone": {
+        "from": "Nothing",
+        "mark": {
+          "empty": true,
+          "environment": "01jfk3v8m2000000000000003m",
+          "installation": "shop-114",
+          "number": 118,
+          "pool": "01jfk3v8m2000000000000003k",
+          "volume": "01jfk3v8m2000000000000003n"
+        }
+      }
+    }
+  }
+}

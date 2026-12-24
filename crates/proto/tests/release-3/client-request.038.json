@@ -1,0 +1,16 @@
+{
+  "StartWorkflow": {
+    "inputs": [
+      [
+        "shop-107",
+        "shop-108"
+      ],
+      [
+        "shop-109",
+        "shop-110"
+      ]
+    ],
+    "name": "shop-106",
+    "namespace": "shop-105"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "Welcome": {
+    "format": 9,
+    "history": "shop-5",
+    "identity": "shop-10",
+    "installation": "shop-2",
+    "now": 3,
+    "program": {
+      "format": 8,
+      "name": "shop-7",
+      "release": 6
+    },
+    "protocol": 1,
+    "term": 4
+  }
+}

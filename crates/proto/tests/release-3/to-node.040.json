@@ -1,0 +1,133 @@
+{
+  "Edge": {
+    "allow": [
+      "shop-112",
+      "shop-113"
+    ],
+    "hosts": [
+      {
+        "certificates": [
+          {
+            "chain": "shop-69",
+            "holder": "01jfk3v8m20000000000000026",
+            "hosts": [
+              "shop-65"
+            ],
+            "what": {
+              "namespace": "01jfk3v8m20000000000000022",
+              "secret": "01jfk3v8m20000000000000023",
+              "version": 68
+            }
+          },
+          {
+            "chain": "shop-75",
+            "holder": "01jfk3v8m2000000000000002c",
+            "hosts": [
+              "shop-71"
+            ],
+            "what": {
+              "namespace": "01jfk3v8m20000000000000028",
+              "secret": "01jfk3v8m20000000000000029",
+              "version": 74
+            }
+          }
+        ],
+        "hosts": [
+          "shop-53",
+          "shop-54"
+        ],
+        "http": "Off",
+        "route": "shop-52",
+        "rules": [
+          {
+            "namespace": "shop-59",
+            "path": "shop-55",
+            "port": 57,
+            "service": "01jfk3v8m2000000000000001r",
+            "timeout_ms": 58
+          },
+          {
+            "namespace": "shop-64",
+            "path": "shop-60",
+            "port": 62,
+            "service": "01jfk3v8m2000000000000001x",
+            "timeout_ms": 63
+          }
+        ]
+      },
+      {
+        "certificates": [
+          {
+            "chain": "shop-94",
+            "holder": "01jfk3v8m2000000000000002z",
+            "hosts": [
+              "shop-90"
+            ],
+            "what": {
+              "namespace": "01jfk3v8m2000000000000002v",
+              "secret": "01jfk3v8m2000000000000002w",
+              "version": 93
+            }
+          },
+          {
+            "chain": "shop-100",
+            "holder": "01jfk3v8m20000000000000035",
+            "hosts": [
+              "shop-96"
+            ],
+            "what": {
+              "namespace": "01jfk3v8m20000000000000031",
+              "secret": "01jfk3v8m20000000000000032",
+              "version": 99
+            }
+          }
+        ],
+        "hosts": [
+          "shop-78",
+          "shop-79"
+        ],
+        "http": "Redirect",
+        "route": "shop-77",
+        "rules": [
+          {
+            "namespace": "shop-84",
+            "path": "shop-80",
+            "port": 82,
+            "service": "01jfk3v8m2000000000000002h",
+            "timeout_ms": 83
+          },
+          {
+            "namespace": "shop-89",
+            "path": "shop-85",
+            "port": 87,
+            "service": "01jfk3v8m2000000000000002p",
+            "timeout_ms": 88
+          }
+        ]
+      }
+    ],
+    "http_port": 50,
+    "https_port": 51,
+    "proofs": [
+      {
+        "host": "shop-106",
+        "text": "shop-108",
+        "token": "shop-107"
+      },
+      {
+        "host": "shop-109",
+        "text": "shop-111",
+        "token": "shop-110"
+      }
+    ],
+    "revision": 49,
+    "roots": "shop-105",
+    "tracing": {
+      "host": "shop-102",
+      "http": true,
+      "port": 103,
+      "sample": 104,
+      "tls": true
+    }
+  }
+}

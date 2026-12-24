@@ -1,0 +1,28 @@
+{
+  "Plan": [
+    {
+      "action": "None",
+      "after": "Null",
+      "before": "Null",
+      "certainty": "Exact",
+      "downtime_seconds": 54,
+      "loss": "Data",
+      "object": "shop-51",
+      "path": "shop-52",
+      "why": "shop-53"
+    },
+    {
+      "action": "Create",
+      "after": "Null",
+      "before": "Null",
+      "certainty": "Estimated",
+      "downtime_seconds": 58,
+      "loss": {
+        "Named": "shop-59"
+      },
+      "object": "shop-55",
+      "path": "shop-56",
+      "why": "shop-57"
+    }
+  ]
+}

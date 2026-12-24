@@ -1,0 +1,67 @@
+{
+  "definition": {
+    "Text": "shop-67"
+  },
+  "home": "shop-70",
+  "id": "shop-65",
+  "inputs": {
+    "Bytes": [
+      68,
+      69
+    ]
+  },
+  "number": 73,
+  "phase": "Cancelled",
+  "requests": [
+    {
+      "ask": {
+        "raisePin": {
+          "commit": "shop-80",
+          "package": "shop-79",
+          "policy": "shop-83",
+          "repository": "shop-78",
+          "targets": [
+            "shop-81",
+            "shop-82"
+          ]
+        }
+      },
+      "askedAt": 84,
+      "deadline": 85,
+      "number": 74,
+      "outcome": "Planned",
+      "step": "shop-75",
+      "to": [
+        "shop-76",
+        "shop-77"
+      ]
+    },
+    {
+      "ask": {
+        "raisePin": {
+          "commit": "shop-92",
+          "package": "shop-91",
+          "policy": "shop-95",
+          "repository": "shop-90",
+          "targets": [
+            "shop-93",
+            "shop-94"
+          ]
+        }
+      },
+      "askedAt": 96,
+      "deadline": 97,
+      "number": 86,
+      "outcome": "Planned",
+      "step": "shop-87",
+      "to": [
+        "shop-88",
+        "shop-89"
+      ]
+    }
+  ],
+  "started": 98,
+  "term": 71,
+  "text": "shop-72",
+  "what": "shop-66"
+}

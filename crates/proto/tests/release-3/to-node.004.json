@@ -1,0 +1,116 @@
+{
+  "Network": {
+    "allows": [
+      {
+        "because": "shop-75",
+        "from": {
+          "Workload": "01jfk3v8m20000000000000029"
+        },
+        "port": 74,
+        "to": "AnyWorkload",
+        "udp": true
+      },
+      {
+        "because": "shop-78",
+        "from": "Outside",
+        "port": 77,
+        "to": {
+          "Addresses": "shop-76"
+        },
+        "udp": true
+      }
+    ],
+    "copies": [
+      {
+        "address": "61.62.63.64",
+        "copy": "01jfk3v8m2000000000000001v",
+        "node": "01jfk3v8m2000000000000001w",
+        "workload": "01jfk3v8m20000000000000021"
+      },
+      {
+        "address": "68.69.70.71",
+        "copy": "01jfk3v8m20000000000000022",
+        "node": "01jfk3v8m20000000000000023",
+        "workload": "01jfk3v8m20000000000000028"
+      }
+    ],
+    "enforce": true,
+    "host": [
+      {
+        "because": "shop-108",
+        "from": [
+          "shop-106",
+          "shop-107"
+        ],
+        "port": 105,
+        "udp": true
+      },
+      {
+        "because": "shop-112",
+        "from": [
+          "shop-110",
+          "shop-111"
+        ],
+        "port": 109,
+        "udp": true
+      }
+    ],
+    "names": [
+      {
+        "addresses": [
+          "88.89.90.91",
+          "92.93.94.95"
+        ],
+        "name": "shop-87"
+      },
+      {
+        "addresses": [
+          "97.98.99.100",
+          "101.102.103.104"
+        ],
+        "name": "shop-96"
+      }
+    ],
+    "on_purpose_empty": true,
+    "packet_size": 18,
+    "peers": [
+      {
+        "address": "27.28.29.30",
+        "endpoint": "22.23.24.25:26",
+        "key": "shop-21",
+        "lasting": [
+          "31.32.33.34",
+          "35.36.37.38"
+        ],
+        "name": "shop-20",
+        "node": "01jfk3v8m2000000000000000k"
+      },
+      {
+        "address": "47.48.49.50",
+        "endpoint": "42.43.44.45:46",
+        "key": "shop-41",
+        "lasting": [
+          "51.52.53.54",
+          "55.56.57.58"
+        ],
+        "name": "shop-40",
+        "node": "01jfk3v8m20000000000000017"
+      }
+    ],
+    "revision": 17,
+    "ways_out": [
+      {
+        "because": "shop-82",
+        "from": "01jfk3v8m2000000000000002f",
+        "host": "shop-80",
+        "port": 81
+      },
+      {
+        "because": "shop-86",
+        "from": "01jfk3v8m2000000000000002k",
+        "host": "shop-84",
+        "port": 85
+      }
+    ]
+  }
+}

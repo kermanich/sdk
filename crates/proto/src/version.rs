@@ -28,7 +28,8 @@ const DOCS: &str = "https://kermanich.github.io/docs";
 /// word is refused, or waits, until the store has this format (`words`, and `View::format()` in the core).
 ///
 /// 3: roles, volumes and databases with backups, histories, past databases, captures and pools (after core 67ed8e2).
-pub const FORMAT: u32 = 3;
+/// 4: one signature for a whole plan, and what the first role takes away (after core 100f41d).
+pub const FORMAT: u32 = 4;
 
 /// What a program says about itself. From one that says nothing it is the first release.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

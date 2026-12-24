@@ -1,0 +1,29 @@
+{
+  "Cluster": {
+    "Adoption": {
+      "backups": 79,
+      "bytes": 80,
+      "databases": [
+        "shop-77",
+        "shop-78"
+      ],
+      "deleted": 72,
+      "files": "shop-85",
+      "made": 71,
+      "namespace": "shop-69",
+      "new": "01jfk3v8m20000000000000029",
+      "new_made": 74,
+      "newest": 82,
+      "old": "01jfk3v8m20000000000000026",
+      "oldest": 81,
+      "readers": [
+        "shop-83",
+        "shop-84"
+      ],
+      "volumes": [
+        "shop-75",
+        "shop-76"
+      ]
+    }
+  }
+}

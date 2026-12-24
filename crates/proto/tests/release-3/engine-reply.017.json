@@ -1,0 +1,47 @@
+{
+  "Next": {
+    "connection": {
+      "default_role": "shop-86",
+      "roles": {
+        "shop-80": {
+          "shop-81": "Null",
+          "shop-82": "Null"
+        },
+        "shop-83": {
+          "shop-84": "Null",
+          "shop-85": "Null"
+        }
+      }
+    },
+    "drift": [
+      {
+        "by": "shop-89",
+        "correctable": true,
+        "found": "Null",
+        "path": "shop-87",
+        "since": 88,
+        "wanted": "Null"
+      },
+      {
+        "by": "shop-92",
+        "correctable": true,
+        "found": "Null",
+        "path": "shop-90",
+        "since": 91,
+        "wanted": "Null"
+      }
+    ],
+    "engine_state": "Null",
+    "status": "Null",
+    "step": {
+      "Ask": {
+        "answers": [
+          "shop-78",
+          "shop-79"
+        ],
+        "code": "shop-76",
+        "question": "shop-77"
+      }
+    }
+  }
+}

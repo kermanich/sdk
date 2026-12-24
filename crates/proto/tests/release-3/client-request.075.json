@@ -1,0 +1,8 @@
+{
+  "Cluster": {
+    "HandOverTo": {
+      "name": "shop-111",
+      "plan": true
+    }
+  }
+}

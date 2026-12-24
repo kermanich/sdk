@@ -1,0 +1,9 @@
+{
+  "Cluster": {
+    "BackupKeys": {
+      "label": "shop-22",
+      "member": "shop-23",
+      "namespace": "shop-21"
+    }
+  }
+}

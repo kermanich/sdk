@@ -1,0 +1,9 @@
+{
+  "RetireMember": {
+    "address": "shop-81",
+    "up": [
+      "shop-82",
+      "shop-83"
+    ]
+  }
+}

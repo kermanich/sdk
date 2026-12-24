@@ -1,0 +1,14 @@
+{
+  "Copy": {
+    "from": {
+      "namespace": "01jfk3v8m2000000000000000d",
+      "secret": "01jfk3v8m2000000000000000e",
+      "version": 15
+    },
+    "to": {
+      "namespace": "01jfk3v8m2000000000000000g",
+      "secret": "01jfk3v8m2000000000000000h",
+      "version": 18
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "Cluster": {
+    "WentAlone": {
+      "member": "shop-118",
+      "missing": [
+        "shop-119",
+        "shop-120"
+      ],
+      "reason": "shop-1"
+    }
+  }
+}

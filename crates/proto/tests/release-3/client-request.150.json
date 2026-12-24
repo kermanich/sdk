@@ -1,0 +1,10 @@
+{
+  "Env": {
+    "Take": {
+      "for_ms": 82,
+      "namespace": "shop-79",
+      "pool": "shop-80",
+      "request": "shop-81"
+    }
+  }
+}

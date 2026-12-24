@@ -1,0 +1,29 @@
+{
+  "Volume": {
+    "closed_for": "01jfk3v8m20000000000000030",
+    "revision": 84,
+    "volume": "01jfk3v8m2000000000000002k",
+    "want": {
+      "Copy": {
+        "bytes": 90,
+        "filesystem": "shop-91",
+        "first": true,
+        "from": "Nothing",
+        "gone_below": 95,
+        "key": {
+          "namespace": "01jfk3v8m2000000000000002w",
+          "secret": "01jfk3v8m2000000000000002x",
+          "version": 94
+        },
+        "mark": {
+          "empty": true,
+          "environment": "01jfk3v8m2000000000000002q",
+          "installation": "shop-85",
+          "number": 89,
+          "pool": "01jfk3v8m2000000000000002p",
+          "volume": "01jfk3v8m2000000000000002r"
+        }
+      }
+    }
+  }
+}

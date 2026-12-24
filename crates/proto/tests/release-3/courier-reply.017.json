@@ -1,0 +1,11 @@
+{
+  "Standing": {
+    "active": true,
+    "applied": 43,
+    "led": true,
+    "votes": [
+      "shop-44",
+      "shop-45"
+    ]
+  }
+}

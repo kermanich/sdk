@@ -1,0 +1,45 @@
+{
+  "Volume": {
+    "closed_for": "01jfk3v8m20000000000000007",
+    "revision": 105,
+    "volume": "01jfk3v8m20000000000000038",
+    "want": {
+      "Exists": {
+        "anew": "01jfk3v8m20000000000000006",
+        "backup": {
+          "files": 5,
+          "key": {
+            "namespace": "01jfk3v8m20000000000000002",
+            "secret": "01jfk3v8m20000000000000003",
+            "version": 4
+          },
+          "number": 120,
+          "snapshot": "shop-1",
+          "volume": "01jfk3v8m2000000000000003q"
+        },
+        "bytes": 106,
+        "filesystem": "shop-107",
+        "first": true,
+        "from": {
+          "at": 115,
+          "key": {
+            "namespace": "01jfk3v8m2000000000000003m",
+            "secret": "01jfk3v8m2000000000000003n",
+            "version": 118
+          },
+          "volume": "01jfk3v8m2000000000000003j"
+        },
+        "key": {
+          "namespace": "01jfk3v8m2000000000000003c",
+          "secret": "01jfk3v8m2000000000000003d",
+          "version": 110
+        },
+        "snapshots": {
+          "every": 111,
+          "keep": 112
+        },
+        "take": 113
+      }
+    }
+  }
+}

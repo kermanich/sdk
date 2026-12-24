@@ -1,0 +1,61 @@
+{
+  "Volume": {
+    "closed_for": "01jfk3v8m20000000000000010",
+    "revision": 1,
+    "volume": "01jfk3v8m2000000000000003r",
+    "want": {
+      "Image": {
+        "anew": "01jfk3v8m2000000000000000z",
+        "backup": {
+          "files": 30,
+          "key": {
+            "namespace": "01jfk3v8m2000000000000000v",
+            "secret": "01jfk3v8m2000000000000000w",
+            "version": 29
+          },
+          "number": 25,
+          "snapshot": "shop-26",
+          "volume": "01jfk3v8m2000000000000000r"
+        },
+        "bytes": 11,
+        "filesystem": "shop-12",
+        "first": true,
+        "from": {
+          "at": 20,
+          "key": {
+            "namespace": "01jfk3v8m2000000000000000n",
+            "secret": "01jfk3v8m2000000000000000p",
+            "version": 23
+          },
+          "volume": "01jfk3v8m2000000000000000k"
+        },
+        "is": {
+          "cluster": "shop-2",
+          "login": {
+            "namespace": "01jfk3v8m20000000000000008",
+            "secret": "01jfk3v8m20000000000000009",
+            "version": 10
+          },
+          "monitors": [
+            "shop-3",
+            "shop-4"
+          ],
+          "pool": "shop-5",
+          "space": "shop-6",
+          "user": "shop-7"
+        },
+        "key": {
+          "namespace": "01jfk3v8m2000000000000000d",
+          "secret": "01jfk3v8m2000000000000000e",
+          "version": 15
+        },
+        "over": "Off",
+        "snapshots": {
+          "every": 16,
+          "keep": 17
+        },
+        "take": 18
+      }
+    }
+  }
+}

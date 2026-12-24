@@ -1,0 +1,74 @@
+{
+  "Env": {
+    "Captures": [
+      {
+        "began": 115,
+        "by": "shop-114",
+        "commit": "shop-117",
+        "disks": [
+          {
+            "bytes": 120,
+            "label": "shop-118",
+            "machine": "shop-119"
+          },
+          {
+            "bytes": 3,
+            "label": "shop-1",
+            "machine": "shop-2"
+          }
+        ],
+        "ended": 116,
+        "killed": [
+          "shop-8",
+          "shop-9"
+        ],
+        "name": "shop-113",
+        "namespace": "shop-112",
+        "stage": "Stopping",
+        "stops": [
+          "shop-4",
+          "shop-5"
+        ],
+        "why": "shop-10",
+        "without": [
+          "shop-6",
+          "shop-7"
+        ]
+      },
+      {
+        "began": 14,
+        "by": "shop-13",
+        "commit": "shop-16",
+        "disks": [
+          {
+            "bytes": 19,
+            "label": "shop-17",
+            "machine": "shop-18"
+          },
+          {
+            "bytes": 22,
+            "label": "shop-20",
+            "machine": "shop-21"
+          }
+        ],
+        "ended": 15,
+        "killed": [
+          "shop-27",
+          "shop-28"
+        ],
+        "name": "shop-12",
+        "namespace": "shop-11",
+        "stage": "Closing",
+        "stops": [
+          "shop-23",
+          "shop-24"
+        ],
+        "why": "shop-29",
+        "without": [
+          "shop-25",
+          "shop-26"
+        ]
+      }
+    ]
+  }
+}

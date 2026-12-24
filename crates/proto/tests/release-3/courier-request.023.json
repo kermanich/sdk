@@ -1,0 +1,19 @@
+{
+  "SignPage": {
+    "authority": {
+      "namespace": "01jfk3v8m20000000000000038",
+      "secret": "01jfk3v8m20000000000000039",
+      "version": 106
+    },
+    "days": 112,
+    "hosts": [
+      "shop-110",
+      "shop-111"
+    ],
+    "what": {
+      "namespace": "01jfk3v8m2000000000000003b",
+      "secret": "01jfk3v8m2000000000000003c",
+      "version": 109
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "Cluster": {
+    "CheckBackups": {
+      "label": "shop-20",
+      "namespace": "shop-19"
+    }
+  }
+}

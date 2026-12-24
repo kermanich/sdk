@@ -1,0 +1,99 @@
+{
+  "Objects": {
+    "objects": [
+      {
+        "namespace": "shop-96",
+        "object": {
+          "conditions": [
+            {
+              "answer": "Yes",
+              "fix": "shop-115",
+              "name": "shop-112",
+              "reason": "shop-113",
+              "since": 116,
+              "text": "shop-114"
+            },
+            {
+              "answer": "No",
+              "fix": "shop-120",
+              "name": "shop-117",
+              "reason": "shop-118",
+              "since": 1,
+              "text": "shop-119"
+            }
+          ],
+          "created": 3,
+          "definition": "shop-99",
+          "engine_state": "Null",
+          "id": "01jfk3v8m20000000000000031",
+          "kind": "shop-98",
+          "name": "shop-101",
+          "namespace": "01jfk3v8m20000000000000034",
+          "origin": {
+            "by": "shop-107",
+            "commit": "shop-104",
+            "file": "shop-105",
+            "line": 106,
+            "target": "01jfk3v8m20000000000000037"
+          },
+          "owner": "01jfk3v8m20000000000000036",
+          "revision": 2,
+          "spec": {
+            "Secret": {
+              "key": "shop-110",
+              "secret": "01jfk3v8m2000000000000003c",
+              "version": 109
+            }
+          },
+          "spec_version": 111,
+          "state": "Wanted",
+          "status": "Null"
+        }
+      },
+      {
+        "namespace": "shop-4",
+        "object": {
+          "conditions": [
+            {
+              "answer": "Unknown",
+              "fix": "shop-20",
+              "name": "shop-17",
+              "reason": "shop-18",
+              "since": 21,
+              "text": "shop-19"
+            },
+            {
+              "answer": "Yes",
+              "fix": "shop-25",
+              "name": "shop-22",
+              "reason": "shop-23",
+              "since": 26,
+              "text": "shop-24"
+            }
+          ],
+          "created": 28,
+          "definition": "shop-7",
+          "engine_state": "Null",
+          "id": "01jfk3v8m20000000000000005",
+          "kind": "shop-6",
+          "name": "shop-9",
+          "namespace": "01jfk3v8m20000000000000008",
+          "origin": {
+            "by": "shop-15",
+            "commit": "shop-12",
+            "file": "shop-13",
+            "line": 14,
+            "target": "01jfk3v8m2000000000000000b"
+          },
+          "owner": "01jfk3v8m2000000000000000a",
+          "revision": 27,
+          "spec": "Null",
+          "spec_version": 16,
+          "state": "Retiring",
+          "status": "Null"
+        }
+      }
+    ],
+    "revision": 95
+  }
+}

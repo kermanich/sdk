@@ -1,0 +1,19 @@
+{
+  "Care": {
+    "Fetch": {
+      "id": "shop-33",
+      "packages": [
+        {
+          "from": "shop-35",
+          "name": "shop-34",
+          "to": "shop-36"
+        },
+        {
+          "from": "shop-38",
+          "name": "shop-37",
+          "to": "shop-39"
+        }
+      ]
+    }
+  }
+}

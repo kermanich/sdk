@@ -1,0 +1,22 @@
+{
+  "Cluster": {
+    "BackupChore": {
+      "id": "01jfk3v8m2000000000000002q",
+      "key": {
+        "namespace": "01jfk3v8m2000000000000002h",
+        "secret": "01jfk3v8m2000000000000002j",
+        "version": 83
+      },
+      "node": "01jfk3v8m2000000000000002m",
+      "number": 80,
+      "place": "shop-89",
+      "read": [
+        "shop-85",
+        "shop-86"
+      ],
+      "since": 88,
+      "volume": "01jfk3v8m2000000000000002f",
+      "what": "End"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "Env": {
+    "Reset": {
+      "environment": "shop-85",
+      "give": true
+    }
+  }
+}

@@ -448,6 +448,10 @@ pub struct AccountUse {
     /// Types of these objects. A core from before does not say them.
     #[serde(default)]
     pub kinds: std::collections::BTreeSet<String>,
+    /// Commands for the shares that its namespaces lack. As long as there is one, nothing is changed there. A core from
+    /// before does not say them.
+    #[serde(default)]
+    pub missing: Vec<String>,
 }
 /// Something outside with our mark that no object knows. Only reported.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

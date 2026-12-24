@@ -1,0 +1,30 @@
+{
+  "Cluster": {
+    "BackupChoreDone": {
+      "found": [
+        {
+          "at": 12,
+          "bytes": 14,
+          "files": 13,
+          "id": "shop-11"
+        },
+        {
+          "at": 16,
+          "bytes": 18,
+          "files": 17,
+          "id": "shop-15"
+        }
+      ],
+      "id": "01jfk3v8m2000000000000000a",
+      "number": 7,
+      "taken": true,
+      "there": {
+        "Ok": [
+          "shop-8",
+          "shop-9"
+        ]
+      },
+      "volume": "01jfk3v8m20000000000000006"
+    }
+  }
+}

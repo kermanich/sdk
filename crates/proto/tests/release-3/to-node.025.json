@@ -1,0 +1,21 @@
+{
+  "Volume": {
+    "closed_for": "01jfk3v8m2000000000000000q",
+    "revision": 15,
+    "volume": "01jfk3v8m2000000000000000e",
+    "want": {
+      "Attached": {
+        "anew": "01jfk3v8m2000000000000000p",
+        "bytes": 17,
+        "disk": "shop-16",
+        "filesystem": "shop-18",
+        "first": true,
+        "key": {
+          "namespace": "01jfk3v8m2000000000000000k",
+          "secret": "01jfk3v8m2000000000000000m",
+          "version": 21
+        }
+      }
+    }
+  }
+}

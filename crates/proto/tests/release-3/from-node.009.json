@@ -1,0 +1,14 @@
+{
+  "Backup": {
+    "end": {
+      "Ok": {
+        "bytes": 18,
+        "files": 17,
+        "sent": 19,
+        "snapshot": "shop-16",
+        "took_ms": 20
+      }
+    },
+    "run": "01jfk3v8m2000000000000000f"
+  }
+}

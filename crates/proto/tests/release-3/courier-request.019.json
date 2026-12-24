@@ -1,0 +1,10 @@
+{
+  "SigningRequest": {
+    "name": "shop-95",
+    "what": {
+      "namespace": "01jfk3v8m2000000000000002w",
+      "secret": "01jfk3v8m2000000000000002x",
+      "version": 94
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "BackupFile": {
+    "ask": {
+      "Read": {
+        "file": {
+          "kind": "Data",
+          "name": "shop-26"
+        },
+        "from": 27,
+        "to": 28
+      }
+    },
+    "node": "01jfk3v8m2000000000000000q",
+    "number": 25,
+    "volume": "01jfk3v8m2000000000000000r"
+  }
+}

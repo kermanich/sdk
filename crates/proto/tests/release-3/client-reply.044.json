@@ -1,0 +1,24 @@
+{
+  "Cluster": {
+    "BackupKeys": [
+      {
+        "key": {
+          "namespace": "01jfk3v8m2000000000000002r",
+          "secret": "01jfk3v8m2000000000000002s",
+          "version": 90
+        },
+        "number": 87,
+        "volume": "01jfk3v8m2000000000000002p"
+      },
+      {
+        "key": {
+          "namespace": "01jfk3v8m2000000000000002x",
+          "secret": "01jfk3v8m2000000000000002y",
+          "version": 95
+        },
+        "number": 92,
+        "volume": "01jfk3v8m2000000000000002v"
+      }
+    ]
+  }
+}

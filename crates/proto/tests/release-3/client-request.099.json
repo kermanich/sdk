@@ -1,0 +1,7 @@
+{
+  "Cluster": {
+    "Limits": {
+      "namespace": "shop-90"
+    }
+  }
+}

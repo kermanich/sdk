@@ -1,0 +1,10 @@
+{
+  "Cluster": {
+    "NewAuthority": {
+      "only": [
+        "shop-96",
+        "shop-97"
+      ]
+    }
+  }
+}

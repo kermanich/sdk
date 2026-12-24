@@ -140,10 +140,10 @@ pub enum PersonChange {
     Accept {
         code: String,
     },
-    /// Signed out at once, and cannot sign in.
+    /// Signed out at once, and nothing lets them in: no sign-in, no key, no role.
     Block,
     Unblock,
-    /// Forgets them. With a role by a group they come back as somebody new.
+    /// Forgets them and their keys. With a role by a group they come back as somebody new.
     Remove,
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -153,6 +153,21 @@ pub struct PeopleView {
     pub wrong: Option<String>,
     pub people: Vec<PersonView>,
     pub waiting: Vec<WaitingView>,
+    /// Only in the answer to `Block` and `Remove`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stopped: Option<Stopped>,
+}
+/// With what somebody came in until now, and what is left.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Stopped {
+    pub person: String,
+    /// Browsers and computers that were signed in.
+    pub sessions: u64,
+    pub computers: u64,
+    /// The fingerprints of their keys.
+    pub keys: Vec<String>,
+    /// There is an approver of this name. What that key signs still counts.
+    pub approver: bool,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PersonView {

@@ -1,0 +1,15 @@
+{
+  "Mac": {
+    "algorithm": "shop-2",
+    "object": "01jfk3v8m20000000000000001",
+    "text": [
+      3,
+      4
+    ],
+    "what": {
+      "namespace": "01jfk3v8m2000000000000003p",
+      "secret": "01jfk3v8m2000000000000003q",
+      "version": 120
+    }
+  }
+}

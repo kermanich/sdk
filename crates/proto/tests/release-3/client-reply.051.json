@@ -1,0 +1,49 @@
+{
+  "Cluster": {
+    "Format": {
+      "behind": [
+        "shop-78",
+        "shop-79"
+      ],
+      "members": [
+        {
+          "address": "shop-63",
+          "applied": [
+            64,
+            65
+          ],
+          "id": 62,
+          "leads": true,
+          "name": "shop-61",
+          "program": {
+            "format": 68,
+            "name": "shop-67",
+            "release": 66
+          },
+          "secrets": {
+            "Behind": 69
+          },
+          "votes": true
+        },
+        {
+          "address": "shop-72",
+          "applied": [
+            73,
+            74
+          ],
+          "id": 71,
+          "leads": true,
+          "name": "shop-70",
+          "program": {
+            "format": 77,
+            "name": "shop-76",
+            "release": 75
+          },
+          "secrets": "Silent",
+          "votes": true
+        }
+      ],
+      "now": 60
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "Bill": {
+    "days": [
+      {
+        "date": "shop-99",
+        "estimated": true,
+        "services": [
+          [
+            "shop-100",
+            101
+          ],
+          [
+            "shop-102",
+            103
+          ]
+        ]
+      },
+      {
+        "date": "shop-104",
+        "estimated": true,
+        "services": [
+          [
+            "shop-105",
+            106
+          ],
+          [
+            "shop-107",
+            108
+          ]
+        ]
+      }
+    ]
+  }
+}

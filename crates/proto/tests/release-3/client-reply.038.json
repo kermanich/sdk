@@ -1,0 +1,40 @@
+{
+  "Cluster": {
+    "Members": [
+      {
+        "address": "shop-32",
+        "applied": [
+          33,
+          34
+        ],
+        "id": 31,
+        "leads": true,
+        "name": "shop-30",
+        "program": {
+          "format": 37,
+          "name": "shop-36",
+          "release": 35
+        },
+        "secrets": "Whole",
+        "votes": true
+      },
+      {
+        "address": "shop-40",
+        "applied": [
+          41,
+          42
+        ],
+        "id": 39,
+        "leads": true,
+        "name": "shop-38",
+        "program": {
+          "format": 45,
+          "name": "shop-44",
+          "release": 43
+        },
+        "secrets": "NoVote",
+        "votes": true
+      }
+    ]
+  }
+}

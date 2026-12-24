@@ -1,0 +1,62 @@
+{
+  "definition": "Null",
+  "home": "shop-3",
+  "id": "shop-1",
+  "inputs": {
+    "Bool": true
+  },
+  "number": 6,
+  "phase": "Planned",
+  "requests": [
+    {
+      "ask": {
+        "raisePin": {
+          "commit": "shop-13",
+          "package": "shop-12",
+          "policy": "shop-16",
+          "repository": "shop-11",
+          "targets": [
+            "shop-14",
+            "shop-15"
+          ]
+        }
+      },
+      "askedAt": 17,
+      "deadline": 18,
+      "number": 7,
+      "outcome": "WaitsForPerson",
+      "step": "shop-8",
+      "to": [
+        "shop-9",
+        "shop-10"
+      ]
+    },
+    {
+      "ask": {
+        "healthy": {
+          "commit": "shop-25",
+          "forMs": 28,
+          "package": "shop-24",
+          "repository": "shop-23",
+          "targets": [
+            "shop-26",
+            "shop-27"
+          ]
+        }
+      },
+      "askedAt": 29,
+      "deadline": 30,
+      "number": 19,
+      "outcome": "Running",
+      "step": "shop-20",
+      "to": [
+        "shop-21",
+        "shop-22"
+      ]
+    }
+  ],
+  "started": 31,
+  "term": 4,
+  "text": "shop-5",
+  "what": "shop-2"
+}

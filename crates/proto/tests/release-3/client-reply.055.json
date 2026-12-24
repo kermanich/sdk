@@ -1,0 +1,30 @@
+{
+  "Cluster": {
+    "Limits": [
+      {
+        "by": "shop-3",
+        "most": {
+          "Cpu": 119,
+          "Memory": 120
+        },
+        "namespace": "shop-118",
+        "since": 4,
+        "taken": {
+          "Copies": 2,
+          "Disk": 1
+        }
+      },
+      {
+        "by": "shop-10",
+        "most": {
+          "Cpu": 7
+        },
+        "namespace": "shop-5",
+        "since": 11,
+        "taken": {
+          "Cpu": 9
+        }
+      }
+    ]
+  }
+}

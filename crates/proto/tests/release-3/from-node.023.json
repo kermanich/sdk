@@ -1,0 +1,15 @@
+{
+  "Copy": {
+    "address": "113.114.115.116",
+    "at": 2,
+    "copy": "01jfk3v8m2000000000000003f",
+    "exit_code": 118,
+    "last_output": "shop-1",
+    "phase": "Gone",
+    "ready": true,
+    "reason": "shop-119",
+    "restarts": 117,
+    "revision": 112,
+    "text": "shop-120"
+  }
+}

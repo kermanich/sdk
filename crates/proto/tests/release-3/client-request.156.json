@@ -1,0 +1,29 @@
+{
+  "Env": {
+    "Patch": {
+      "for_ms": 99,
+      "plan": true,
+      "what": {
+        "Files": {
+          "files": [
+            [
+              "shop-92",
+              [
+                93,
+                94
+              ]
+            ],
+            [
+              "shop-95",
+              [
+                96,
+                97
+              ]
+            ]
+          ],
+          "target": "shop-98"
+        }
+      }
+    }
+  }
+}

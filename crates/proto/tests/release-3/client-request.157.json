@@ -1,0 +1,30 @@
+{
+  "Env": {
+    "Patch": {
+      "for_ms": 108,
+      "plan": true,
+      "what": {
+        "Into": {
+          "environment": "shop-107",
+          "files": [
+            [
+              "shop-100",
+              [
+                101,
+                102
+              ]
+            ],
+            [
+              "shop-103",
+              [
+                104,
+                105
+              ]
+            ]
+          ],
+          "target": "shop-106"
+        }
+      }
+    }
+  }
+}

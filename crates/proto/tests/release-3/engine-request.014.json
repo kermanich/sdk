@@ -1,0 +1,104 @@
+{
+  "Vouch": {
+    "cloud": {
+      "correct": true,
+      "credential": {
+        "expires": 32,
+        "key_id": "shop-31",
+        "name": "shop-33",
+        "secret": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "session": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ]
+      },
+      "manage": true,
+      "place": {
+        "account": "shop-28",
+        "cloud": "shop-27",
+        "region": "shop-29"
+      },
+      "target": "shop-30",
+      "urgency": "InProgress"
+    },
+    "proof": {
+      "cloud": "shop-34",
+      "group": "shop-36",
+      "headers": [
+        [
+          "shop-38",
+          "shop-39"
+        ],
+        [
+          "shop-40",
+          "shop-41"
+        ]
+      ],
+      "installation": "shop-35",
+      "region": "shop-37"
+    }
+  }
+}

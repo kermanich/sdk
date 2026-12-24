@@ -1,0 +1,12 @@
+{
+  "Take": {
+    "api": "shop-23",
+    "calls": 24,
+    "place": {
+      "account": "shop-21",
+      "cloud": "shop-20",
+      "region": "shop-22"
+    },
+    "urgency": "Drift"
+  }
+}

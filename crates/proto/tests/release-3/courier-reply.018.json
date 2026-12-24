@@ -1,0 +1,19 @@
+{
+  "BackupFile": {
+    "ca": "shop-53",
+    "headers": [
+      [
+        "shop-49",
+        "shop-50"
+      ],
+      [
+        "shop-51",
+        "shop-52"
+      ]
+    ],
+    "host": "shop-47",
+    "method": "shop-46",
+    "target": "shop-48",
+    "tls": true
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "Env": {
+    "Patch": {
+      "for_ms": 117,
+      "plan": true,
+      "what": {
+        "Fields": {
+          "label": "shop-110",
+          "namespace": "shop-109",
+          "set": [
+            [
+              [
+                "shop-111",
+                "shop-112"
+              ],
+              {
+                "Int": 113
+              }
+            ],
+            [
+              [
+                "shop-114",
+                "shop-115"
+              ],
+              {
+                "Decimal": "shop-116"
+              }
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "Cluster": {
+    "SetLimit": {
+      "change": {
+        "Copies": 47,
+        "Disk": 46
+      },
+      "namespace": "shop-45"
+    }
+  }
+}

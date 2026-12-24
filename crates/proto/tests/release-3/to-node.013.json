@@ -1,0 +1,108 @@
+{
+  "Services": {
+    "on_purpose_empty": true,
+    "revision": 9,
+    "services": [
+      {
+        "address": "13.14.15.16",
+        "id": "01jfk3v8m2000000000000000a",
+        "names": [
+          "shop-11",
+          "shop-12"
+        ],
+        "no_targets_because": "shop-37",
+        "ports": [
+          {
+            "port": 17,
+            "protocol": "shop-18",
+            "targets": [
+              {
+                "address": "20.21.22.23",
+                "copy": "01jfk3v8m2000000000000000k",
+                "node": "01jfk3v8m2000000000000000t",
+                "port": 24,
+                "version": "shop-25"
+              }
+            ],
+            "udp": true
+          },
+          {
+            "port": 27,
+            "protocol": "shop-28",
+            "targets": [
+              {
+                "address": "30.31.32.33",
+                "copy": "01jfk3v8m2000000000000000x",
+                "node": "01jfk3v8m20000000000000014",
+                "port": 34,
+                "version": "shop-35"
+              }
+            ],
+            "udp": true
+          }
+        ],
+        "same_node_only": true,
+        "split": [
+          {
+            "version": "shop-38",
+            "weight": 39
+          },
+          {
+            "version": "shop-40",
+            "weight": 41
+          }
+        ]
+      },
+      {
+        "address": "45.46.47.48",
+        "id": "01jfk3v8m2000000000000001a",
+        "names": [
+          "shop-43",
+          "shop-44"
+        ],
+        "no_targets_because": "shop-69",
+        "ports": [
+          {
+            "port": 49,
+            "protocol": "shop-50",
+            "targets": [
+              {
+                "address": "52.53.54.55",
+                "copy": "01jfk3v8m2000000000000001k",
+                "node": "01jfk3v8m2000000000000001t",
+                "port": 56,
+                "version": "shop-57"
+              }
+            ],
+            "udp": true
+          },
+          {
+            "port": 59,
+            "protocol": "shop-60",
+            "targets": [
+              {
+                "address": "62.63.64.65",
+                "copy": "01jfk3v8m2000000000000001x",
+                "node": "01jfk3v8m20000000000000024",
+                "port": 66,
+                "version": "shop-67"
+              }
+            ],
+            "udp": true
+          }
+        ],
+        "same_node_only": true,
+        "split": [
+          {
+            "version": "shop-70",
+            "weight": 71
+          },
+          {
+            "version": "shop-72",
+            "weight": 73
+          }
+        ]
+      }
+    ]
+  }
+}

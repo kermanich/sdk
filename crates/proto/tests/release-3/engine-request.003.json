@@ -1,0 +1,319 @@
+{
+  "Read": {
+    "answers": {
+      "shop-71": "shop-72",
+      "shop-73": "shop-74"
+    },
+    "children": [
+      {
+        "conditions": [
+          {
+            "answer": "Yes",
+            "fix": "shop-104",
+            "name": "shop-101",
+            "reason": "shop-102",
+            "since": 105,
+            "text": "shop-103"
+          },
+          {
+            "answer": "Yes",
+            "fix": "shop-109",
+            "name": "shop-106",
+            "reason": "shop-107",
+            "since": 110,
+            "text": "shop-108"
+          }
+        ],
+        "created": 112,
+        "definition": "shop-91",
+        "engine_state": "Null",
+        "id": "01jfk3v8m2000000000000002s",
+        "kind": "shop-90",
+        "name": "shop-93",
+        "namespace": "01jfk3v8m2000000000000002w",
+        "origin": {
+          "by": "shop-99",
+          "commit": "shop-96",
+          "file": "shop-97",
+          "line": 98,
+          "target": "01jfk3v8m2000000000000002z"
+        },
+        "owner": "01jfk3v8m2000000000000002y",
+        "revision": 111,
+        "spec": "Null",
+        "spec_version": 100,
+        "state": "Wanted",
+        "status": "Null"
+      },
+      {
+        "conditions": [
+          {
+            "answer": "Yes",
+            "fix": "shop-8",
+            "name": "shop-5",
+            "reason": "shop-6",
+            "since": 9,
+            "text": "shop-7"
+          },
+          {
+            "answer": "Yes",
+            "fix": "shop-13",
+            "name": "shop-10",
+            "reason": "shop-11",
+            "since": 14,
+            "text": "shop-12"
+          }
+        ],
+        "created": 16,
+        "definition": "shop-115",
+        "engine_state": "Null",
+        "id": "01jfk3v8m2000000000000003h",
+        "kind": "shop-114",
+        "name": "shop-117",
+        "namespace": "01jfk3v8m2000000000000003m",
+        "origin": {
+          "by": "shop-3",
+          "commit": "shop-120",
+          "file": "shop-1",
+          "line": 2,
+          "target": "01jfk3v8m2000000000000003q"
+        },
+        "owner": "01jfk3v8m2000000000000003p",
+        "revision": 15,
+        "spec": "Null",
+        "spec_version": 4,
+        "state": "Wanted",
+        "status": "Null"
+      }
+    ],
+    "cloud": {
+      "correct": true,
+      "credential": {
+        "expires": 82,
+        "key_id": "shop-81",
+        "name": "shop-83",
+        "secret": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "session": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ]
+      },
+      "manage": true,
+      "place": {
+        "account": "shop-78",
+        "cloud": "shop-77",
+        "region": "shop-79"
+      },
+      "target": "shop-80",
+      "urgency": "PersonWaits"
+    },
+    "copied_from": "01jfk3v8m2000000000000002p",
+    "done": [
+      {
+        "at": 68,
+        "step": "shop-67"
+      },
+      {
+        "at": 70,
+        "step": "shop-69"
+      }
+    ],
+    "handle": "shop-88",
+    "installation": "shop-86",
+    "machine": {
+      "free": true,
+      "instance": "shop-85",
+      "name": "shop-84",
+      "released": true
+    },
+    "namespace_path": "shop-87",
+    "now": 76,
+    "object": {
+      "conditions": [
+        {
+          "answer": "Yes",
+          "fix": "shop-77",
+          "name": "shop-74",
+          "reason": "shop-75",
+          "since": 78,
+          "text": "shop-76"
+        },
+        {
+          "answer": "Yes",
+          "fix": "shop-82",
+          "name": "shop-79",
+          "reason": "shop-80",
+          "since": 83,
+          "text": "shop-81"
+        }
+      ],
+      "created": 85,
+      "definition": "shop-64",
+      "engine_state": "Null",
+      "id": "01jfk3v8m2000000000000001y",
+      "kind": "shop-63",
+      "name": "shop-66",
+      "namespace": "01jfk3v8m20000000000000021",
+      "origin": {
+        "by": "shop-72",
+        "commit": "shop-69",
+        "file": "shop-70",
+        "line": 71,
+        "target": "01jfk3v8m20000000000000024"
+      },
+      "owner": "01jfk3v8m20000000000000023",
+      "revision": 84,
+      "spec": "Null",
+      "spec_version": 73,
+      "state": "Wanted",
+      "status": "Null"
+    },
+    "operation": "shop-75",
+    "reading": "NotFound",
+    "used": {
+      "shop-17": {
+        "conditions": [
+          {
+            "answer": "Yes",
+            "fix": "shop-33",
+            "name": "shop-30",
+            "reason": "shop-31",
+            "since": 34,
+            "text": "shop-32"
+          },
+          {
+            "answer": "Yes",
+            "fix": "shop-38",
+            "name": "shop-35",
+            "reason": "shop-36",
+            "since": 39,
+            "text": "shop-37"
+          }
+        ],
+        "created": 41,
+        "definition": "shop-20",
+        "engine_state": "Null",
+        "id": "01jfk3v8m2000000000000000j",
+        "kind": "shop-19",
+        "name": "shop-22",
+        "namespace": "01jfk3v8m2000000000000000n",
+        "origin": {
+          "by": "shop-28",
+          "commit": "shop-25",
+          "file": "shop-26",
+          "line": 27,
+          "target": "01jfk3v8m2000000000000000r"
+        },
+        "owner": "01jfk3v8m2000000000000000q",
+        "revision": 40,
+        "spec": "Null",
+        "spec_version": 29,
+        "state": "Wanted",
+        "status": "Null"
+      },
+      "shop-42": {
+        "conditions": [
+          {
+            "answer": "Yes",
+            "fix": "shop-58",
+            "name": "shop-55",
+            "reason": "shop-56",
+            "since": 59,
+            "text": "shop-57"
+          },
+          {
+            "answer": "Yes",
+            "fix": "shop-63",
+            "name": "shop-60",
+            "reason": "shop-61",
+            "since": 64,
+            "text": "shop-62"
+          }
+        ],
+        "created": 66,
+        "definition": "shop-45",
+        "engine_state": "Null",
+        "id": "01jfk3v8m2000000000000001b",
+        "kind": "shop-44",
+        "name": "shop-47",
+        "namespace": "01jfk3v8m2000000000000001e",
+        "origin": {
+          "by": "shop-53",
+          "commit": "shop-50",
+          "file": "shop-51",
+          "line": 52,
+          "target": "01jfk3v8m2000000000000001h"
+        },
+        "owner": "01jfk3v8m2000000000000001g",
+        "revision": 65,
+        "spec": "Null",
+        "spec_version": 54,
+        "state": "Wanted",
+        "status": "Null"
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "Volume": {
+    "closed_for": "01jfk3v8m20000000000000027",
+    "revision": 61,
+    "volume": "01jfk3v8m2000000000000001w",
+    "want": {
+      "ImageGone": {
+        "is": {
+          "cluster": "shop-62",
+          "login": {
+            "namespace": "01jfk3v8m20000000000000024",
+            "secret": "01jfk3v8m20000000000000025",
+            "version": 70
+          },
+          "monitors": [
+            "shop-63",
+            "shop-64"
+          ],
+          "pool": "shop-65",
+          "space": "shop-66",
+          "user": "shop-67"
+        },
+        "over": "ShutOut"
+      }
+    }
+  }
+}

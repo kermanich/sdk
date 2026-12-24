@@ -1,0 +1,24 @@
+{
+  "Volume": {
+    "closed_for": "01jfk3v8m2000000000000002j",
+    "revision": 73,
+    "volume": "01jfk3v8m20000000000000028",
+    "want": {
+      "Captured": {
+        "capture": "01jfk3v8m2000000000000002b",
+        "first": true,
+        "key": {
+          "namespace": "01jfk3v8m2000000000000002c",
+          "secret": "01jfk3v8m2000000000000002d",
+          "version": 78
+        },
+        "key_of": {
+          "namespace": "01jfk3v8m2000000000000002f",
+          "secret": "01jfk3v8m2000000000000002g",
+          "version": 81
+        },
+        "of": "01jfk3v8m2000000000000002a"
+      }
+    }
+  }
+}

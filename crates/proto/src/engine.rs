@@ -182,11 +182,21 @@ pub struct Next {
     /// Differences that nobody ordered. The engine only names them; the core decides.
     #[serde(default)]
     pub drift: Vec<Drift>,
+    /// While it waits: what a person can do so that it goes on. Empty: nothing, it goes on by itself.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub fix: String,
 }
 impl Next {
     /// A step with nothing else to say.
     pub fn new(step: Step) -> Next {
-        Next { step, engine_state: Value::Null, status: Value::Null, connection: None, drift: vec![] }
+        Next {
+            step,
+            engine_state: Value::Null,
+            status: Value::Null,
+            connection: None,
+            drift: vec![],
+            fix: String::new(),
+        }
     }
 }
 

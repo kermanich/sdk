@@ -1,0 +1,14 @@
+{
+  "SignIn": {
+    "In": {
+      "groups": [
+        "shop-118",
+        "shop-119"
+      ],
+      "person": "shop-117",
+      "session": "shop-116",
+      "token": "shop-1",
+      "until": 120
+    }
+  }
+}

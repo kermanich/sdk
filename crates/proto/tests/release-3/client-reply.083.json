@@ -1,0 +1,58 @@
+{
+  "Env": {
+    "Taken": {
+      "Waits": {
+        "before": 69,
+        "pool": {
+          "capture": "shop-73",
+          "environments": [
+            {
+              "bytes": 86,
+              "commit": "shop-80",
+              "holder": "shop-81",
+              "keeper": "shop-85",
+              "kept": true,
+              "name": "shop-76",
+              "namespace": "shop-77",
+              "patches": 83,
+              "since": 79,
+              "stage": "shop-78",
+              "until": 82,
+              "why": "shop-84"
+            },
+            {
+              "bytes": 97,
+              "commit": "shop-91",
+              "holder": "shop-92",
+              "keeper": "shop-96",
+              "kept": true,
+              "name": "shop-87",
+              "namespace": "shop-88",
+              "patches": 94,
+              "since": 90,
+              "stage": "shop-89",
+              "until": 93,
+              "why": "shop-95"
+            }
+          ],
+          "most": 75,
+          "name": "shop-71",
+          "namespace": "shop-70",
+          "of": "shop-72",
+          "ready": 74,
+          "trouble": "shop-102",
+          "waiting": [
+            {
+              "since": 99,
+              "who": "shop-98"
+            },
+            {
+              "since": 101,
+              "who": "shop-100"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

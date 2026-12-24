@@ -1,0 +1,10 @@
+{
+  "Cluster": {
+    "Share": {
+      "manage": true,
+      "name": "shop-86",
+      "namespace": "shop-87",
+      "of": "Zone"
+    }
+  }
+}

@@ -1,0 +1,211 @@
+{
+  "Pulse": {
+    "care": {
+      "hardware": {
+        "at": 15,
+        "disks": [
+          {
+            "errors": 32,
+            "known": true,
+            "model": "shop-23",
+            "name": "shop-22",
+            "serial": "shop-24",
+            "state": {
+              "Known": {
+                "at": 25,
+                "bad": 30,
+                "celsius": 31,
+                "failing": [
+                  "shop-26"
+                ],
+                "spare": [
+                  28,
+                  29
+                ],
+                "worn": 27
+              }
+            }
+          },
+          {
+            "errors": 43,
+            "known": true,
+            "model": "shop-34",
+            "name": "shop-33",
+            "serial": "shop-35",
+            "state": {
+              "Known": {
+                "at": 36,
+                "bad": 41,
+                "celsius": 42,
+                "failing": [
+                  "shop-37"
+                ],
+                "spare": [
+                  39,
+                  40
+                ],
+                "worn": 38
+              }
+            }
+          }
+        ],
+        "heat": {
+          "Known": {
+            "limit": 46,
+            "now": 45,
+            "sensor": "shop-44",
+            "slowed": 47
+          }
+        },
+        "memory": {
+          "Known": {
+            "checks": 21,
+            "corrected": {
+              "Known": {
+                "all": 16,
+                "module": "shop-17",
+                "most": 18
+              }
+            },
+            "lost": 20,
+            "uncorrected": 19
+          }
+        },
+        "ports": [
+          {
+            "bond": "shop-49",
+            "carrier": true,
+            "known": true,
+            "name": "shop-48"
+          },
+          {
+            "bond": "shop-51",
+            "carrier": true,
+            "known": true,
+            "name": "shop-50"
+          }
+        ]
+      },
+      "power": {
+        "charge": 66,
+        "down": [
+          "Programs",
+          true
+        ],
+        "is": "Low",
+        "member": true,
+        "runtime": 67,
+        "silent": "shop-68",
+        "since": 65,
+        "ups": "shop-64"
+      },
+      "updates": {
+        "after": "shop-62",
+        "alone": true,
+        "at": 52,
+        "due": {
+          "Known": [
+            {
+              "from": "shop-54",
+              "name": "shop-53",
+              "to": "shop-55"
+            },
+            {
+              "from": "shop-57",
+              "name": "shop-56",
+              "to": "shop-58"
+            }
+          ]
+        },
+        "others": 59,
+        "reboot": [
+          "shop-60",
+          "shop-61"
+        ]
+      },
+      "work": {
+        "id": "shop-63",
+        "state": "Runs"
+      }
+    },
+    "clock": 91,
+    "copies": [
+      {
+        "copy": "01jfk3v8m2000000000000002x",
+        "cpu_pressure": 99,
+        "cpu_usec": 94,
+        "memory": 95,
+        "memory_pressure": 100,
+        "out_of_memory": 96,
+        "requests": [
+          97,
+          98
+        ]
+      },
+      {
+        "copy": "01jfk3v8m20000000000000035",
+        "cpu_pressure": 107,
+        "cpu_usec": 102,
+        "memory": 103,
+        "memory_pressure": 108,
+        "out_of_memory": 104,
+        "requests": [
+          105,
+          106
+        ]
+      }
+    ],
+    "cpu_usec": 92,
+    "disk_free": 89,
+    "disk_size": 90,
+    "late": [
+      {
+        "copy": "01jfk3v8m2000000000000003k",
+        "until": 117,
+        "what": "shop-116"
+      },
+      {
+        "copy": "01jfk3v8m2000000000000003p",
+        "until": 120,
+        "what": "shop-119"
+      }
+    ],
+    "memory_free": 88,
+    "missing": [
+      [
+        "01jfk3v8m2000000000000003d",
+        "01jfk3v8m2000000000000003e"
+      ],
+      [
+        "01jfk3v8m2000000000000003f",
+        "01jfk3v8m2000000000000003g"
+      ]
+    ],
+    "moving": [
+      {
+        "address": "1.2.3.4",
+        "but": "shop-7",
+        "holds": true,
+        "stranger": "shop-6",
+        "why": "shop-5"
+      },
+      {
+        "address": "8.9.10.11",
+        "but": "shop-14",
+        "holds": true,
+        "stranger": "shop-13",
+        "why": "shop-12"
+      }
+    ],
+    "pool": {
+      "bytes": 84,
+      "held": 87,
+      "promised": 85,
+      "used": 86
+    },
+    "saw": [
+      "01jfk3v8m2000000000000003h",
+      "01jfk3v8m2000000000000003j"
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "Env": {
+    "Patch": {
+      "for_ms": 19,
+      "plan": true,
+      "what": {
+        "Fields": {
+          "label": "shop-8",
+          "namespace": "shop-7",
+          "set": [
+            [
+              [
+                "shop-9",
+                "shop-10"
+              ],
+              {
+                "List": [
+                  {
+                    "Map": {
+                      "shop-11": {
+                        "Unknown": {
+                          "until": "shop-12",
+                          "why": "shop-13"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            [
+              [
+                "shop-14",
+                "shop-15"
+              ],
+              {
+                "Secret": {
+                  "key": "shop-18",
+                  "secret": "01jfk3v8m2000000000000000g",
+                  "version": 17
+                }
+              }
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

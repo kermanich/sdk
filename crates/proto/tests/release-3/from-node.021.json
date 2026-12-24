@@ -1,0 +1,15 @@
+{
+  "Copy": {
+    "address": "89.90.91.92",
+    "at": 98,
+    "copy": "01jfk3v8m2000000000000002q",
+    "exit_code": 94,
+    "last_output": "shop-97",
+    "phase": "Leaving",
+    "ready": true,
+    "reason": "shop-95",
+    "restarts": 93,
+    "revision": 88,
+    "text": "shop-96"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "Cluster": {
+    "BackupChore": {
+      "id": "01jfk3v8m2000000000000002c",
+      "key": {
+        "namespace": "01jfk3v8m20000000000000021",
+        "secret": "01jfk3v8m20000000000000022",
+        "version": 67
+      },
+      "node": "01jfk3v8m20000000000000024",
+      "number": 64,
+      "place": "shop-78",
+      "read": [
+        "shop-74",
+        "shop-75"
+      ],
+      "since": 77,
+      "volume": "01jfk3v8m2000000000000001z",
+      "what": {
+        "Check": {
+          "known": {
+            "shop-70": 71,
+            "shop-72": 73
+          },
+          "part": "shop-69"
+        }
+      }
+    }
+  }
+}

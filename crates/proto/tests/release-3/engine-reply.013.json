@@ -1,0 +1,39 @@
+{
+  "Manifest": {
+    "child_kinds": [
+      "shop-25",
+      "shop-26"
+    ],
+    "in_cloud": true,
+    "name": "shop-13",
+    "needs_network": true,
+    "program": {
+      "format": 29,
+      "name": "shop-28",
+      "release": 27
+    },
+    "types": [
+      {
+        "classes": [
+          "shop-16",
+          "shop-17"
+        ],
+        "kind": "shop-15",
+        "listing_delay_seconds": 19,
+        "longest_call_seconds": 18,
+        "maturity": "verified"
+      },
+      {
+        "classes": [
+          "shop-21",
+          "shop-22"
+        ],
+        "kind": "shop-20",
+        "listing_delay_seconds": 24,
+        "longest_call_seconds": 23,
+        "maturity": "generic"
+      }
+    ],
+    "version": "shop-14"
+  }
+}

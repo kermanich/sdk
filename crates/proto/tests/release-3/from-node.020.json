@@ -1,0 +1,15 @@
+{
+  "Copy": {
+    "address": "77.78.79.80",
+    "at": 86,
+    "copy": "01jfk3v8m2000000000000002b",
+    "exit_code": 82,
+    "last_output": "shop-85",
+    "phase": "Running",
+    "ready": true,
+    "reason": "shop-83",
+    "restarts": 81,
+    "revision": 76,
+    "text": "shop-84"
+  }
+}

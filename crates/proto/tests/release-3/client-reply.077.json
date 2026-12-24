@@ -1,0 +1,18 @@
+{
+  "Env": {
+    "Serves": [
+      {
+        "ended": true,
+        "namespace": "shop-30",
+        "object": "shop-31",
+        "why": "shop-32"
+      },
+      {
+        "ended": true,
+        "namespace": "shop-33",
+        "object": "shop-34",
+        "why": "shop-35"
+      }
+    ]
+  }
+}

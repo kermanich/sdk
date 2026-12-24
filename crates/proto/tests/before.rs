@@ -16,9 +16,11 @@ fn messages_of_release_1_are_readable() {
 }
 
 #[test]
-fn messages_of_the_published_state_are_readable() {
-    let from = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/release-2");
-    each_message!(check, &from);
+fn messages_of_published_states_are_readable() {
+    for format in [2, 3] {
+        let from = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("tests/release-{format}"));
+        each_message!(check, &from);
+    }
 }
 
 fn samples() -> PathBuf {

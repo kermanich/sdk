@@ -1,0 +1,104 @@
+{
+  "Env": {
+    "Pools": [
+      {
+        "capture": "shop-39",
+        "environments": [
+          {
+            "bytes": 52,
+            "commit": "shop-46",
+            "holder": "shop-47",
+            "keeper": "shop-51",
+            "kept": true,
+            "name": "shop-42",
+            "namespace": "shop-43",
+            "patches": 49,
+            "since": 45,
+            "stage": "shop-44",
+            "until": 48,
+            "why": "shop-50"
+          },
+          {
+            "bytes": 63,
+            "commit": "shop-57",
+            "holder": "shop-58",
+            "keeper": "shop-62",
+            "kept": true,
+            "name": "shop-53",
+            "namespace": "shop-54",
+            "patches": 60,
+            "since": 56,
+            "stage": "shop-55",
+            "until": 59,
+            "why": "shop-61"
+          }
+        ],
+        "most": 41,
+        "name": "shop-37",
+        "namespace": "shop-36",
+        "of": "shop-38",
+        "ready": 40,
+        "trouble": "shop-68",
+        "waiting": [
+          {
+            "since": 65,
+            "who": "shop-64"
+          },
+          {
+            "since": 67,
+            "who": "shop-66"
+          }
+        ]
+      },
+      {
+        "capture": "shop-72",
+        "environments": [
+          {
+            "bytes": 85,
+            "commit": "shop-79",
+            "holder": "shop-80",
+            "keeper": "shop-84",
+            "kept": true,
+            "name": "shop-75",
+            "namespace": "shop-76",
+            "patches": 82,
+            "since": 78,
+            "stage": "shop-77",
+            "until": 81,
+            "why": "shop-83"
+          },
+          {
+            "bytes": 96,
+            "commit": "shop-90",
+            "holder": "shop-91",
+            "keeper": "shop-95",
+            "kept": true,
+            "name": "shop-86",
+            "namespace": "shop-87",
+            "patches": 93,
+            "since": 89,
+            "stage": "shop-88",
+            "until": 92,
+            "why": "shop-94"
+          }
+        ],
+        "most": 74,
+        "name": "shop-70",
+        "namespace": "shop-69",
+        "of": "shop-71",
+        "ready": 73,
+        "trouble": "shop-101",
+        "waiting": [
+          {
+            "since": 98,
+            "who": "shop-97"
+          },
+          {
+            "since": 100,
+            "who": "shop-99"
+          }
+        ]
+      }
+    ]
+  }
+}

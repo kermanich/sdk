@@ -1,0 +1,9 @@
+{
+  "PageAuthority": {
+    "only": [
+      "shop-35",
+      "shop-36"
+    ],
+    "root": "shop-34"
+  }
+}

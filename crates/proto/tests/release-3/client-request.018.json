@@ -1,0 +1,21 @@
+{
+  "Exec": {
+    "command": [
+      "shop-57",
+      "shop-58"
+    ],
+    "container": "shop-56",
+    "copy": "shop-61",
+    "input": [
+      59,
+      60
+    ],
+    "label": "shop-55",
+    "more": true,
+    "namespace": "shop-54",
+    "terminal": {
+      "cols": 63,
+      "rows": 62
+    }
+  }
+}

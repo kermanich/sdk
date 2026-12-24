@@ -182,7 +182,12 @@ async fn over_a_socket_with_case_files() {
         async move {
             let broken = Faults { denied: 1.0, cannot_tell: 1.0, ..Faults::NONE };
             c.set_faults(if d.join("broken").exists() { broken } else { Faults::NONE });
+            // `next` is timed, and changes nothing. After a large build Linux makes everybody who writes wait.
+            let next = matches!(r, Request::Next(_));
             let out = answer(&c, r).await;
+            if next {
+                return out;
+            }
             let line = |t: &kermanich_sim::Thing| format!("{} {}\n", t.cause.as_ref().unwrap(), t.handle);
             std::fs::write(d.join("things"), c.things().iter().map(line).collect::<String>()).unwrap();
             let gone = c.log().into_iter().filter(|e| e.effect == Effect::Delete && e.changed);

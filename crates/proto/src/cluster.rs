@@ -183,6 +183,14 @@ pub enum ClusterRequest {
         person: String,
         namespace: String,
     },
+    /// `Grant` from somebody who knows that the first role takes names and accounts in use away. `Grant` itself is
+    /// refused then, and says which.
+    GrantFirst {
+        person: String,
+        namespace: String,
+        role: Role,
+        in_use: InUse,
+    },
     /// Whoever proves this key over the network is this person. Answered with `Token`: where the cores are.
     AddKey {
         person: String,
@@ -196,6 +204,14 @@ pub enum ClusterRequest {
     Shares,
     Share(Share),
     Unshare(Share),
+    /// As `GrantFirst`, for the first share.
+    ShareFirst {
+        share: Share,
+        in_use: InUse,
+    },
+    /// `Unshare` from somebody who knows that names or accounts in use stop. `Unshare` itself is refused then, and says
+    /// which.
+    UnshareInUse(Share),
     /// Limits that hold in this namespace or somewhere below it, with what is taken of them.
     Limits {
         namespace: String,
@@ -490,6 +506,14 @@ pub struct Share {
     /// For an account: may also change it, not only look.
     pub manage: bool,
 }
+/// With the first role or share, a namespace needs a share for each name and account, also for those in use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum InUse {
+    /// The missing shares are given in the same step, so nothing stops.
+    Share,
+    /// They stop.
+    Lose,
+}
 /// Each one may do what those before it may, except that a viewer does not plan.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Role {
@@ -772,6 +796,9 @@ pub struct KeyView {
     pub since: u64,
     /// Last hour in which it was used, or 0.
     pub used: u64,
+    /// Its person is blocked, so it opens nothing.
+    #[serde(default)]
+    pub blocked: bool,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GrantView {

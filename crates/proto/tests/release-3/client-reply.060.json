@@ -1,0 +1,48 @@
+{
+  "Cluster": {
+    "Power": [
+      {
+        "asks": "shop-37",
+        "by": "shop-32",
+        "checked": 34,
+        "is": {
+          "address": "shop-27",
+          "automatic": true,
+          "certificate": "shop-31",
+          "secret": [
+            "shop-29",
+            "shop-30"
+          ],
+          "system": "shop-28"
+        },
+        "name": "shop-26",
+        "now": "shop-36",
+        "power": "shop-38",
+        "same": true,
+        "since": 33,
+        "wrong": "shop-35"
+      },
+      {
+        "asks": "shop-50",
+        "by": "shop-45",
+        "checked": 47,
+        "is": {
+          "address": "shop-40",
+          "automatic": true,
+          "certificate": "shop-44",
+          "secret": [
+            "shop-42",
+            "shop-43"
+          ],
+          "system": "shop-41"
+        },
+        "name": "shop-39",
+        "now": "shop-49",
+        "power": "shop-51",
+        "same": true,
+        "since": 46,
+        "wrong": "shop-48"
+      }
+    ]
+  }
+}

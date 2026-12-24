@@ -1,0 +1,11 @@
+{
+  "Cluster": {
+    "Release": {
+      "dead": [
+        "shop-45",
+        "shop-46"
+      ],
+      "reason": "shop-44"
+    }
+  }
+}

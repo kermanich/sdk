@@ -1,0 +1,8 @@
+{
+  "Certificate": {
+    "ca": "shop-10",
+    "chain": "shop-9",
+    "from": 11,
+    "until": 12
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "Cluster": {
+    "Alerts": {
+      "alerts": [
+        {
+          "away": 41,
+          "docs": "shop-42",
+          "ended": 40,
+          "name": "shop-36",
+          "next": "shop-38",
+          "since": 39,
+          "text": "shop-37",
+          "urgent": true
+        },
+        {
+          "away": 48,
+          "docs": "shop-49",
+          "ended": 47,
+          "name": "shop-43",
+          "next": "shop-45",
+          "since": 46,
+          "text": "shop-44",
+          "urgent": true
+        }
+      ],
+      "quiet": [
+        {
+          "alert": "shop-58",
+          "by": "shop-60",
+          "reason": "shop-61",
+          "until": 59
+        },
+        {
+          "alert": "shop-62",
+          "by": "shop-64",
+          "reason": "shop-65",
+          "until": 63
+        }
+      ],
+      "receivers": [
+        {
+          "kind": "shop-51",
+          "last": 52,
+          "name": "shop-50",
+          "wrong": "shop-53"
+        },
+        {
+          "kind": "shop-55",
+          "last": 56,
+          "name": "shop-54",
+          "wrong": "shop-57"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "Cluster": {
+    "Ask": {
+      "Accepted": {
+        "bound_to": [
+          5,
+          6
+        ],
+        "ciphertext": [
+          3,
+          4
+        ],
+        "encapsulated": [
+          1,
+          2
+        ]
+      }
+    }
+  }
+}

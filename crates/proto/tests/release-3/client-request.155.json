@@ -1,0 +1,9 @@
+{
+  "Env": {
+    "Secret": {
+      "key": "shop-91",
+      "label": "shop-90",
+      "namespace": "shop-89"
+    }
+  }
+}

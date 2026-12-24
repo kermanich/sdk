@@ -1,0 +1,34 @@
+{
+  "Cluster": {
+    "AdoptBackups": {
+      "namespace": "shop-24",
+      "old": "01jfk3v8m2000000000000000s",
+      "reason": "shop-26",
+      "seen": {
+        "backups": 37,
+        "bytes": 38,
+        "databases": [
+          "shop-35",
+          "shop-36"
+        ],
+        "deleted": 30,
+        "files": "shop-43",
+        "made": 29,
+        "namespace": "shop-27",
+        "new": "01jfk3v8m2000000000000000z",
+        "new_made": 32,
+        "newest": 40,
+        "old": "01jfk3v8m2000000000000000w",
+        "oldest": 39,
+        "readers": [
+          "shop-41",
+          "shop-42"
+        ],
+        "volumes": [
+          "shop-33",
+          "shop-34"
+        ]
+      }
+    }
+  }
+}

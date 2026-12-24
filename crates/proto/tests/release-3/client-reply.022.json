@@ -1,0 +1,328 @@
+{
+  "Look": {
+    "Rollouts": [
+      {
+        "claims": [
+          {
+            "by": "shop-48",
+            "id": "shop-45",
+            "kind": "Pause",
+            "reason": "shop-49",
+            "until": 47,
+            "value": 46
+          },
+          {
+            "by": "shop-53",
+            "id": "shop-50",
+            "kind": "Freeze",
+            "reason": "shop-54",
+            "until": 52,
+            "value": 51
+          }
+        ],
+        "fix": "shop-113",
+        "last": "shop-44",
+        "namespace": "shop-86",
+        "now": 88,
+        "object": "shop-87",
+        "previous": "shop-34",
+        "rejected": [
+          {
+            "at": 37,
+            "version": "shop-35",
+            "why": "shop-36"
+          },
+          {
+            "at": 40,
+            "version": "shop-38",
+            "why": "shop-39"
+          }
+        ],
+        "rules": {
+          "after": [
+            [
+              "shop-108",
+              "shop-109"
+            ],
+            [
+              "shop-110",
+              "shop-111"
+            ]
+          ],
+          "before": [
+            [
+              "shop-104",
+              "shop-105"
+            ],
+            [
+              "shop-106",
+              "shop-107"
+            ]
+          ],
+          "deadline_ms": 103,
+          "first_ms": 100,
+          "goes_back": true,
+          "hold_ms": 101,
+          "one_only": true,
+          "steps": [
+            98,
+            99
+          ],
+          "watch_ms": 102
+        },
+        "run": {
+          "from": "shop-91",
+          "id": "shop-89",
+          "since": 94,
+          "stage": "shop-92",
+          "started": 95,
+          "step": 93,
+          "stuck": [
+            "shop-96",
+            97
+          ],
+          "to": "shop-90"
+        },
+        "says": "shop-112",
+        "stable": "shop-33",
+        "untested": [
+          "shop-41",
+          42,
+          43
+        ],
+        "versions": [
+          {
+            "checks": [
+              {
+                "answer": {
+                  "events": 3,
+                  "newest": 5,
+                  "reason": "shop-7",
+                  "seen": 4,
+                  "source": "shop-6",
+                  "state": "Value",
+                  "value": 2
+                },
+                "early": {
+                  "events": 9,
+                  "newest": 11,
+                  "reason": "shop-13",
+                  "seen": 10,
+                  "source": "shop-12",
+                  "state": "Failed",
+                  "value": 8
+                },
+                "judgement": "Good",
+                "limit": 120,
+                "measure": "Copies",
+                "quiet": true,
+                "reporters": 1
+              }
+            ],
+            "live": 117,
+            "ready": 118,
+            "trouble": "shop-119",
+            "version": "shop-115",
+            "weight": 116
+          },
+          {
+            "checks": [
+              {
+                "answer": {
+                  "events": 22,
+                  "newest": 24,
+                  "reason": "shop-26",
+                  "seen": 23,
+                  "source": "shop-25",
+                  "state": "Failed",
+                  "value": 21
+                },
+                "early": {
+                  "events": 28,
+                  "newest": 30,
+                  "reason": "shop-32",
+                  "seen": 29,
+                  "source": "shop-31",
+                  "state": "Failed",
+                  "value": 27
+                },
+                "judgement": "Bad",
+                "limit": 19,
+                "measure": "Errors",
+                "quiet": true,
+                "reporters": 20
+              }
+            ],
+            "live": 16,
+            "ready": 17,
+            "trouble": "shop-18",
+            "version": "shop-14",
+            "weight": 15
+          }
+        ],
+        "wanted_copies": 114
+      },
+      {
+        "claims": [
+          {
+            "by": "shop-17",
+            "id": "shop-14",
+            "kind": "Hold",
+            "reason": "shop-18",
+            "until": 16,
+            "value": 15
+          },
+          {
+            "by": "shop-22",
+            "id": "shop-19",
+            "kind": "Scale",
+            "reason": "shop-23",
+            "until": 21,
+            "value": 20
+          }
+        ],
+        "fix": "shop-82",
+        "last": "shop-13",
+        "namespace": "shop-55",
+        "now": 57,
+        "object": "shop-56",
+        "previous": "shop-3",
+        "rejected": [
+          {
+            "at": 6,
+            "version": "shop-4",
+            "why": "shop-5"
+          },
+          {
+            "at": 9,
+            "version": "shop-7",
+            "why": "shop-8"
+          }
+        ],
+        "rules": {
+          "after": [
+            [
+              "shop-77",
+              "shop-78"
+            ],
+            [
+              "shop-79",
+              "shop-80"
+            ]
+          ],
+          "before": [
+            [
+              "shop-73",
+              "shop-74"
+            ],
+            [
+              "shop-75",
+              "shop-76"
+            ]
+          ],
+          "deadline_ms": 72,
+          "first_ms": 69,
+          "goes_back": true,
+          "hold_ms": 70,
+          "one_only": true,
+          "steps": [
+            67,
+            68
+          ],
+          "watch_ms": 71
+        },
+        "run": {
+          "from": "shop-60",
+          "id": "shop-58",
+          "since": 63,
+          "stage": "shop-61",
+          "started": 64,
+          "step": 62,
+          "stuck": [
+            "shop-65",
+            66
+          ],
+          "to": "shop-59"
+        },
+        "says": "shop-81",
+        "stable": "shop-2",
+        "untested": [
+          "shop-10",
+          11,
+          12
+        ],
+        "versions": [
+          {
+            "checks": [
+              {
+                "answer": {
+                  "events": 92,
+                  "newest": 94,
+                  "reason": "shop-96",
+                  "seen": 93,
+                  "source": "shop-95",
+                  "state": "Failed",
+                  "value": 91
+                },
+                "early": {
+                  "events": 98,
+                  "newest": 100,
+                  "reason": "shop-102",
+                  "seen": 99,
+                  "source": "shop-101",
+                  "state": "Failed",
+                  "value": 97
+                },
+                "judgement": "Unknown",
+                "limit": 89,
+                "measure": "Time",
+                "quiet": true,
+                "reporters": 90
+              }
+            ],
+            "live": 86,
+            "ready": 87,
+            "trouble": "shop-88",
+            "version": "shop-84",
+            "weight": 85
+          },
+          {
+            "checks": [
+              {
+                "answer": {
+                  "events": 111,
+                  "newest": 113,
+                  "reason": "shop-115",
+                  "seen": 112,
+                  "source": "shop-114",
+                  "state": "Failed",
+                  "value": 110
+                },
+                "early": {
+                  "events": 117,
+                  "newest": 119,
+                  "reason": "shop-1",
+                  "seen": 118,
+                  "source": "shop-120",
+                  "state": "Failed",
+                  "value": 116
+                },
+                "judgement": "Good",
+                "limit": 108,
+                "measure": "Copies",
+                "quiet": true,
+                "reporters": 109
+              }
+            ],
+            "live": 105,
+            "ready": 106,
+            "trouble": "shop-107",
+            "version": "shop-103",
+            "weight": 104
+          }
+        ],
+        "wanted_copies": 83
+      }
+    ]
+  }
+}

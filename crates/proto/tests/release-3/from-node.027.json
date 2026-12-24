@@ -1,0 +1,46 @@
+{
+  "Volume": {
+    "closed": "01jfk3v8m2000000000000002e",
+    "copies": [
+      {
+        "mark": {
+          "empty": true,
+          "environment": "01jfk3v8m2000000000000002h",
+          "installation": "shop-79",
+          "number": 83,
+          "pool": "01jfk3v8m2000000000000002g",
+          "volume": "01jfk3v8m2000000000000002j"
+        },
+        "origin": "shop-84",
+        "read_only": true
+      },
+      {
+        "mark": {
+          "empty": true,
+          "environment": "01jfk3v8m2000000000000002q",
+          "installation": "shop-85",
+          "number": 89,
+          "pool": "01jfk3v8m2000000000000002p",
+          "volume": "01jfk3v8m2000000000000002r"
+        },
+        "origin": "shop-90",
+        "read_only": true
+      }
+    ],
+    "encrypted": true,
+    "revision": 70,
+    "snapshots": [
+      72,
+      73
+    ],
+    "state": "Failed",
+    "text": "shop-71",
+    "trim": {
+      "at": 74,
+      "back": 75,
+      "held": 76,
+      "text": "shop-77"
+    },
+    "volume": "01jfk3v8m20000000000000025"
+  }
+}

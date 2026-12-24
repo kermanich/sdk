@@ -1,0 +1,13 @@
+{
+  "Env": {
+    "Capture": {
+      "name": "shop-72",
+      "namespace": "shop-71",
+      "plan": true,
+      "without": [
+        "shop-73",
+        "shop-74"
+      ]
+    }
+  }
+}

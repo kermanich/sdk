@@ -1,0 +1,8 @@
+{
+  "Cluster": {
+    "BackupChore": {
+      "before": "shop-5",
+      "member": "shop-4"
+    }
+  }
+}

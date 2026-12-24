@@ -1,0 +1,20 @@
+{
+  "Cluster": {
+    "Grants": [
+      {
+        "by": "shop-98",
+        "namespace": "shop-97",
+        "person": "shop-96",
+        "role": "Operator",
+        "since": 99
+      },
+      {
+        "by": "shop-102",
+        "namespace": "shop-101",
+        "person": "shop-100",
+        "role": "Owner",
+        "since": 103
+      }
+    ]
+  }
+}

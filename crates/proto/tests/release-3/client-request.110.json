@@ -1,0 +1,9 @@
+{
+  "Cluster": {
+    "QuietAlerts": {
+      "alert": "shop-99",
+      "for_ms": 100,
+      "reason": "shop-101"
+    }
+  }
+}

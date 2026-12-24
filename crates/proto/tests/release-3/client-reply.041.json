@@ -1,0 +1,17 @@
+{
+  "Cluster": {
+    "Saved": {
+      "changed": true,
+      "last": {
+        "member": "shop-54",
+        "name": "shop-52",
+        "revision": 56,
+        "size": 57,
+        "time": 55,
+        "to": "shop-53"
+      },
+      "path": "shop-50",
+      "revision": 51
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "Cluster": {
+    "Label": {
+      "name": "shop-55",
+      "remove": [
+        "shop-60",
+        "shop-61"
+      ],
+      "set": {
+        "shop-56": "shop-57",
+        "shop-58": "shop-59"
+      }
+    }
+  }
+}

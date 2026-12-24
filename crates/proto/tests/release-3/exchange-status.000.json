@@ -1,0 +1,35 @@
+{
+  "installation": "shop-1",
+  "targets": [
+    {
+      "commit": "shop-4",
+      "folder": "shop-2",
+      "health": "shop-5",
+      "namespace": "shop-3",
+      "rejected": {
+        "shop-11": "shop-12",
+        "shop-13": "shop-14"
+      },
+      "since": 6,
+      "versions": {
+        "shop-7": "shop-8",
+        "shop-9": "shop-10"
+      }
+    },
+    {
+      "commit": "shop-17",
+      "folder": "shop-15",
+      "health": "shop-18",
+      "namespace": "shop-16",
+      "rejected": {
+        "shop-24": "shop-25",
+        "shop-26": "shop-27"
+      },
+      "since": 19,
+      "versions": {
+        "shop-20": "shop-21",
+        "shop-22": "shop-23"
+      }
+    }
+  ]
+}

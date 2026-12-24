@@ -1,0 +1,20 @@
+{
+  "Cluster": {
+    "CiAllow": {
+      "branch": "shop-108",
+      "environment": "shop-109",
+      "event": "shop-107",
+      "forge": "GitHub",
+      "issuer": "shop-104",
+      "name": "shop-103",
+      "namespaces": [
+        "shop-110",
+        "shop-111"
+      ],
+      "number": 106,
+      "project": "shop-105",
+      "protected": true,
+      "role": "Viewer"
+    }
+  }
+}

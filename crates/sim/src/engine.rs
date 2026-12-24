@@ -141,13 +141,7 @@ impl Engine for Cloud {
         let mut state = s.object.engine_state.as_map().cloned().unwrap_or_default();
         let step = decide(s, &mut state);
         let status = s.handle.iter().map(|h| ("handle", Value::text(h)));
-        Next {
-            step,
-            engine_state: Value::Map(state),
-            status: Value::map(status),
-            connection: None,
-            drift: vec![],
-        }
+        Next { engine_state: Value::Map(state), status: Value::map(status), ..Next::new(step) }
     }
     fn read<'a>(&'a self, s: &'a Subject) -> BoxFuture<'a, Reading> {
         Box::pin(async move {

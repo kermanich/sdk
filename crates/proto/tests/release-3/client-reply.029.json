@@ -1,0 +1,158 @@
+{
+  "Cloud": {
+    "Status": {
+      "accounts": [
+        {
+          "correct": true,
+          "folder": "shop-87",
+          "kinds": [
+            "shop-90",
+            "shop-91"
+          ],
+          "manage": true,
+          "objects": 88,
+          "oldest_look": 89,
+          "place": {
+            "account": "shop-85",
+            "cloud": "shop-84",
+            "region": "shop-86"
+          }
+        },
+        {
+          "correct": true,
+          "folder": "shop-95",
+          "kinds": [
+            "shop-98",
+            "shop-99"
+          ],
+          "manage": true,
+          "objects": 96,
+          "oldest_look": 97,
+          "place": {
+            "account": "shop-93",
+            "cloud": "shop-92",
+            "region": "shop-94"
+          }
+        }
+      ],
+      "budgets": [
+        {
+          "api": "shop-103",
+          "calls": 105,
+          "place": {
+            "account": "shop-101",
+            "cloud": "shop-100",
+            "region": "shop-102"
+          },
+          "rate_milli": 104,
+          "throttled": 106,
+          "waited_ms": 108,
+          "waiting": 107
+        },
+        {
+          "api": "shop-112",
+          "calls": 114,
+          "place": {
+            "account": "shop-110",
+            "cloud": "shop-109",
+            "region": "shop-111"
+          },
+          "rate_milli": 113,
+          "throttled": 115,
+          "waited_ms": 117,
+          "waiting": 116
+        }
+      ],
+      "drift": [
+        [
+          "shop-118",
+          [
+            {
+              "by": "shop-1",
+              "correctable": true,
+              "found": "Null",
+              "path": "shop-119",
+              "since": 120,
+              "wanted": "Null"
+            },
+            {
+              "by": "shop-4",
+              "correctable": true,
+              "found": "Null",
+              "path": "shop-2",
+              "since": 3,
+              "wanted": "Null"
+            }
+          ],
+          5
+        ],
+        [
+          "shop-6",
+          [
+            {
+              "by": "shop-9",
+              "correctable": true,
+              "found": "Null",
+              "path": "shop-7",
+              "since": 8,
+              "wanted": "Null"
+            },
+            {
+              "by": "shop-12",
+              "correctable": true,
+              "found": "Null",
+              "path": "shop-10",
+              "since": 11,
+              "wanted": "Null"
+            }
+          ],
+          13
+        ]
+      ],
+      "strays": [
+        {
+          "object": "shop-18",
+          "place": {
+            "account": "shop-15",
+            "cloud": "shop-14",
+            "region": "shop-16"
+          },
+          "since": 19,
+          "what": "shop-17"
+        },
+        {
+          "object": "shop-24",
+          "place": {
+            "account": "shop-21",
+            "cloud": "shop-20",
+            "region": "shop-22"
+          },
+          "since": 25,
+          "what": "shop-23"
+        }
+      ],
+      "swept": [
+        {
+          "at": 29,
+          "error": "shop-31",
+          "place": {
+            "account": "shop-27",
+            "cloud": "shop-26",
+            "region": "shop-28"
+          },
+          "tried": 30
+        },
+        {
+          "at": 35,
+          "error": "shop-37",
+          "place": {
+            "account": "shop-33",
+            "cloud": "shop-32",
+            "region": "shop-34"
+          },
+          "tried": 36
+        }
+      ]
+    }
+  }
+}

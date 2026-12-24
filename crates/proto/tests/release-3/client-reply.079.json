@@ -1,0 +1,20 @@
+{
+  "Env": {
+    "Taken": {
+      "Has": {
+        "bytes": 112,
+        "commit": "shop-106",
+        "holder": "shop-107",
+        "keeper": "shop-111",
+        "kept": true,
+        "name": "shop-102",
+        "namespace": "shop-103",
+        "patches": 109,
+        "since": 105,
+        "stage": "shop-104",
+        "until": 108,
+        "why": "shop-110"
+      }
+    }
+  }
+}

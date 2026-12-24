@@ -1,0 +1,78 @@
+{
+  "Cloud": {
+    "Costs": [
+      {
+        "bill": {
+          "days": [
+            {
+              "date": "shop-69",
+              "estimated": true,
+              "services": [
+                [
+                  "shop-70",
+                  71
+                ]
+              ]
+            },
+            {
+              "date": "shop-72",
+              "estimated": true,
+              "services": [
+                [
+                  "shop-73",
+                  74
+                ]
+              ]
+            }
+          ]
+        },
+        "place": {
+          "account": "shop-67",
+          "cloud": "shop-66",
+          "region": "shop-68"
+        },
+        "problem": {
+          "code": "shop-75",
+          "fix": "shop-77",
+          "text": "shop-76"
+        }
+      },
+      {
+        "bill": {
+          "days": [
+            {
+              "date": "shop-81",
+              "estimated": true,
+              "services": [
+                [
+                  "shop-82",
+                  83
+                ]
+              ]
+            },
+            {
+              "date": "shop-84",
+              "estimated": true,
+              "services": [
+                [
+                  "shop-85",
+                  86
+                ]
+              ]
+            }
+          ]
+        },
+        "place": {
+          "account": "shop-79",
+          "cloud": "shop-78",
+          "region": "shop-80"
+        },
+        "problem": {
+          "code": "shop-87",
+          "fix": "shop-89",
+          "text": "shop-88"
+        }
+      }
+    ]
+  }
+}

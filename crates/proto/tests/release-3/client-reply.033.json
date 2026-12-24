@@ -1,0 +1,17 @@
+{
+  "Cloud": {
+    "Left": {
+      "all": [
+        [
+          "shop-91",
+          "shop-92"
+        ],
+        [
+          "shop-93",
+          "shop-94"
+        ]
+      ],
+      "installation": "shop-90"
+    }
+  }
+}

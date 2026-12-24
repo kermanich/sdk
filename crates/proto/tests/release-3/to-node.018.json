@@ -1,0 +1,13 @@
+{
+  "Session": {
+    "order": {
+      "Logs": {
+        "container": "shop-112",
+        "copy": "01jfk3v8m2000000000000003f",
+        "follow": true,
+        "tail": 113
+      }
+    },
+    "session": "01jfk3v8m2000000000000003e"
+  }
+}

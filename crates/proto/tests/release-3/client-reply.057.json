@@ -1,0 +1,26 @@
+{
+  "Cluster": {
+    "Authorities": [
+      {
+        "made": 30,
+        "number": 26,
+        "only": [
+          "shop-28",
+          "shop-29"
+        ],
+        "root": "shop-27",
+        "signs": true
+      },
+      {
+        "made": 35,
+        "number": 31,
+        "only": [
+          "shop-33",
+          "shop-34"
+        ],
+        "root": "shop-32",
+        "signs": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "Faults": [
+    {
+      "code": "shop-18",
+      "fix": "shop-20",
+      "text": "shop-19"
+    },
+    {
+      "code": "shop-21",
+      "fix": "shop-23",
+      "text": "shop-22"
+    }
+  ]
+}
