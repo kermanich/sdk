@@ -21,6 +21,9 @@ pub struct Manifest {
     /// Works in accounts of a cloud: its objects need a target with a place, and calls a credential.
     #[serde(default)]
     pub in_cloud: bool,
+    /// An engine that does not say it is of the first release, and no newer format is allowed beside it.
+    #[serde(default)]
+    pub program: crate::version::Program,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TypeInfo {
@@ -64,6 +67,10 @@ pub struct Subject {
     /// Only for the attachment of a disk that belongs to a `Volume`: the machine it is attached to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub machine: Option<Machine>,
+    /// Only in a test environment: the object that was captured. The disks here began as copies of its disks, so what an
+    /// engine wrote there about that object is about this one. It may take over exactly that without asking a person.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copied_from: Option<Id>,
 }
 /// A machine of kermanich that is also one of the cloud. Only a person says that it is, with a label.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

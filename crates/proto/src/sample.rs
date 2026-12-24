@@ -36,6 +36,8 @@ struct Maker {
     /// Variants that were made.
     used: BTreeSet<(&'static str, usize)>,
     known: BTreeSet<(&'static str, usize)>,
+    /// `Role::Tester` for each variant, and `GrantRow.role` or `VolumeWant::Exists.backup` for each field.
+    names: BTreeSet<String>,
     /// The variants that are being made, and which enums were met inside of each.
     path: Vec<(&'static str, usize)>,
     holds: BTreeMap<(&'static str, usize), BTreeSet<&'static str>>,
@@ -147,6 +149,8 @@ impl<'de> de::VariantAccess<'de> for Variant<'_> {
         names: &'static [&'static str],
         v: V,
     ) -> Result<V::Value, Error> {
+        let own = self.m.path.last().map(|p| format!("{}::{}", p.0, self.name)).unwrap_or_default();
+        self.m.names.extend(names.iter().map(|n| format!("{own}.{n}")));
         self.m.place = format!("{}{}", self.name, self.index);
         inside(self.m, |m| v.visit_map(Each { m, left: names.len(), names }))
     }
@@ -237,6 +241,7 @@ impl<'de> de::Deserializer<'de> for &mut Maker {
         names: &'static [&'static str],
         v: V,
     ) -> Result<V::Value, Error> {
+        self.names.extend(names.iter().map(|n| format!("{name}.{n}")));
         self.place = name.to_owned();
         inside(self, |m| v.visit_map(Each { m, left: names.len(), names }))
     }
@@ -247,6 +252,7 @@ impl<'de> de::Deserializer<'de> for &mut Maker {
         v: V,
     ) -> Result<V::Value, Error> {
         self.known.extend((0..variants.len()).map(|i| (name, i)));
+        self.names.extend(variants.iter().map(|v| format!("{name}::{v}")));
         for p in &self.path {
             self.holds.entry(*p).or_default().insert(name);
         }
@@ -279,6 +285,13 @@ impl<'de> de::Deserializer<'de> for &mut Maker {
 
 /// As few examples as possible with every variant of every enum.
 pub fn all<T: DeserializeOwned>() -> Vec<T> {
+    make().0
+}
+/// All variants and fields that this type can have, as `words` names them.
+pub fn words<T: DeserializeOwned>() -> BTreeSet<String> {
+    make::<T>().1
+}
+fn make<T: DeserializeOwned>() -> (Vec<T>, BTreeSet<String>) {
     let (mut m, mut out) = (Maker::default(), vec![]);
     loop {
         let before = m.used.len();
@@ -310,7 +323,7 @@ pub fn all<T: DeserializeOwned>() -> Vec<T> {
     }
     let never: Vec<_> = m.known.difference(&m.used).collect();
     assert!(never.is_empty(), "no example for {never:?}");
-    out
+    (out, m.names)
 }
 /// Writes the examples of this version: as they go over a wire, and as text to compare with.
 pub fn write<T: DeserializeOwned + Serialize>(to: &Path, name: &str) {

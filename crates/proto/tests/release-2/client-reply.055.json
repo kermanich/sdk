@@ -1,0 +1,56 @@
+{
+  "Cluster": {
+    "Ceph": [
+      {
+        "by": "shop-51",
+        "is": {
+          "cluster": "shop-45",
+          "monitors": [
+            "shop-43",
+            "shop-44"
+          ],
+          "pool": "shop-46",
+          "secret": [
+            "shop-49",
+            "shop-50"
+          ],
+          "space": "shop-47",
+          "user": "shop-48"
+        },
+        "machines": [
+          "shop-54",
+          "shop-55"
+        ],
+        "name": "shop-42",
+        "since": 52,
+        "volumes": 53,
+        "wrong": "shop-56"
+      },
+      {
+        "by": "shop-66",
+        "is": {
+          "cluster": "shop-60",
+          "monitors": [
+            "shop-58",
+            "shop-59"
+          ],
+          "pool": "shop-61",
+          "secret": [
+            "shop-64",
+            "shop-65"
+          ],
+          "space": "shop-62",
+          "user": "shop-63"
+        },
+        "machines": [
+          "shop-69",
+          "shop-70"
+        ],
+        "name": "shop-57",
+        "since": 67,
+        "volumes": 68,
+        "wrong": "shop-71"
+      }
+    ]
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "Changes": {
+    "gone": [
+      "01jfk3v8m20000000000000007",
+      "01jfk3v8m20000000000000008"
+    ],
+    "more": true,
+    "objects": [
+      {
+        "children": [
+          "01jfk3v8m20000000000000031",
+          "01jfk3v8m20000000000000032"
+        ],
+        "commit": "shop-102",
+        "copies": [
+          104,
+          105
+        ],
+        "created": 107,
+        "id": "01jfk3v8m2000000000000002s",
+        "kind": "shop-91",
+        "name": "shop-92",
+        "namespace": "shop-90",
+        "owner": "01jfk3v8m20000000000000030",
+        "ready": "Yes",
+        "reason": "shop-93",
+        "restarts": 106,
+        "since": 95,
+        "state": "Detached",
+        "target": "01jfk3v8m20000000000000035",
+        "text": "shop-94",
+        "uses": [
+          "shop-99",
+          "shop-100"
+        ],
+        "version": "shop-103",
+        "waits": true
+      },
+      {
+        "children": [
+          "01jfk3v8m2000000000000003m",
+          "01jfk3v8m2000000000000003n"
+        ],
+        "commit": "shop-1",
+        "copies": [
+          3,
+          4
+        ],
+        "created": 6,
+        "id": "01jfk3v8m2000000000000003c",
+        "kind": "shop-110",
+        "name": "shop-111",
+        "namespace": "shop-109",
+        "owner": "01jfk3v8m2000000000000003k",
+        "ready": "Yes",
+        "reason": "shop-112",
+        "restarts": 5,
+        "since": 114,
+        "state": "Gone",
+        "target": "01jfk3v8m2000000000000003r",
+        "text": "shop-113",
+        "uses": [
+          "shop-118",
+          "shop-119"
+        ],
+        "version": "shop-2",
+        "waits": true
+      }
+    ],
+    "restart": true,
+    "revision": 88
+  }
+}

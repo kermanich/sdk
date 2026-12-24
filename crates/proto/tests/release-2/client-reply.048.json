@@ -1,0 +1,18 @@
+{
+  "Cluster": {
+    "Shares": [
+      {
+        "manage": true,
+        "name": "shop-112",
+        "namespace": "shop-113",
+        "of": "Zone"
+      },
+      {
+        "manage": true,
+        "name": "shop-114",
+        "namespace": "shop-115",
+        "of": "Account"
+      }
+    ]
+  }
+}

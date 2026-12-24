@@ -1,0 +1,10 @@
+{
+  "Cluster": {
+    "Unshare": {
+      "manage": true,
+      "name": "shop-39",
+      "namespace": "shop-40",
+      "of": "Account"
+    }
+  }
+}

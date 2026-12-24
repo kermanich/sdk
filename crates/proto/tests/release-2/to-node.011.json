@@ -1,0 +1,32 @@
+{
+  "Volume": {
+    "revision": 88,
+    "volume": "01jfk3v8m2000000000000002q",
+    "want": {
+      "Exists": {
+        "bytes": 89,
+        "filesystem": "shop-90",
+        "first": true,
+        "from": {
+          "at": 98,
+          "key": {
+            "namespace": "01jfk3v8m20000000000000033",
+            "secret": "01jfk3v8m20000000000000034",
+            "version": 101
+          },
+          "volume": "01jfk3v8m20000000000000031"
+        },
+        "key": {
+          "namespace": "01jfk3v8m2000000000000002v",
+          "secret": "01jfk3v8m2000000000000002w",
+          "version": 93
+        },
+        "snapshots": {
+          "every": 94,
+          "keep": 95
+        },
+        "take": 96
+      }
+    }
+  }
+}

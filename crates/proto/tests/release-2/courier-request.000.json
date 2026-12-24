@@ -1,0 +1,23 @@
+{
+  "Generate": {
+    "keys": [
+      [
+        "shop-4",
+        {
+          "Bytes": 5
+        }
+      ],
+      [
+        "shop-6",
+        {
+          "Password": 7
+        }
+      ]
+    ],
+    "what": {
+      "namespace": "01jfk3v8m20000000000000001",
+      "secret": "01jfk3v8m20000000000000002",
+      "version": 3
+    }
+  }
+}

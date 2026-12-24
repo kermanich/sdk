@@ -1,0 +1,26 @@
+{
+  "Cluster": {
+    "SetProvider": {
+      "client": "shop-62",
+      "console": "shop-71",
+      "groups": "shop-66",
+      "issuer": "shop-61",
+      "require": [
+        [
+          "shop-67",
+          "shop-68"
+        ],
+        [
+          "shop-69",
+          "shop-70"
+        ]
+      ],
+      "secret": [
+        "shop-63",
+        "shop-64",
+        "shop-65"
+      ],
+      "session_ms": 72
+    }
+  }
+}

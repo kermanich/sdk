@@ -1,0 +1,11 @@
+{
+  "Cluster": {
+    "SetLimit": {
+      "change": {
+        "Cpu": 43,
+        "Memory": 44
+      },
+      "namespace": "shop-42"
+    }
+  }
+}

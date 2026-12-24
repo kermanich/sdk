@@ -1,0 +1,19 @@
+{
+  "Volume": {
+    "encrypted": true,
+    "revision": 9,
+    "snapshots": [
+      11,
+      12
+    ],
+    "state": "Released",
+    "text": "shop-10",
+    "trim": {
+      "at": 13,
+      "back": 14,
+      "held": 15,
+      "text": "shop-16"
+    },
+    "volume": "01jfk3v8m20000000000000008"
+  }
+}

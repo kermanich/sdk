@@ -1,0 +1,8 @@
+{
+  "Cluster": {
+    "SetIssuer": {
+      "address": "shop-45",
+      "replace": true
+    }
+  }
+}

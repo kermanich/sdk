@@ -21,6 +21,10 @@ pub struct NetworkState {
     /// Every copy in the cell that a program here may talk to, and those on this node.
     pub copies: Vec<CopyAt>,
     pub allows: Vec<Allow>,
+    /// Ways to one server outside each. Only for agents with `WAYS_OUT`: another one would not see the field, and
+    /// then its checksum of a change would not fit.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ways_out: Vec<WayOut>,
     /// Names that lead to copies and not to a service: `pg-0.db.shop.laptop.internal`.
     pub names: Vec<NameEntry>,
     /// Ports of the machine itself that are open. `None`: the machine's own firewall is left alone.
@@ -79,6 +83,27 @@ pub enum End {
     Nodes,
     /// The proxies that serve a `Route`.
     Edge,
+}
+/// A way for one program to one TCP port of one server that is not ours. `Allow` has no name for such an end, because
+/// an agent that does not know one would refuse the whole state.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct WayOut {
+    pub from: Id,
+    /// An address, or a name in small letters. The machine of the copy opens the addresses that the copy itself was
+    /// told for this name.
+    pub host: String,
+    pub port: u16,
+    pub because: String,
+}
+/// Whether a way out may lead there: one IPv4 address, or one plain name. Never a pattern.
+pub fn is_host(h: &str) -> bool {
+    let part = |p: &str| {
+        let plain = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_';
+        !p.is_empty() && p.len() <= 63 && p.bytes().all(plain)
+    };
+    // What looks like an address has to be one: `10.1` means something else to each program.
+    let digits = h.bytes().all(|b| b.is_ascii_digit() || b == b'.');
+    if digits { h.parse::<Ipv4Addr>().is_ok() } else { h.len() <= 253 && h.split('.').all(part) }
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NameEntry {
@@ -203,6 +228,9 @@ pub struct NetworkChange {
     pub allows: Change<Allow>,
     pub names: Change<NameEntry>,
     pub host: Option<Vec<HostPort>>,
+    /// All of them: there are few.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ways_out: Vec<WayOut>,
     pub on_purpose_empty: bool,
     pub checksum: String,
 }
@@ -230,6 +258,7 @@ impl NetworkState {
             allows: between(&self.allows, &new.allows),
             names: between(&self.names, &new.names),
             host: new.host.clone(),
+            ways_out: new.ways_out.clone(),
             on_purpose_empty: new.on_purpose_empty,
             checksum: checksum(&new.sorted()),
         }
@@ -245,6 +274,7 @@ impl NetworkState {
             allows: apply(&self.allows, &c.allows),
             names: apply(&self.names, &c.names),
             host: c.host.clone(),
+            ways_out: c.ways_out.clone(),
             on_purpose_empty: c.on_purpose_empty,
         };
         (self.revision == c.from && checksum(&new) == c.checksum).then_some(new)
@@ -276,12 +306,53 @@ mod tests {
             udp: false,
             because: format!("a.yaml:{}", r(n + 300, 4)),
         };
+        let way = |n: u64| WayOut {
+            from: id(n),
+            host: format!("backup{}.example.com", r(n + 600, 3)),
+            port: 443,
+            because: "a.yaml:1".into(),
+        };
         NetworkState {
             revision: seed,
             copies: (0..20).rev().filter(|n| r(n + 400, 3) > 0).map(copy).collect(),
             allows: (0..9).filter(|n| r(n + 500, 2) > 0).map(allow).collect(),
+            ways_out: (0..r(700, 3)).map(way).collect(),
             on_purpose_empty: seed.is_multiple_of(2),
             ..NetworkState::default()
+        }
+    }
+    #[test]
+    fn a_way_out_leads_to_one_server() {
+        for good in
+            ["backup.example.com", "keeper", "192.0.2.7", "s3.eu-west-1.example.com", "_x.example.com"]
+        {
+            assert!(is_host(good), "{good}");
+        }
+        let long = format!("{}.com", "a".repeat(64));
+        for bad in [
+            "",
+            ".",
+            "*.example.com",
+            "a..b",
+            "Backup.example.com",
+            "a.",
+            "192.0.2",
+            "192.0.2.0/24",
+            "a b",
+            "a;b",
+            &long,
+        ] {
+            assert!(!is_host(bad), "{bad}");
+        }
+    }
+    /// An agent of before has to find the state that it knows, also in the checksum of a change.
+    #[test]
+    fn without_ways_out_nothing_is_said_of_them() {
+        let s = NetworkState { ways_out: vec![], ..network(1) };
+        for text in
+            [crate::wire::encode(&s).unwrap(), crate::wire::encode(&network(0).change_to(&s)).unwrap()]
+        {
+            assert!(!String::from_utf8_lossy(&text).contains("ways_out"));
         }
     }
     #[test]

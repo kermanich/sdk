@@ -1,0 +1,21 @@
+definition: core/Zone
+version: 1.0.0
+about: "A zone of your DNS in which kermanich may write proofs for certificates. That is how a name gets one that nobody reaches from outside, or a wildcard. It writes nothing but these records, and takes them away again."
+spec:
+  dnsName: {type: text, min: 1, max: 253, required: true, onChange: refused, about: "The zone, such as example.com."}
+  rfc2136:
+    type: object
+    about: "For a name server of yours that takes signed changes, such as BIND, Knot or PowerDNS."
+    fields:
+      server: {type: text, min: 3, max: 60, required: true, about: "Address and port of the server that takes changes, such as 192.0.2.53:53. It is called over TCP."}
+      key: {type: text, min: 1, max: 253, required: true, about: "The name of the key, as the server knows it."}
+      algorithm: {type: enum, values: [hmac-sha256, hmac-sha384, hmac-sha512], default: hmac-sha256, about: "How changes are signed. It has to be the one that the server has for this key."}
+      secret: {type: ref, kinds: [Secret], required: true, about: "A Secret of this namespace that is imported with the key `key` (base64, as in the file of the server), and whose `access` names this Zone."}
+  cloudflare:
+    type: object
+    about: "For a zone at Cloudflare."
+    fields:
+      zone: {type: text, min: 32, max: 32, required: true, about: "The ID of the zone. It stands on the page of the zone at Cloudflare."}
+      token: {type: ref, kinds: [Secret], required: true, about: "A Secret of this namespace that is imported with the key `token`, and whose `access` names this Zone. The token needs the right Zone / DNS / Edit for this one zone and nothing else."}
+  route53: {type: any, since: 5}
+  use: {type: any, since: 5}

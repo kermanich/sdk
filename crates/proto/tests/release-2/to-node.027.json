@@ -1,0 +1,26 @@
+{
+  "Volume": {
+    "revision": 2,
+    "volume": "01jfk3v8m20000000000000001",
+    "want": {
+      "ImageGone": {
+        "is": {
+          "cluster": "shop-3",
+          "login": {
+            "namespace": "01jfk3v8m20000000000000009",
+            "secret": "01jfk3v8m2000000000000000a",
+            "version": 11
+          },
+          "monitors": [
+            "shop-4",
+            "shop-5"
+          ],
+          "pool": "shop-6",
+          "space": "shop-7",
+          "user": "shop-8"
+        },
+        "over": "ShutOut"
+      }
+    }
+  }
+}

@@ -12,7 +12,12 @@ pub struct Pod {
     /// `Secret/ghcr`: logins for the private registries of its images.
     #[serde(default)]
     pub logins: Vec<String>,
+    /// `amd64`, `arm64`. Empty: nobody has said for which ones its images exist.
+    #[serde(default)]
+    pub processors: Vec<String>,
 }
+/// The processors for which our own image of PostgreSQL exists: what the engine asks for, and what a plan looks for.
+pub const POSTGRES_RUNS_ON: &[&str] = &["amd64"];
 /// Who the copies are for others.
 #[derive(Clone, Debug, PartialEq, Default, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]

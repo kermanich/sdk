@@ -1,0 +1,19 @@
+{
+  "Care": {
+    "Install": {
+      "id": "shop-43",
+      "packages": [
+        {
+          "from": "shop-45",
+          "name": "shop-44",
+          "to": "shop-46"
+        },
+        {
+          "from": "shop-48",
+          "name": "shop-47",
+          "to": "shop-49"
+        }
+      ]
+    }
+  }
+}

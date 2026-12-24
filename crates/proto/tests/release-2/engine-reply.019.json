@@ -1,0 +1,38 @@
+{
+  "Next": {
+    "connection": {
+      "default_role": "shop-109",
+      "roles": {
+        "shop-103": {
+          "shop-104": "Null",
+          "shop-105": "Null"
+        },
+        "shop-106": {
+          "shop-107": "Null",
+          "shop-108": "Null"
+        }
+      }
+    },
+    "drift": [
+      {
+        "by": "shop-112",
+        "correctable": true,
+        "found": "Null",
+        "path": "shop-110",
+        "since": 111,
+        "wanted": "Null"
+      },
+      {
+        "by": "shop-115",
+        "correctable": true,
+        "found": "Null",
+        "path": "shop-113",
+        "since": 114,
+        "wanted": "Null"
+      }
+    ],
+    "engine_state": "Null",
+    "status": "Null",
+    "step": "Gone"
+  }
+}

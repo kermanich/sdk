@@ -11,6 +11,7 @@ Part of [kermanich](https://github.com/kermanich), one control plane for a clust
 | `crates/proto` | messages between core, node, courier and engines, and their versions |
 | `crates/sign` | keys and signatures |
 | `crates/gate` | stands between restic and the bucket with the backups of volumes: `core/spec16-volume-backup.md` |
+| `crates/env`, `env` | libraries that give a test an environment of its own, in Rust, Node, Go and Java: [`env/README.md`](env/README.md) |
 | `crates/sim`, `crates/conform` | the simulator, and the tests that every implementation has to pass |
 
 The rules that types can't express are in [`CONTRACT.md`](CONTRACT.md).

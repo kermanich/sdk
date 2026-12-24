@@ -1,0 +1,168 @@
+{
+  "Plan": {
+    "hash": "shop-27",
+    "lines": [
+      {
+        "action": "Replace",
+        "after": "Null",
+        "before": "Null",
+        "certainty": "Exact",
+        "downtime_seconds": 32,
+        "loss": "Nothing",
+        "object": "shop-29",
+        "path": "shop-30",
+        "why": "shop-31"
+      },
+      {
+        "action": "Delete",
+        "after": "Null",
+        "before": "Null",
+        "certainty": "Exact",
+        "downtime_seconds": 36,
+        "loss": "Nothing",
+        "object": "shop-33",
+        "path": "shop-34",
+        "why": "shop-35"
+      }
+    ],
+    "notes": [
+      "shop-111",
+      "shop-112"
+    ],
+    "target": "shop-28",
+    "waits_for": [
+      {
+        "answers": [
+          "shop-45",
+          "shop-46"
+        ],
+        "details": {
+          "asked": {
+            "by": "shop-48",
+            "from": "Person",
+            "reason": "shop-49"
+          },
+          "created": 60,
+          "ended": 61,
+          "expires": 59,
+          "input": "Null",
+          "lost": [
+            {
+              "kind": "shop-64",
+              "name": "shop-65",
+              "namespace": "shop-63",
+              "object": "01jfk3v8m2000000000000001y",
+              "what": "shop-66"
+            },
+            {
+              "kind": "shop-69",
+              "name": "shop-70",
+              "namespace": "shop-68",
+              "object": "01jfk3v8m20000000000000023",
+              "what": "shop-71"
+            }
+          ],
+          "name": "shop-47",
+          "phase": "Planned",
+          "result": "shop-58",
+          "signed_by": [
+            "shop-72",
+            "shop-73"
+          ],
+          "steps": [
+            {
+              "ended": 52,
+              "id": "shop-50",
+              "phase": "Planned",
+              "started": 51,
+              "text": "shop-53"
+            },
+            {
+              "ended": 56,
+              "id": "shop-54",
+              "phase": "Planned",
+              "started": 55,
+              "text": "shop-57"
+            }
+          ]
+        },
+        "id": "shop-37",
+        "loses": [
+          "shop-41",
+          "shop-42"
+        ],
+        "object": "shop-38",
+        "plan_hash": "shop-40",
+        "question": "shop-44",
+        "state": "shop-43",
+        "step": "shop-39"
+      },
+      {
+        "answers": [
+          "shop-82",
+          "shop-83"
+        ],
+        "details": {
+          "asked": {
+            "by": "shop-85",
+            "from": "Person",
+            "reason": "shop-86"
+          },
+          "created": 97,
+          "ended": 98,
+          "expires": 96,
+          "input": "Null",
+          "lost": [
+            {
+              "kind": "shop-101",
+              "name": "shop-102",
+              "namespace": "shop-100",
+              "object": "01jfk3v8m20000000000000033",
+              "what": "shop-103"
+            },
+            {
+              "kind": "shop-106",
+              "name": "shop-107",
+              "namespace": "shop-105",
+              "object": "01jfk3v8m20000000000000038",
+              "what": "shop-108"
+            }
+          ],
+          "name": "shop-84",
+          "phase": "Planned",
+          "result": "shop-95",
+          "signed_by": [
+            "shop-109",
+            "shop-110"
+          ],
+          "steps": [
+            {
+              "ended": 89,
+              "id": "shop-87",
+              "phase": "Planned",
+              "started": 88,
+              "text": "shop-90"
+            },
+            {
+              "ended": 93,
+              "id": "shop-91",
+              "phase": "Planned",
+              "started": 92,
+              "text": "shop-94"
+            }
+          ]
+        },
+        "id": "shop-74",
+        "loses": [
+          "shop-78",
+          "shop-79"
+        ],
+        "object": "shop-75",
+        "plan_hash": "shop-77",
+        "question": "shop-81",
+        "state": "shop-80",
+        "step": "shop-76"
+      }
+    ]
+  }
+}

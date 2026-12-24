@@ -1,0 +1,16 @@
+{
+  "Prices": [
+    {
+      "cost": {
+        "Month": 92
+      },
+      "note": "shop-93",
+      "object": "shop-91"
+    },
+    {
+      "cost": "ByUse",
+      "note": "shop-95",
+      "object": "shop-94"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "WorkflowRuns": {
+    "of": [
+      "shop-1",
+      "shop-2"
+    ]
+  }
+}

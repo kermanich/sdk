@@ -1,4 +1,5 @@
-//! Jobs of a CI system that may plan, without a key that somebody keeps there.
+//! Jobs of a CI system that may plan or test, without a key that somebody keeps there.
+use crate::cluster::Role;
 use serde::{Deserialize, Serialize};
 
 /// Who runs the jobs, and so what its tokens say about them.
@@ -27,8 +28,18 @@ pub struct Rule {
     pub environment: Option<String>,
     /// Only for branches that the forge protects.
     pub protected: bool,
-    /// Files may be planned for targets in these, and below them.
+    /// Files may be planned for targets in these, and below them. With the role `Tester` instead: environments may be
+    /// taken there.
     pub namespaces: Vec<String>,
+    #[serde(default = "planner", skip_serializing_if = "is_planner")]
+    pub role: Role,
+}
+/// Then the rule is written as programs know it that have no such field.
+fn is_planner(r: &Role) -> bool {
+    *r == Role::Planner
+}
+fn planner() -> Role {
+    Role::Planner
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RuleView {

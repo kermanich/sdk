@@ -1,0 +1,116 @@
+{
+  "Edge": {
+    "allow": [
+      "shop-104",
+      "shop-105"
+    ],
+    "hosts": [
+      {
+        "certificates": [
+          {
+            "chain": "shop-72",
+            "hosts": [
+              "shop-68"
+            ],
+            "what": {
+              "namespace": "01jfk3v8m20000000000000025",
+              "secret": "01jfk3v8m20000000000000026",
+              "version": 71
+            }
+          },
+          {
+            "chain": "shop-77",
+            "hosts": [
+              "shop-73"
+            ],
+            "what": {
+              "namespace": "01jfk3v8m2000000000000002a",
+              "secret": "01jfk3v8m2000000000000002b",
+              "version": 76
+            }
+          }
+        ],
+        "hosts": [
+          "shop-56",
+          "shop-57"
+        ],
+        "http": "Off",
+        "route": "shop-55",
+        "rules": [
+          {
+            "namespace": "shop-62",
+            "path": "shop-58",
+            "port": 60,
+            "service": "01jfk3v8m2000000000000001v",
+            "timeout_ms": 61
+          },
+          {
+            "namespace": "shop-67",
+            "path": "shop-63",
+            "port": 65,
+            "service": "01jfk3v8m20000000000000020",
+            "timeout_ms": 66
+          }
+        ]
+      },
+      {
+        "certificates": [
+          {
+            "chain": "shop-95",
+            "hosts": [
+              "shop-91"
+            ],
+            "what": {
+              "namespace": "01jfk3v8m2000000000000002w",
+              "secret": "01jfk3v8m2000000000000002x",
+              "version": 94
+            }
+          },
+          {
+            "chain": "shop-100",
+            "hosts": [
+              "shop-96"
+            ],
+            "what": {
+              "namespace": "01jfk3v8m20000000000000031",
+              "secret": "01jfk3v8m20000000000000032",
+              "version": 99
+            }
+          }
+        ],
+        "hosts": [
+          "shop-79",
+          "shop-80"
+        ],
+        "http": "Redirect",
+        "route": "shop-78",
+        "rules": [
+          {
+            "namespace": "shop-85",
+            "path": "shop-81",
+            "port": 83,
+            "service": "01jfk3v8m2000000000000002j",
+            "timeout_ms": 84
+          },
+          {
+            "namespace": "shop-90",
+            "path": "shop-86",
+            "port": 88,
+            "service": "01jfk3v8m2000000000000002q",
+            "timeout_ms": 89
+          }
+        ]
+      }
+    ],
+    "http_port": 53,
+    "https_port": 54,
+    "revision": 52,
+    "tracing": {
+      "host": "shop-101",
+      "http": true,
+      "port": 102,
+      "sample": 103,
+      "tls": true
+    }
+  }
+}

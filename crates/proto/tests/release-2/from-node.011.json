@@ -1,0 +1,126 @@
+{
+  "Join": {
+    "facts": {
+      "address": "45.46.47.48",
+      "agent_version": "shop-37",
+      "boot": "shop-36",
+      "closed": true,
+      "cpu_milli": 42,
+      "endpoint": "[5455:5657:5859:5a5b:5c5d:5e5f:6061:6263]:100",
+      "features": [
+        "shop-81",
+        "shop-82"
+      ],
+      "hardware": "shop-107",
+      "kernel": "shop-41",
+      "key": [
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80
+      ],
+      "locked": "shop-10",
+      "macs": [
+        [
+          118,
+          119,
+          120,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      ],
+      "memory_bytes": 43,
+      "mode": "shop-11",
+      "name": "shop-35",
+      "networks": [
+        [
+          "108.109.110.111",
+          112
+        ],
+        [
+          "113.114.115.116",
+          117
+        ]
+      ],
+      "node": "01jfk3v8m20000000000000012",
+      "packet_size": 101,
+      "platform": "shop-40",
+      "program": {
+        "format": 106,
+        "name": "shop-105",
+        "release": 104
+      },
+      "protocol_max": 39,
+      "protocol_min": 38,
+      "slots": 44,
+      "tunnel_key": "shop-83",
+      "unknown": [
+        "shop-12",
+        "shop-13"
+      ],
+      "whole": [
+        102,
+        103
+      ]
+    },
+    "name": "shop-33",
+    "proof": {
+      "cloud": "shop-16",
+      "group": "shop-18",
+      "headers": [
+        [
+          "shop-20",
+          "shop-21"
+        ],
+        [
+          "shop-22",
+          "shop-23"
+        ]
+      ],
+      "installation": "shop-17",
+      "region": "shop-19"
+    },
+    "routes": [
+      "shop-14",
+      "shop-15"
+    ],
+    "secret": "shop-32"
+  }
+}

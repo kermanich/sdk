@@ -1,6 +1,6 @@
 //! A small core for one object: it reads, asks, and performs one call at a time.
 use crate::{Destroyed, World, checks::Finding};
-use kermanich_model::{Loss, Object, State, Value};
+use kermanich_model::{Id, Loss, Object, State, Value};
 use kermanich_proto::engine::*;
 use std::{
     collections::BTreeMap,
@@ -43,8 +43,12 @@ pub struct Run<'a> {
     pub handle: Option<String>,
     pub done: Vec<DoneStep>,
     pub children: Vec<Object>,
+    /// Other objects that the core would show to the engine, by label.
+    pub used: BTreeMap<String, Object>,
     pub answers: BTreeMap<String, String>,
     pub operation: Option<String>,
+    /// See `Subject::copied_from`.
+    pub copied_from: Option<Id>,
     pub reading: Option<Reading>,
     pub next: Option<Next>,
     /// Every call that was performed, repeats included.
@@ -66,8 +70,10 @@ impl<'a> Run<'a> {
             handle: None,
             done: vec![],
             children: vec![],
+            used: BTreeMap::new(),
             answers: BTreeMap::new(),
             operation: None,
+            copied_from: None,
             reading: None,
             next: None,
             calls: vec![],
@@ -86,13 +92,14 @@ impl<'a> Run<'a> {
             handle: self.handle.clone(),
             reading: self.reading.clone(),
             children: self.children.clone(),
-            used: BTreeMap::new(),
+            used: self.used.clone(),
             done: self.done.clone(),
             answers: self.answers.clone(),
             operation: self.operation.clone(),
             now: self.world.now(),
             cloud: self.world.cloud(self.observe),
             machine: None,
+            copied_from: self.copied_from.clone(),
         }
     }
     pub fn change(&mut self, spec: Value) {
@@ -108,63 +115,64 @@ impl<'a> Run<'a> {
     pub async fn settle(&mut self) -> End {
         let mut last = String::new();
         for _ in 0..400 {
-            if let Some(i) = self.intent.take() {
-                if let Err(end) = self.repeat(i).await {
-                    return end;
-                }
-                continue;
-            }
-            self.read().await;
-            let subject = self.subject();
-            let began = Instant::now();
-            let next = self.engine.next(&subject);
-            let mut took = began.elapsed();
-            // A busy machine is no slow engine. It is a function, so it can simply be asked again.
-            for _ in 0..3 {
-                if took > Duration::from_millis(100) {
-                    let began = Instant::now();
-                    let _ = self.engine.next(&subject);
-                    took = took.min(began.elapsed());
-                }
-            }
-            if took > Duration::from_millis(100) {
-                self.finding(8, format!("`next` took {} ms, at most 100 are allowed", took.as_millis()));
-            }
-            self.object.engine_state = next.engine_state.clone();
-            self.object.status = next.status.clone();
-            self.answers.clear();
-            self.operation = None;
-            self.next = Some(next.clone());
-            match next.step {
-                Step::Call(call) => {
-                    last = format!("call `{}`", call.step);
-                    self.numbers += 1;
-                    let id = format!("{}-{}", self.object.id.short(), self.numbers);
-                    let token = format!("{}-{}", self.object.id, self.numbers);
-                    let i = Intent {
-                        call,
-                        token,
-                        fresh_name: format!("c-{id}"),
-                        unclear: false,
-                        accepted: false,
-                    };
-                    self.perform(i).await;
-                }
-                Step::Children(list) => {
-                    last = "children".into();
-                    self.children = self.world.children(&self.object, &list).await;
-                }
-                Step::Wait { seconds, why } => {
-                    last = why;
-                    tokio::time::sleep(Duration::from_secs(seconds.max(1) as u64)).await;
-                }
-                Step::Settled { .. } => return End::Settled,
-                Step::Gone => return End::Gone,
-                Step::Ask { code, .. } => return End::Asked(code),
-                Step::Failed(f) => return End::Failed(f.to_string()),
+            match self.step().await {
+                Ok(what) => last = what,
+                Err(end) => return end,
             }
         }
         End::Restless(last)
+    }
+    /// One look and what follows from it. `Ok`: there may be more, `Err`: it stops here.
+    pub async fn step(&mut self) -> Result<String, End> {
+        if let Some(i) = self.intent.take() {
+            self.repeat(i).await?;
+            return Ok("again".into());
+        }
+        self.read().await;
+        let subject = self.subject();
+        let began = Instant::now();
+        let next = self.engine.next(&subject);
+        let mut took = began.elapsed();
+        // A busy machine is no slow engine. It is a function, so it can simply be asked again.
+        for _ in 0..3 {
+            if took > Duration::from_millis(100) {
+                let began = Instant::now();
+                let _ = self.engine.next(&subject);
+                took = took.min(began.elapsed());
+            }
+        }
+        if took > Duration::from_millis(100) {
+            self.finding(8, format!("`next` took {} ms, at most 100 are allowed", took.as_millis()));
+        }
+        self.object.engine_state = next.engine_state.clone();
+        self.object.status = next.status.clone();
+        self.answers.clear();
+        self.operation = None;
+        self.next = Some(next.clone());
+        match next.step {
+            Step::Call(call) => {
+                let last = format!("call `{}`", call.step);
+                self.numbers += 1;
+                let id = format!("{}-{}", self.object.id.short(), self.numbers);
+                let token = format!("{}-{}", self.object.id, self.numbers);
+                let i =
+                    Intent { call, token, fresh_name: format!("c-{id}"), unclear: false, accepted: false };
+                self.perform(i).await;
+                Ok(last)
+            }
+            Step::Children(list) => {
+                self.children = self.world.children(&self.object, &list).await;
+                Ok("children".into())
+            }
+            Step::Wait { seconds, why } => {
+                tokio::time::sleep(Duration::from_secs(seconds.max(1) as u64)).await;
+                Ok(why)
+            }
+            Step::Settled { .. } => Err(End::Settled),
+            Step::Gone => Err(End::Gone),
+            Step::Ask { code, .. } => Err(End::Asked(code)),
+            Step::Failed(f) => Err(End::Failed(f.to_string())),
+        }
     }
     pub(crate) fn finding(&mut self, check: u8, text: String) {
         let f = Finding { check, text };

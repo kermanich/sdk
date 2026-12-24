@@ -11,7 +11,7 @@ spec:
     about: "Free addresses. With `announce.l2` each one is on one machine and goes to another when that one fails; with `announce.bgp` all machines have all of them. Needs `announce`."
   nodes:
     type: object
-    about: "Which machines may have the addresses. Default: all."
+    about: "Which machines take requests from outside: only they may have the addresses, and only they get the keys of certificates. Default: all."
     fields:
       labels: {type: map, of: {type: text, max: 63}, about: All of these must be there.}
   announce:

@@ -1,11 +1,11 @@
 definition: core/Domain
-version: 1.1.0
-about: One more name for something that has an address. Without a class only programs inside the installation get an answer; the class aws publishes the name on Route 53.
+version: 1.2.0
+about: "One more name for something that has an address. An internal one is answered for programs inside the installation. For a public one you set the address at your DNS provider, and kermanich gets the certificate; the class aws also publishes the name on Route 53."
 spec:
   dnsName: {type: text, min: 3, max: 253, required: true, onChange: refused, about: "The full name, such as orders.internal.example."}
-  visibility: {type: enum, values: [internal, public], default: internal, about: Who gets an answer. public needs the class aws.}
+  visibility: {type: enum, values: [internal, public], default: internal, about: "internal: programs inside the installation get an answer. public: everybody, from the DNS outside."}
   to: {type: text, max: 200, required: true, about: "Whose address is answered, such as Service/orders of the same namespace. A public name leads to an Entry."}
-  class: {type: enum, values: [aws], about: Who answers for a public name.}
+  class: {type: enum, values: [aws], about: "Who keeps the records of a public name. Without it you do that yourself."}
   aws:
     type: object
     about: Only for the class aws. The records live in the account of the target.
@@ -13,11 +13,13 @@ spec:
       zone: {type: text, max: 200, required: true, links: true, onChange: refused, about: "ID of the hosted zone, or `{from: AWS::Route53::HostedZone/main}`."}
   certificate:
     type: object
-    about: Where the certificate of a public name comes from. Without it the proxies sign one with their own authority.
+    about: Where the certificate of a public name comes from. Without it the installation signs one itself, and `kermanich authority root` prints the root for it.
     fields:
-      from: {type: enum, values: [acme], required: true, about: An authority that checks through a record that the name is ours.}
-      authority: {type: enum, values: [letsencrypt-staging, letsencrypt], default: letsencrypt-staging, about: Browsers do not trust certificates of the staging one. It is there to try.}
-      agreeToTerms: {type: bool, default: false, about: "Has to be true: you accept the terms of this authority."}
+      from: {type: enum, values: [acme, secret], required: true, about: "secret: you bring it yourself. acme: an authority that checks that the name leads here: at the class aws through a record, otherwise through port 80 of the machines, which has to be open to the world."}
+      authority: {type: text, max: 200, default: letsencrypt-staging, about: "`Authority/name` in the same namespace. The class aws also takes the words letsencrypt and letsencrypt-staging. Browsers do not trust certificates of the staging one, it is there to try."}
+      zone: {type: ref, kinds: [Zone], about: "Without the class aws: the authority looks for a record in this Zone and not at port 80. The only way for a wildcard, and for a name that nobody reaches from outside."}
+      agreeToTerms: {type: bool, default: false, about: "Only with the words letsencrypt and letsencrypt-staging, and there it has to be true: you accept the terms of this authority."}
+      secret: {type: ref, kinds: [Secret], about: "Only with `from: secret`: a Secret of this namespace that is imported with the keys `tls.crt` (the certificate, then the one that signed it, and so on) and `tls.key`, and whose `access` names this Domain."}
   records: {type: any, since: 5}
   zone: {type: any, since: 5}
   grants: {type: any, since: 5}

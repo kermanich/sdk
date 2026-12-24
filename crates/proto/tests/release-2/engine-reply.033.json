@@ -1,0 +1,14 @@
+{
+  "Prices": [
+    {
+      "cost": "Free",
+      "note": "shop-96",
+      "object": "shop-95"
+    },
+    {
+      "cost": "Unknown",
+      "note": "shop-98",
+      "object": "shop-97"
+    }
+  ]
+}

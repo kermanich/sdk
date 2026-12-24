@@ -128,6 +128,7 @@ impl Engine for Cloud {
             child_kinds: vec![],
             needs_network: false,
             in_cloud: false,
+            program: kermanich_proto::version::Program::this(),
         }
     }
     fn check(&self, o: &Object) -> Vec<Fault> {

@@ -2,8 +2,13 @@
 //!
 //! A copy is stopped only by an explicit `Stop`. A copy that the core does not mention is
 //! reported in `Holding` and keeps running until the core answers for that ID.
+use crate::{
+    backup::BackupSource,
+    disk::{CopyIs, Mark, Source},
+    secrets::VersionRef,
+    version::Program,
+};
 pub use crate::{care::*, join::*, network::*, numbers::*};
-use crate::{secrets::VersionRef, version::Program};
 use kermanich_model::Id;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -49,6 +54,22 @@ pub enum FromNode {
     },
     /// When it changes, and after each connection.
     Proxy(ProxyState),
+    /// How a backup ended. Again after a new connection, until the core sends `BackupOrder::Stop` for it.
+    Backup(crate::backup::BackupSaid),
+    /// The same for a test. Only for a core that has ordered one.
+    BackupTested(crate::backup::BackupTested),
+    /// How far a backup or a test is, once a minute. Only for a core that has ordered one.
+    BackupMoves {
+        run: Id,
+        moves: crate::backup::Moves,
+    },
+    /// While the files of a backup come into the disk of this order: what that waits for. Empty: it goes on. Only when
+    /// it changes, and only for an order with a backup, which no core gives that does not know this.
+    Filling {
+        volume: Id,
+        revision: u64,
+        waits: String,
+    },
     /// Every 5 s. After a connection first those of the last 15 minutes.
     Numbers(Box<Numbers>),
     /// A change did not fit to what the node has.
@@ -91,6 +112,9 @@ pub enum ToNode {
         /// The newest format that may be written, also to the node's own disk.
         #[serde(default = "crate::version::first_format")]
         format: u32,
+        /// Which store it is. The marks on disks of test environments name it (`disk::Mark`).
+        #[serde(default)]
+        identity: String,
     },
     /// This member does not lead. It closes the connection after this.
     NotLeader {
@@ -124,6 +148,8 @@ pub enum ToNode {
     Edge(Edge),
     /// Only to agents with the feature `MOVES`.
     Moving(Moving),
+    /// Only to agents with the feature `BACKS_UP`.
+    Backup(crate::backup::BackupOrder),
     /// Everything known at this revision has been sent.
     AllSent {
         revision: u64,
@@ -207,6 +233,10 @@ pub const FEATURES: [&str; 6] =
 pub const ENCRYPTS: &str = "encrypted-volumes";
 /// In `Hello::features` of an agent that makes snapshots and new volumes from them.
 pub const SNAPSHOTS: &str = "volume-snapshots";
+/// In `Hello::features` of an agent that knows `anew` in `VolumeWant::Exists`. An older one says `Missing` again.
+pub const ANEW: &str = "volumes-anew";
+/// How `FromNode::Filling::waits` begins while nothing comes. Any other text says how far it is.
+pub const NOT_COMING: &str = "its backup does not come at the moment";
 /// In `Hello::features` of an agent that uses disks of the cloud (EBS) and can let go of them.
 pub const EBS: &str = "ebs";
 /// The agent can map images of Ceph: the programs `rbd`, `rados` and `ceph` are there.
@@ -218,6 +248,10 @@ pub const MOVES: &str = "moving-addresses";
 /// In `Hello::features` of an agent that can announce the same addresses to routers with BGP. Others get no list
 /// with `Moving::bgp`: they would settle it with VRRP.
 pub const SPEAKS_BGP: &str = "bgp";
+/// In `Hello::features` of an agent whose proxy answers `Edge::proofs`.
+pub const PROVES: &str = "answers-on-port-80";
+/// In `Hello::features` of an agent that knows `NetworkState::ways_out`. Others do not get the list.
+pub const WAYS_OUT: &str = "ways-out-by-name";
 /// Room before the data of an encrypted volume for what LUKS notes. Always the same and never left to
 /// `cryptsetup`, because a disk that is copied to a machine with another default would be too small there.
 pub const LUKS_BYTES: u64 = 16 << 20;
@@ -568,6 +602,10 @@ pub struct VolumeOrder {
     pub volume: Id,
     pub revision: u64,
     pub want: VolumeWant,
+    /// Nobody mounts it until an order comes without this: a capture or a reset, by its ID. An agent without
+    /// `disk::COPIES` does not know this, and so it never says `VolumeState::closed`.
+    #[serde(default)]
+    pub closed_for: Option<Id>,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum VolumeWant {
@@ -590,6 +628,14 @@ pub enum VolumeWant {
         /// The new disk begins with this content. Without it nothing is made, least of all an empty disk.
         #[serde(default)]
         from: Option<SnapshotSource>,
+        /// The same with the files of a backup. Only to agents with `BACKS_UP`: another one would not see this line.
+        #[serde(default)]
+        backup: Option<BackupSource>,
+        /// The volume is lost, and a person decided that a new one takes its place: an empty one, or with `backup` one
+        /// with its files. This names the decision: another one for each answer. A node accepts each once, only together with `first`, and only while it finds nothing
+        /// of the old volume. `first` alone never says this, because the core can have missed that it was ready.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anew: Option<Id>,
     },
     /// Unmounted and renamed, content kept. Can be undone with `Exists { first: false }`.
     Trashed,
@@ -606,6 +652,9 @@ pub enum VolumeWant {
         first: bool,
         /// It is always encrypted.
         key: VersionRef,
+        /// As in `Exists`: the decision of a person for a disk that is blank and had content.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anew: Option<Id>,
     },
     /// Unmount it, close it, and never use it again: it goes to another machine.
     Released,
@@ -626,9 +675,52 @@ pub enum VolumeWant {
         take: u64,
         #[serde(default)]
         from: Option<SnapshotSource>,
+        #[serde(default)]
+        backup: Option<BackupSource>,
+        /// As in `Exists`: the decision of a person for an image that is gone or blank.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anew: Option<Id>,
     },
     /// The image is deleted with everything on it. Sent only after the gate, to any machine that can do it.
     ImageGone { is: CephImage, over: TakeOver },
+    // The next four only in test installations, for agents with `disk::COPIES`. They are variants of their own, so that
+    // no other agent takes them for something else.
+    /// A disk of its own with the content of the volume `of`, which has to be closed for `capture` when it is made.
+    /// Nothing ever writes to it. `Destroyed` removes it, and is sent only after the gate.
+    Captured {
+        of: Id,
+        capture: Id,
+        /// As in `Exists`.
+        first: bool,
+        key: Option<VersionRef>,
+        /// Opens the volume that it is made from.
+        key_of: Option<VersionRef>,
+    },
+    /// The copy `mark.number` is the disk of this volume.
+    Copy {
+        mark: Mark,
+        bytes: u64,
+        filesystem: String,
+        /// True until this number was once seen.
+        first: bool,
+        key: Option<VersionRef>,
+        from: Source,
+        /// Copies with a lower number go. Never the base. 0: none.
+        gone_below: u64,
+    },
+    /// Copy 1 becomes the base: nothing writes to it any more, and all later ones begin with it. It has to be closed.
+    Base { mark: Mark, key: Option<VersionRef>, from: Source },
+    /// All copies of this volume go, also the base. The machine compares the mark on each disk with this one.
+    CopyGone { mark: Mark, from: Source },
+}
+impl VolumeWant {
+    /// The backup that a new disk still has to be made from.
+    pub fn backup(&self) -> Option<&BackupSource> {
+        match self {
+            VolumeWant::Exists { backup, .. } | VolumeWant::Image { backup, .. } => backup.as_ref(),
+            _ => None,
+        }
+    }
 }
 /// Where the image `vol-<ID>` of a volume is, and with which login.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -645,6 +737,8 @@ pub struct CephImage {
     /// The secret of the user, under the name `key`.
     pub login: VersionRef,
 }
+/// In what a machine says about an image while a program still has it open. The core tells people by these words.
+pub const TAKEN: &str = "the image was taken away from this machine";
 /// What a machine may do with the lock of another client.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TakeOver {
@@ -672,6 +766,12 @@ pub struct VolumeState {
     /// `None`: an agent that is older than this field, or a disk that is not trimmed.
     #[serde(default)]
     pub trim: Option<Trimmed>,
+    /// No program has it open, and none will get it until the order for this capture or reset is over.
+    #[serde(default)]
+    pub closed: Option<Id>,
+    /// All disks that carry the mark of this volume, read from LVM just now. `None`: it is no copy.
+    #[serde(default)]
+    pub copies: Option<Vec<CopyIs>>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum VolumeIs {
@@ -755,6 +855,12 @@ pub struct Edge {
     /// Where the proxy sends spans. `None`: nowhere.
     #[serde(default)]
     pub tracing: Option<Tracing>,
+    /// PEM: the authorities of the installation, the one that signs first. For people who call from this machine.
+    #[serde(default)]
+    pub roots: String,
+    /// What an authority wants to read on port 80 while it checks a name.
+    #[serde(default)]
+    pub proofs: Vec<EdgeProof>,
     /// Namespaces whose rules may be served, with all below them. `None`: all.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow: Option<Vec<String>>,
@@ -763,6 +869,19 @@ impl Edge {
     pub fn lets_in(&self, r: &EdgeRule) -> bool {
         let named = |l: &Vec<String>| r.namespace.as_ref().is_some_and(|n| lets_in(l, n));
         self.allow.as_ref().is_none_or(named)
+    }
+}
+/// Answered by the proxy itself, before every route and also for a name that no route has. Nothing else below
+/// `/.well-known/acme-challenge/` is taken from the program.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EdgeProof {
+    pub host: String,
+    pub token: String,
+    pub text: String,
+}
+impl EdgeProof {
+    pub fn path(&self) -> String {
+        format!("/.well-known/acme-challenge/{}", self.token)
     }
 }
 /// Addresses that go to another machine when theirs fails, and the machines that may have them. The same for
@@ -890,14 +1009,23 @@ pub struct EdgeHost {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub certificates: Vec<EdgeCertificate>,
 }
-/// A certificate that an authority has signed. The node gets its key in an envelope, with `what.secret` in the
-/// place of the copy.
+/// A certificate that an authority has signed. The node gets its key in an envelope, with `holder` in the place of the
+/// copy.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EdgeCertificate {
     pub hosts: Vec<String>,
     pub what: crate::secrets::VersionRef,
     /// PEM: the certificate, and what stands between it and the authority.
     pub chain: String,
+    /// For whom the envelope is, if that is not `what.secret`: several names can share one secret that a person
+    /// brought, each with another version of it.
+    #[serde(default)]
+    pub holder: Option<Id>,
+}
+impl EdgeCertificate {
+    pub fn holder(&self) -> &Id {
+        self.holder.as_ref().unwrap_or(&self.what.secret)
+    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum HttpMode {

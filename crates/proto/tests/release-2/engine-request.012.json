@@ -1,0 +1,101 @@
+{
+  "Prices": {
+    "cloud": {
+      "correct": true,
+      "credential": {
+        "expires": 5,
+        "key_id": "shop-4",
+        "name": "shop-6",
+        "secret": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "session": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ]
+      },
+      "manage": true,
+      "place": {
+        "account": "shop-1",
+        "cloud": "shop-120",
+        "region": "shop-2"
+      },
+      "target": "shop-3",
+      "urgency": "InProgress"
+    },
+    "installation": "shop-119",
+    "objects": [
+      {
+        "kind": "shop-7",
+        "name": "shop-8",
+        "spec": "Null"
+      },
+      {
+        "kind": "shop-9",
+        "name": "shop-10",
+        "spec": "Null"
+      }
+    ]
+  }
+}

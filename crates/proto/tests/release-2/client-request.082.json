@@ -1,0 +1,8 @@
+{
+  "Cluster": {
+    "Ungrant": {
+      "namespace": "shop-2",
+      "person": "shop-1"
+    }
+  }
+}

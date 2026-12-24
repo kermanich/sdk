@@ -15,6 +15,12 @@ fn messages_of_release_1_are_readable() {
     each_message!(check, &from);
 }
 
+#[test]
+fn messages_of_the_published_state_are_readable() {
+    let from = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/release-2");
+    each_message!(check, &from);
+}
+
 fn samples() -> PathBuf {
     std::env::var_os("SAMPLES").expect("SAMPLES=<folder>").into()
 }
@@ -35,4 +41,17 @@ fn read_messages() {
         bad.iter().for_each(|b| println!("  NOT {b}"));
     }
     each_message!(say, &samples());
+}
+
+/// The words of this program's own messages, for the list of the programs after it: `SAMPLES/messages.txt`.
+#[test]
+#[ignore = "writes a file for later versions, see compat/README.md in the core repository"]
+fn write_words() {
+    let mut all = std::collections::BTreeSet::new();
+    fn add<T: DeserializeOwned>(all: &mut std::collections::BTreeSet<String>, name: &str) {
+        all.extend(sample::words::<T>().into_iter().map(|w| format!("{name} {w}\n")));
+    }
+    each_message!(add, &mut all);
+    std::fs::create_dir_all(samples()).unwrap();
+    std::fs::write(samples().join("messages.txt"), all.into_iter().collect::<String>()).unwrap();
 }

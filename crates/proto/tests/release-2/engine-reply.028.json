@@ -1,0 +1,12 @@
+{
+  "Outcome": {
+    "Refused": {
+      "fault": {
+        "code": "shop-87",
+        "fix": "shop-89",
+        "text": "shop-88"
+      },
+      "permanent": true
+    }
+  }
+}

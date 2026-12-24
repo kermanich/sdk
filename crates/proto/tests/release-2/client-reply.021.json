@@ -1,0 +1,70 @@
+{
+  "Cluster": {
+    "Nodes": [
+      {
+        "address": "shop-54",
+        "boot": "shop-55",
+        "copies": 49,
+        "cpu_milli": [
+          50,
+          51
+        ],
+        "fingerprint": "shop-56",
+        "id": "shop-41",
+        "labels": {
+          "shop-45": "shop-46",
+          "shop-47": "shop-48"
+        },
+        "left": [
+          "shop-57",
+          "shop-58"
+        ],
+        "memory_bytes": [
+          52,
+          53
+        ],
+        "name": "shop-40",
+        "program": {
+          "format": 61,
+          "name": "shop-60",
+          "release": 59
+        },
+        "since": 44,
+        "state": "shop-42",
+        "why": "shop-43"
+      },
+      {
+        "address": "shop-76",
+        "boot": "shop-77",
+        "copies": 71,
+        "cpu_milli": [
+          72,
+          73
+        ],
+        "fingerprint": "shop-78",
+        "id": "shop-63",
+        "labels": {
+          "shop-67": "shop-68",
+          "shop-69": "shop-70"
+        },
+        "left": [
+          "shop-79",
+          "shop-80"
+        ],
+        "memory_bytes": [
+          74,
+          75
+        ],
+        "name": "shop-62",
+        "program": {
+          "format": 83,
+          "name": "shop-82",
+          "release": 81
+        },
+        "since": 66,
+        "state": "shop-64",
+        "why": "shop-65"
+      }
+    ]
+  }
+}

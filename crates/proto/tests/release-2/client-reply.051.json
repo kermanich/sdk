@@ -1,0 +1,34 @@
+{
+  "Cluster": {
+    "Issuer": {
+      "address": "shop-68",
+      "files": [
+        [
+          "shop-69",
+          "shop-70"
+        ],
+        [
+          "shop-71",
+          "shop-72"
+        ]
+      ],
+      "keys": [
+        {
+          "id": "shop-74",
+          "made": 75,
+          "ready": 76,
+          "signs": true,
+          "version": 73
+        },
+        {
+          "id": "shop-78",
+          "made": 79,
+          "ready": 80,
+          "signs": true,
+          "version": 77
+        }
+      ],
+      "wrong": "shop-81"
+    }
+  }
+}

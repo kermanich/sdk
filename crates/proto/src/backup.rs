@@ -3,8 +3,232 @@
 //!
 //! The gate on the machine looks at this, and so does whoever signs the request. The second one counts: it does not
 //! believe the machine.
+use crate::secrets::VersionRef;
+use kermanich_model::Id;
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeSet, fmt};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt,
+};
+
+/// In `Hello::features` of an agent that makes backups of volumes, on a machine that has restic.
+pub const BACKS_UP: &str = "volume-backups";
+
+// ---- between the core and a machine ----
+
+/// What a new disk begins with. No machine makes an empty one in its place.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupSource {
+    /// Whose backup it is. That volume can be gone.
+    pub volume: Id,
+    pub number: u32,
+    pub snapshot: String,
+    /// As in `BackupOrder::Make`.
+    pub key: VersionRef,
+    /// How many files it has: restic holds the list in memory. 0: nobody knows.
+    #[serde(default)]
+    pub files: u64,
+}
+impl BackupSource {
+    /// Memory that a machine must have free to bring it back. restic holds a list of all files: 1.9 million of them took
+    /// 1.65 GB. The files themselves take next to nothing.
+    pub fn needs(&self) -> u64 {
+        (64 << 20) + self.files.saturating_mul(1000)
+    }
+    /// Where the machine ends restic. The weekly test has the same limit, or it would not notice that this one is wrong.
+    pub fn limit(&self) -> u64 {
+        (2 << 30).max(self.needs().saturating_add(self.needs() / 4))
+    }
+}
+/// How far a backup, a restore or a test of one is.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Moves {
+    pub files: u64,
+    /// While restic still counts, this grows. 0: it has not said anything yet.
+    pub of: u64,
+    pub bytes: u64,
+    pub of_bytes: u64,
+    /// So much of the last minute it did nothing but wait for memory, in percent.
+    pub held: u8,
+}
+impl std::fmt::Display for Moves {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} of {} files", self.files, self.of)?;
+        if let Some(part) = self.bytes.saturating_mul(100).checked_div(self.of_bytes) {
+            write!(f, " and {part} % of the bytes")?;
+        }
+        if self.held >= 50 { f.write_str(", and it waits for memory most of the time") } else { Ok(()) }
+    }
+}
+/// Only to agents with `BACKS_UP`. The same order can come again after a new connection. A run with a known ID is not
+/// begun twice.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BackupOrder {
+    Make {
+        run: Id,
+        volume: Id,
+        /// Counts the histories of this volume. Each has a repository of its own.
+        number: u32,
+        /// Opens the repository. The machine gets it from the courier, asked for under the ID of this secret.
+        key: VersionRef,
+        /// Read every file, and do not believe times and sizes.
+        whole: bool,
+        /// Its moment, such as `2026-12-22T14:20:00Z`. People write it into `from`, so it has to be the same after a
+        /// restore, when the core learns of this backup only from restic. Empty: by the clock of the machine.
+        #[serde(default)]
+        at: String,
+        /// Then bring this backup back onto a disk that nobody needs, and compare. That is a run of its own, with this
+        /// ID, so that a good backup is good whatever becomes of its test.
+        #[serde(default)]
+        test: Option<Id>,
+    },
+    /// The core waits for the end of this test. A machine that knows nothing of it says so.
+    Test { run: Id },
+    /// Nobody waits for this one any more.
+    Stop { run: Id },
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupSaid {
+    pub run: Id,
+    /// `Err`: it failed, and why.
+    pub end: Result<Made, String>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupTested {
+    pub run: Id,
+    pub took_ms: u64,
+    pub end: TestEnd,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TestEnd {
+    /// So many files came back, and are what they were.
+    Same { files: u64 },
+    /// They did not come back, or as something else.
+    Failed(String),
+    /// Nobody knows: there was no room, or something else came first.
+    NotTried(String),
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Made {
+    /// The name that restic gave it: the SHA-256 of its file.
+    pub snapshot: String,
+    pub files: u64,
+    pub bytes: u64,
+    /// What had to be sent for it.
+    pub sent: u64,
+    pub took_ms: u64,
+}
+
+/// Backups of volumes that go from a namespace that is gone to the one that has its name now. Times in milliseconds.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Adoption {
+    pub namespace: String,
+    pub old: Id,
+    /// 0: made by a release that did not note it.
+    pub made: u64,
+    /// 0: the core has not noted it yet, or some of it still lies in the trash.
+    pub deleted: u64,
+    pub new: Id,
+    pub new_made: u64,
+    pub volumes: Vec<String>,
+    /// Deleted ones, each with its ID and the moments that its backups reach.
+    #[serde(default)]
+    pub databases: Vec<String>,
+    pub backups: u64,
+    /// Of the newest backup of each volume together.
+    pub bytes: u64,
+    pub oldest: u64,
+    pub newest: u64,
+    /// Who may write a `Volume` there, and so read them. Empty: there are no roles yet, so everybody who reaches the
+    /// core.
+    pub readers: Vec<String>,
+    /// Where the files of the new one come from. Whoever changes them can read the backups as well.
+    pub files: String,
+}
+
+/// A password that a person takes with them. The member gets it from the courier like that of a chore.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HandedKey {
+    pub volume: Id,
+    pub number: u32,
+    pub key: VersionRef,
+}
+
+// ---- between the core and the member that leads ----
+
+/// One piece of work for the member that leads. It has the login of the place, and nobody else does it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Chore {
+    pub volume: Id,
+    pub number: u32,
+    pub key: VersionRef,
+    /// The machine under whose ID the courier gives out the key.
+    pub node: Id,
+    pub what: ChoreKind,
+    /// Say what these are as well, which the core does not know: it was restored from a time before them. No new word in
+    /// `ChoreKind`: an older core could not read its store any more after the way back.
+    #[serde(default)]
+    pub read: BTreeSet<String>,
+    /// Its own name, for the answer.
+    #[serde(default)]
+    pub id: Option<Id>,
+    /// The place has a backup of the control plane from this moment or from before, in milliseconds. Otherwise it is another
+    /// server with the same address, and nothing that it lacks means anything. 0: nobody knows of one.
+    #[serde(default)]
+    pub since: u64,
+    /// Where it lies. Empty: where new backups go.
+    #[serde(default)]
+    pub place: String,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ChoreKind {
+    /// Make the empty repository.
+    Begin,
+    /// Say which backups are there.
+    Look,
+    /// Take away these, and then what nothing needs any more.
+    Tidy { snapshots: BTreeSet<String> },
+    /// Look whether everything is there that the backups need, and read some of it: a share like `5%`, or a size like
+    /// `5G`. After a good one a note goes to a server for backups that wants it, with the oldest of these that is there.
+    Check {
+        part: String,
+        /// The backups that the core knows, and of when they are.
+        #[serde(default)]
+        known: BTreeMap<String, u64>,
+    },
+    /// The last backup is gone and none will come: take away what is left of the repository, and say so to a server
+    /// that hides old versions. If there is a backup after all, everything stays.
+    End,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ChoreDone {
+    pub volume: Id,
+    pub number: u32,
+    /// After each of them the whole list of the backups that are there. `Err`: it failed, or the list could not be
+    /// read to its end, and why.
+    pub there: Result<BTreeSet<String>, String>,
+    /// Of the chore. An answer that comes late must not end the work of somebody else.
+    #[serde(default)]
+    pub id: Option<Id>,
+    /// After `Begin`: there is a repository under this number, and its password is another one. So nobody of us made it
+    /// with what the core knows now: the installation was restored twice from the same moment.
+    #[serde(default)]
+    pub taken: bool,
+    /// Those of `read` that the password opens.
+    #[serde(default)]
+    pub found: Vec<Found>,
+}
+/// A backup, as restic describes it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Found {
+    pub id: String,
+    /// By the clock of the machine that made it, in milliseconds.
+    pub at: u64,
+    pub files: u64,
+    pub bytes: u64,
+}
+
+// ---- files of a repository ----
 
 /// The kinds of files in a repository. Locks are not among them: they stay in the gate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -134,6 +358,9 @@ pub struct Signed {
     pub target: String,
     /// All of them have to be sent as they are.
     pub headers: Vec<(String, String)>,
+    /// The only authority for the certificate of that host, in PEM. `None`: those that the machine trusts.
+    #[serde(default)]
+    pub ca: Option<String>,
 }
 impl fmt::Debug for Signed {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -201,6 +428,7 @@ mod tests {
             tls: true,
             target: "/x".into(),
             headers: vec![("authorization".into(), "marker".into())],
+            ca: None,
         };
         assert!(!format!("{s:?}").contains("marker"));
     }

@@ -1,0 +1,26 @@
+{
+  "Cloud": {
+    "Import": {
+      "folder": "shop-114",
+      "kinds": [
+        "shop-115",
+        "shop-116"
+      ],
+      "only": [
+        [
+          "shop-117",
+          "shop-118"
+        ],
+        [
+          "shop-119",
+          "shop-120"
+        ]
+      ],
+      "place": {
+        "account": "shop-112",
+        "cloud": "shop-111",
+        "region": "shop-113"
+      }
+    }
+  }
+}

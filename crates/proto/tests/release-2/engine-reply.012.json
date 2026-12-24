@@ -1,0 +1,15 @@
+{
+  "Vouched": {
+    "By": {
+      "account": "shop-106",
+      "addresses": [
+        "110.111.112.113",
+        "7273:7475:7677:7801:203:405:607:809"
+      ],
+      "instance": "shop-108",
+      "role": "shop-107",
+      "running": true,
+      "zone": "shop-109"
+    }
+  }
+}

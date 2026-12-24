@@ -1,0 +1,21 @@
+{
+  "Cluster": {
+    "SetCeph": {
+      "name": "shop-82",
+      "to": {
+        "cluster": "shop-85",
+        "monitors": [
+          "shop-83",
+          "shop-84"
+        ],
+        "pool": "shop-86",
+        "secret": [
+          "shop-89",
+          "shop-90"
+        ],
+        "space": "shop-87",
+        "user": "shop-88"
+      }
+    }
+  }
+}

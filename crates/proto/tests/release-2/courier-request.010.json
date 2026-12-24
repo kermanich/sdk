@@ -1,0 +1,17 @@
+{
+  "Forget": {
+    "permit": "shop-68",
+    "what": [
+      {
+        "namespace": "01jfk3v8m2000000000000001y",
+        "secret": "01jfk3v8m2000000000000001z",
+        "version": 64
+      },
+      {
+        "namespace": "01jfk3v8m20000000000000021",
+        "secret": "01jfk3v8m20000000000000022",
+        "version": 67
+      }
+    ]
+  }
+}

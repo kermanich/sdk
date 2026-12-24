@@ -3,6 +3,8 @@
 //! restic speaks HTTP over a socket in the file system, as with its own server (`doc/REST_backend.rst` of restic
 //! 0.20.0). It gets no login, no address and no network. The gate passes on what `Rights` allow, and nothing else.
 mod bucket;
+pub mod motion;
+pub mod restic;
 
 pub use bucket::{Answer, Bucket, Sender};
 use http_body_util::{BodyExt, Full, Limited};
@@ -137,9 +139,19 @@ impl<P: Place> Gate<P> {
             });
         }
     }
-    async fn answer(&self, q: Request<Incoming>) -> Reply {
+    async fn answer(&self, mut q: Request<Incoming>) -> Reply {
         let what = format!("{} {}", q.method(), q.uri().path());
-        match self.pass(q).await {
+        let r = self.pass(&mut q).await;
+        // With content that nobody has read the connection would end, and restic would not see the answer.
+        let rest = async {
+            let mut left = LARGEST;
+            while let Some(Ok(f)) = q.body_mut().frame().await {
+                let Some(l) = left.checked_sub(f.data_ref().map_or(0, Bytes::len)) else { break };
+                left = l;
+            }
+        };
+        let _ = timeout(self.answer, rest).await;
+        match r {
             Ok(r) => r,
             Err(t) => {
                 // Never 404: to restic that is an empty list, or a repository that does not exist yet.
@@ -166,7 +178,7 @@ impl<P: Place> Gate<P> {
         }
         r
     }
-    async fn pass(&self, q: Request<Incoming>) -> Result<Reply, Trouble> {
+    async fn pass(&self, q: &mut Request<Incoming>) -> Result<Reply, Trouble> {
         let no = |why: &str| Err(Trouble::No(why.into()));
         let path = q.uri().path().to_owned();
         let method = q.method().clone();
@@ -197,7 +209,7 @@ impl<P: Place> Gate<P> {
                 Ok(size.map_or_else(|| reply(404, ""), sized))
             }
             Method::GET => {
-                let Some((from, to)) = range(&q) else { return no("this range cannot be understood") };
+                let Some((from, to)) = range(q) else { return no("this range cannot be understood") };
                 let ask = Ask::Read { file: file.clone(), from, to };
                 let Some(b) = self.ask(&ask, || self.place.read(file, from, to)).await? else {
                     return Ok(reply(404, ""));
@@ -206,7 +218,7 @@ impl<P: Place> Gate<P> {
                 Ok(reply(if q.headers().contains_key(header::RANGE) { 206 } else { 200 }, b))
             }
             Method::POST => {
-                // Before the content is read, so that a refusal costs nothing.
+                // Before the content is in memory.
                 let sha256 = if file.kind == Kind::Config { "0".repeat(64) } else { file.name.clone() };
                 if !self.rights.allows(&Ask::Write { file: file.clone(), sha256 }) {
                     return no("this is not allowed here");
@@ -230,7 +242,7 @@ impl<P: Place> Gate<P> {
             _ => no("there is no such request"),
         }
     }
-    async fn lock(&self, method: &Method, name: String, q: Request<Incoming>) -> Result<Reply, Trouble> {
+    async fn lock(&self, method: &Method, name: String, q: &mut Request<Incoming>) -> Result<Reply, Trouble> {
         let content = if method == Method::POST { body(q, LARGEST_LOCK).await? } else { Bytes::new() };
         let mut l = self.locks.lock().unwrap();
         let gone = || reply(404, "");
@@ -249,7 +261,7 @@ impl<P: Place> Gate<P> {
         })
     }
 }
-async fn body(q: Request<Incoming>, most: usize) -> Result<Bytes, Trouble> {
-    let b = Limited::new(q.into_body(), most).collect().await;
+async fn body(q: &mut Request<Incoming>, most: usize) -> Result<Bytes, Trouble> {
+    let b = Limited::new(q.body_mut(), most).collect().await;
     b.map(|b| b.to_bytes()).map_err(|e| Trouble::No(format!("the content did not arrive: {e}")))
 }

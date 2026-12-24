@@ -1,0 +1,19 @@
+{
+  "Volume": {
+    "encrypted": true,
+    "revision": 93,
+    "snapshots": [
+      95,
+      96
+    ],
+    "state": "Trashed",
+    "text": "shop-94",
+    "trim": {
+      "at": 97,
+      "back": 98,
+      "held": 99,
+      "text": "shop-100"
+    },
+    "volume": "01jfk3v8m2000000000000002w"
+  }
+}

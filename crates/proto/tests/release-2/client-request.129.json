@@ -1,0 +1,9 @@
+{
+  "Env": {
+    "DropPatch": {
+      "namespace": "shop-1",
+      "number": 2,
+      "plan": true
+    }
+  }
+}

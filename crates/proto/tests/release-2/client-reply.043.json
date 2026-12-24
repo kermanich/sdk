@@ -1,0 +1,52 @@
+{
+  "Cluster": {
+    "CiRules": {
+      "installation": "shop-81",
+      "rules": [
+        {
+          "by": "shop-64",
+          "last": 66,
+          "last_job": "shop-67",
+          "rule": {
+            "branch": "shop-60",
+            "environment": "shop-61",
+            "event": "shop-59",
+            "forge": "GitHub",
+            "issuer": "shop-56",
+            "name": "shop-55",
+            "namespaces": [
+              "shop-62",
+              "shop-63"
+            ],
+            "number": 58,
+            "project": "shop-57",
+            "protected": true
+          },
+          "since": 65
+        },
+        {
+          "by": "shop-77",
+          "last": 79,
+          "last_job": "shop-80",
+          "rule": {
+            "branch": "shop-73",
+            "environment": "shop-74",
+            "event": "shop-72",
+            "forge": "GitLab",
+            "issuer": "shop-69",
+            "name": "shop-68",
+            "namespaces": [
+              "shop-75",
+              "shop-76"
+            ],
+            "number": 71,
+            "project": "shop-70",
+            "protected": true
+          },
+          "since": 78
+        }
+      ],
+      "token": "shop-82"
+    }
+  }
+}

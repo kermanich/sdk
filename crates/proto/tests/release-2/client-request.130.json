@@ -1,0 +1,7 @@
+{
+  "Env": {
+    "Patches": {
+      "namespace": "shop-3"
+    }
+  }
+}

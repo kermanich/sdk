@@ -23,8 +23,12 @@ pub const RELEASED: Option<&str> = option_env!("KERMANICH_RELEASED");
 const _: () = assert!(numbers_fit(), "NAME is not 0.<RELEASE>.<repair>, or KERMANICH_RELEASED is not NAME");
 /// Where the docs are. Each release has its own, and a repair shares those of its release.
 const DOCS: &str = "https://kermanich.github.io/docs";
-/// The newest format that this program reads and can write.
-pub const FORMAT: u32 = 2;
+/// The newest format that this program reads and can write. Whoever writes a word that the last **published** state cannot
+/// read raises this, once for each push, also when no release was made of that state: people have its programs. Such a
+/// word is refused, or waits, until the store has this format (`words`, and `View::format()` in the core).
+///
+/// 3: roles, volumes and databases with backups, histories, past databases, captures and pools (after core 67ed8e2).
+pub const FORMAT: u32 = 3;
 
 /// What a program says about itself. From one that says nothing it is the first release.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

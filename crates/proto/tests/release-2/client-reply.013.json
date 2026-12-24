@@ -1,0 +1,56 @@
+{
+  "Source": {
+    "branch": "shop-78",
+    "commit": "shop-79",
+    "files": [
+      [
+        "shop-80",
+        [
+          81,
+          82
+        ]
+      ],
+      [
+        "shop-83",
+        [
+          84,
+          85
+        ]
+      ]
+    ],
+    "folder": "shop-77",
+    "repository": "shop-76",
+    "targets": [
+      {
+        "folder": "shop-86",
+        "installation": "shop-87",
+        "namespace": "shop-88",
+        "packages": [
+          [
+            "shop-89",
+            "shop-90"
+          ],
+          [
+            "shop-91",
+            "shop-92"
+          ]
+        ]
+      },
+      {
+        "folder": "shop-93",
+        "installation": "shop-94",
+        "namespace": "shop-95",
+        "packages": [
+          [
+            "shop-96",
+            "shop-97"
+          ],
+          [
+            "shop-98",
+            "shop-99"
+          ]
+        ]
+      }
+    ]
+  }
+}

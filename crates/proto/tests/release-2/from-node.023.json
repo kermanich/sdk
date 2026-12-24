@@ -1,0 +1,19 @@
+{
+  "Volume": {
+    "encrypted": true,
+    "revision": 120,
+    "snapshots": [
+      2,
+      3
+    ],
+    "state": "Failed",
+    "text": "shop-1",
+    "trim": {
+      "at": 4,
+      "back": 5,
+      "held": 6,
+      "text": "shop-7"
+    },
+    "volume": "01jfk3v8m2000000000000003q"
+  }
+}

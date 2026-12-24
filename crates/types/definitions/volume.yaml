@@ -37,10 +37,16 @@ spec:
     fields:
       every: {type: duration, required: true, about: "How often one is made, such as 1h."}
       keep: {type: duration, required: true, smallerLoses: older snapshots, about: "How long each one stays, such as 2d."}
-  backup: {type: any, since: 5}
-  from: {type: text, max: 200, about: "A snapshot to begin with, as in Volume/uploads@2026-12-21T10:00:00Z. Read once, when the disk is made."}
+  backup:
+    type: object
+    about: "Copies of all files in the place of `kermanich backup setup`, for the day when the disk is gone. The content is as after a power cut, and a database has to survive that by itself. A `Postgres` has none yet (planned): use `pg_dump`."
+    fields:
+      every: {type: duration, required: true, about: "How often one is made, such as 24h. At least 1h. A file that has changed is read from its beginning to its end, so large files that change need a large number here."}
+      keep: {type: duration, required: true, smallerLoses: older backups, about: "How long each one stays, such as 30d. The last good one stays as long as the volume exists, and all of them this long after its delete."}
+  from: {type: text, max: 200, about: "What to begin with. A snapshot, as in Volume/uploads@2026-12-21T10:00:00Z, or a backup, as in Volume/uploads@backup/2026-12-21T10:00:00Z. Read once, when the disk is made."}
   requires: {type: any, since: 5}
   provider: {type: any, since: 3}
 operations:
   destroy: {loses: everything on the disk and its snapshots}
   snapshot: {loses: nothing}
+  backup-key: {loses: the secrecy of its backups. Whoever has their password and reaches the place can read all of them}

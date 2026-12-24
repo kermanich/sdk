@@ -1,0 +1,36 @@
+{
+  "Env": {
+    "Patch": {
+      "for_ms": 32,
+      "plan": true,
+      "what": {
+        "Fields": {
+          "label": "shop-25",
+          "namespace": "shop-24",
+          "set": [
+            [
+              [
+                "shop-26",
+                "shop-27"
+              ],
+              {
+                "Text": "shop-28"
+              }
+            ],
+            [
+              [
+                "shop-29",
+                "shop-30"
+              ],
+              {
+                "Bytes": [
+                  31
+                ]
+              }
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

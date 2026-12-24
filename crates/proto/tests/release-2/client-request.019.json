@@ -1,0 +1,9 @@
+{
+  "Connect": {
+    "copy": "shop-67",
+    "label": "shop-65",
+    "look": true,
+    "namespace": "shop-64",
+    "port": 66
+  }
+}

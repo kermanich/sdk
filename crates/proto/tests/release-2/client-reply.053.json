@@ -1,0 +1,216 @@
+{
+  "Cluster": {
+    "Health": [
+      {
+        "care": {
+          "hardware": {
+            "at": 25,
+            "disks": [
+              {
+                "errors": 39,
+                "known": true,
+                "model": "shop-31",
+                "name": "shop-30",
+                "serial": "shop-32",
+                "state": {
+                  "Known": {
+                    "at": 33,
+                    "bad": 37,
+                    "celsius": 38,
+                    "failing": [],
+                    "spare": [
+                      35,
+                      36
+                    ],
+                    "worn": 34
+                  }
+                }
+              }
+            ],
+            "heat": {
+              "Known": {
+                "limit": 42,
+                "now": 41,
+                "sensor": "shop-40",
+                "slowed": 43
+              }
+            },
+            "memory": {
+              "Known": {
+                "checks": 29,
+                "corrected": {
+                  "Missing": "shop-26"
+                },
+                "lost": 28,
+                "uncorrected": 27
+              }
+            },
+            "ports": [
+              {
+                "bond": "shop-45",
+                "carrier": true,
+                "known": true,
+                "name": "shop-44"
+              }
+            ]
+          },
+          "power": {
+            "charge": 56,
+            "down": [
+              "Programs",
+              true
+            ],
+            "is": "Unknown",
+            "member": true,
+            "runtime": 57,
+            "silent": "shop-58",
+            "since": 55,
+            "ups": "shop-54"
+          },
+          "updates": {
+            "after": "shop-52",
+            "alone": true,
+            "at": 46,
+            "due": {
+              "Known": [
+                {
+                  "from": "shop-48",
+                  "name": "shop-47",
+                  "to": "shop-49"
+                }
+              ]
+            },
+            "others": 50,
+            "reboot": [
+              "shop-51"
+            ]
+          },
+          "work": {
+            "id": "shop-53",
+            "state": "Runs"
+          }
+        },
+        "faults": [
+          {
+            "grade": "Unknown",
+            "name": "shop-59",
+            "text": "shop-60"
+          },
+          {
+            "grade": "Soon",
+            "name": "shop-61",
+            "text": "shop-62"
+          }
+        ],
+        "name": "shop-24"
+      },
+      {
+        "care": {
+          "hardware": {
+            "at": 64,
+            "disks": [
+              {
+                "errors": 80,
+                "known": true,
+                "model": "shop-72",
+                "name": "shop-71",
+                "serial": "shop-73",
+                "state": {
+                  "Known": {
+                    "at": 74,
+                    "bad": 78,
+                    "celsius": 79,
+                    "failing": [],
+                    "spare": [
+                      76,
+                      77
+                    ],
+                    "worn": 75
+                  }
+                }
+              }
+            ],
+            "heat": {
+              "Known": {
+                "limit": 83,
+                "now": 82,
+                "sensor": "shop-81",
+                "slowed": 84
+              }
+            },
+            "memory": {
+              "Known": {
+                "checks": 70,
+                "corrected": {
+                  "Known": {
+                    "all": 65,
+                    "module": "shop-66",
+                    "most": 67
+                  }
+                },
+                "lost": 69,
+                "uncorrected": 68
+              }
+            },
+            "ports": [
+              {
+                "bond": "shop-86",
+                "carrier": true,
+                "known": true,
+                "name": "shop-85"
+              }
+            ]
+          },
+          "power": {
+            "charge": 97,
+            "down": [
+              "Data",
+              true
+            ],
+            "is": "Mains",
+            "member": true,
+            "runtime": 98,
+            "silent": "shop-99",
+            "since": 96,
+            "ups": "shop-95"
+          },
+          "updates": {
+            "after": "shop-93",
+            "alone": true,
+            "at": 87,
+            "due": {
+              "Known": [
+                {
+                  "from": "shop-89",
+                  "name": "shop-88",
+                  "to": "shop-90"
+                }
+              ]
+            },
+            "others": 91,
+            "reboot": [
+              "shop-92"
+            ]
+          },
+          "work": {
+            "id": "shop-94",
+            "state": "Done"
+          }
+        },
+        "faults": [
+          {
+            "grade": "Serious",
+            "name": "shop-100",
+            "text": "shop-101"
+          },
+          {
+            "grade": "Unknown",
+            "name": "shop-102",
+            "text": "shop-103"
+          }
+        ],
+        "name": "shop-63"
+      }
+    ]
+  }
+}

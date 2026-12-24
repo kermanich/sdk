@@ -1,0 +1,49 @@
+{
+  "Env": {
+    "Patch": {
+      "for_ms": 45,
+      "plan": true,
+      "what": {
+        "Fields": {
+          "label": "shop-34",
+          "namespace": "shop-33",
+          "set": [
+            [
+              [
+                "shop-35",
+                "shop-36"
+              ],
+              {
+                "List": [
+                  {
+                    "Map": {
+                      "shop-37": {
+                        "Unknown": {
+                          "until": "shop-38",
+                          "why": "shop-39"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            [
+              [
+                "shop-40",
+                "shop-41"
+              ],
+              {
+                "Secret": {
+                  "key": "shop-44",
+                  "secret": "01jfk3v8m2000000000000001a",
+                  "version": 43
+                }
+              }
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

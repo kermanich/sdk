@@ -7,6 +7,8 @@ spec:
   version: {type: text, max: 10, default: "18", onChange: refused, about: "Major version of PostgreSQL. With class dev only 18, with external the one of your server."}
   class: {type: enum, values: [dev, external, production], default: dev, onChange: refused, about: "dev: one server without copies on a machine of yours, shared by the namespace. external: a server that you run yourself. production: refused so far (planned)."}
   extensions: {type: list, of: {type: text, max: 63}, about: "Such as pg_trgm. The server has to have them. One that is taken out of the list stays in the database."}
+  from: {type: text, max: 200, about: "The state of another database to begin with, from its backup, as in Postgres/orders@2026-12-22T14:20:00Z, or @newest for all that arrived. `Postgres/orders` alone copies the living database of class dev next to it, as a rehearsal until that one has `movedTo`. Read once, when the database is made. The other one has to list this one in its `access` as `restore`. Only with `class: production` (planned)."}
+  movedTo: {type: text, max: 200, about: "Only with `class: dev` (planned): another Postgres that copies this one, such as Postgres/orders-prod. This one is closed, and programs get the refusal `moved to Postgres/orders-prod`. Without the line it is opened again, and what was written to the other one since is not in it."}
   access:
     type: list
     about: "Who may use it and as what. A program that stands here gets the roles that stand here and no more. Several entries add up. One that does not stand here may be app and reader. Whoever loses a role still knows its password until you run the operation `rotate`."
@@ -14,7 +16,7 @@ spec:
       type: object
       fields:
         to: {type: ref, required: true, about: "Such as Service/report."}
-        role: {type: enum, values: [app, reader, owner], required: true, about: "app: reads and writes rows. reader: only reads. owner: also changes tables."}
+        role: {type: enum, values: [app, reader, owner, restore], required: true, about: "app: reads and writes rows. reader: only reads. owner: also changes tables. restore: for another Postgres that begins with the data of this one, and nothing else."}
   external:
     type: object
     onChange: refused
@@ -30,11 +32,29 @@ spec:
   compute: {type: any, since: 5}
   parameters: {type: any, since: 5}
   locale: {type: any, since: 5}
-  backup: {type: any, since: 5}
+  backup:
+    type: object
+    about: "Only with `class: production` (planned). The log goes there at least each minute, a whole copy each week, a difference each day, all encrypted before they leave the machine."
+    fields:
+      to:
+        type: object
+        required: true
+        about: "A bucket outside this installation. It should keep old versions, and the login should not be allowed to delete them. The programs of this database may reach it without a NetworkPolicy, and nobody else."
+        fields:
+          endpoint: {type: text, max: 253, required: true, about: "Name of the S3 server, without https://."}
+          port: {type: int, min: 1, max: 65535, default: 443, about: Where it listens.}
+          bucket: {type: text, max: 63, required: true, about: "Its name. One bucket serves many databases."}
+          region: {type: text, max: 63, default: us-east-1, about: "Part of each signature. A server of your own often takes any."}
+          folder: {type: text, form: path, default: /kermanich, about: "Each database has a folder of its own below it, named by its ID."}
+          login: {type: ref, kinds: [Secret], required: true, about: "With the keys `key` and `secret`. If the server has an authority of its own, also `ca`, the certificate of that authority; without it the public authorities count. For a database `orders`, its `access` has to name StatefulService/orders-pg."}
+          reader: {type: ref, kinds: [Secret], required: true, about: "Like `login`, but it can only read. For the weekly test of the backup, whose Job/orders-pg-test its `access` has to name, and for restores."}
+      days: {type: int, min: 1, max: 3650, default: 14, smallerLoses: older backups, about: For so many days any moment can be restored.}
   deletion: {type: any, since: 5}
   maintenance: {type: any, since: 5}
   readers: {type: any, since: 5}
   pooling: {type: any, since: 5}
 operations:
   rotate: {loses: nothing}
+  new-backup-key: {loses: nothing}
+  update: {loses: nothing}
   adopt: {loses: nothing}

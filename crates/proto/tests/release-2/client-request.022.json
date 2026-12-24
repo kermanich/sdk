@@ -1,0 +1,13 @@
+{
+  "As": {
+    "person": "shop-73",
+    "request": {
+      "AsSignedIn": {
+        "request": {
+          "SignIn": "Offer"
+        },
+        "session": "shop-74"
+      }
+    }
+  }
+}

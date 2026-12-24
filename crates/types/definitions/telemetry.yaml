@@ -51,7 +51,7 @@ spec:
           from: {type: text, max: 5, required: true, about: "Such as 22:00."}
           until: {type: text, max: 5, required: true, about: "Such as 07:00."}
           zone: {type: text, max: 60, default: UTC, about: "Such as Europe/Berlin."}
-      off: {type: list, of: {type: enum, values: [machine, ready, full, renewal, backup, question, address, hardware, updates, power]}, about: "Built-in alerts that nobody wants to hear of."}
+      off: {type: list, of: {type: enum, values: [machine, ready, full, renewal, certificate, backup, question, address, hardware, updates, power]}, about: "Built-in alerts that nobody wants to hear of."}
       alive:
         type: object
         about: "An address outside that is called again and again, and that tells you when the calls stop. Nothing in here can say that the core itself is down."

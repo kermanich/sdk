@@ -1,0 +1,86 @@
+{
+  "Cluster": {
+    "Updates": {
+      "declared": true,
+      "machines": [
+        {
+          "alone": true,
+          "asked": 102,
+          "name": "shop-91",
+          "others": 101,
+          "packages": [
+            {
+              "from": "shop-94",
+              "name": "shop-93",
+              "to": "shop-95"
+            },
+            {
+              "from": "shop-97",
+              "name": "shop-96",
+              "to": "shop-98"
+            }
+          ],
+          "reboot": [
+            "shop-99",
+            "shop-100"
+          ],
+          "skipped": [
+            107,
+            "shop-108"
+          ],
+          "state": "shop-92",
+          "stops": [
+            "shop-103",
+            "shop-104"
+          ],
+          "why": [
+            "shop-105",
+            "shop-106"
+          ]
+        },
+        {
+          "alone": true,
+          "asked": 120,
+          "name": "shop-109",
+          "others": 119,
+          "packages": [
+            {
+              "from": "shop-112",
+              "name": "shop-111",
+              "to": "shop-113"
+            },
+            {
+              "from": "shop-115",
+              "name": "shop-114",
+              "to": "shop-116"
+            }
+          ],
+          "reboot": [
+            "shop-117",
+            "shop-118"
+          ],
+          "skipped": [
+            5,
+            "shop-6"
+          ],
+          "state": "shop-110",
+          "stops": [
+            "shop-1",
+            "shop-2"
+          ],
+          "why": [
+            "shop-3",
+            "shop-4"
+          ]
+        }
+      ],
+      "open": true,
+      "started": true,
+      "stopped": [
+        89,
+        "shop-90"
+      ],
+      "window": "shop-88"
+    }
+  }
+}

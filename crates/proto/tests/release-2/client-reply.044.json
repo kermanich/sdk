@@ -1,0 +1,77 @@
+{
+  "Cluster": {
+    "People": {
+      "people": [
+        {
+          "blocked": true,
+          "by": "shop-102",
+          "computers": 106,
+          "groups": [
+            "shop-100",
+            "shop-101"
+          ],
+          "issuer": "shop-97",
+          "label": "shop-99",
+          "last": 104,
+          "name": "shop-96",
+          "sessions": 105,
+          "since": 103,
+          "subject": "shop-98"
+        },
+        {
+          "blocked": true,
+          "by": "shop-113",
+          "computers": 117,
+          "groups": [
+            "shop-111",
+            "shop-112"
+          ],
+          "issuer": "shop-108",
+          "label": "shop-110",
+          "last": 115,
+          "name": "shop-107",
+          "sessions": 116,
+          "since": 114,
+          "subject": "shop-109"
+        }
+      ],
+      "provider": {
+        "client": "shop-84",
+        "console": "shop-93",
+        "groups": "shop-88",
+        "issuer": "shop-83",
+        "require": [
+          [
+            "shop-89",
+            "shop-90"
+          ],
+          [
+            "shop-91",
+            "shop-92"
+          ]
+        ],
+        "secret": [
+          "shop-85",
+          "shop-86",
+          "shop-87"
+        ],
+        "session_ms": 94
+      },
+      "waiting": [
+        {
+          "code": "shop-118",
+          "label": "shop-119",
+          "since": 1,
+          "subject": "shop-120"
+        },
+        {
+          "code": "shop-2",
+          "label": "shop-3",
+          "since": 5,
+          "subject": "shop-4"
+        }
+      ],
+      "wrong": "shop-95"
+    }
+  }
+}

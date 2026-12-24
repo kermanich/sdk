@@ -7,6 +7,8 @@ publish.workspace = true
 [features]
 # Makes examples of every message, for tests with other versions.
 sample = ["dep:serde_json"]
+# What an agent answers, as a table for the agent and for whatever stands in for one in tests.
+cases = []
 [dependencies]
 serde_json = { workspace = true, optional = true }
 kermanich-model.workspace = true
@@ -24,6 +26,9 @@ rcgen.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 [[test]]
 name = "before"
+required-features = ["sample"]
+[[test]]
+name = "words"
 required-features = ["sample"]
 [lints]
 workspace = true

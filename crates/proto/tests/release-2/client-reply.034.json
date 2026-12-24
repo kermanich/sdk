@@ -1,0 +1,49 @@
+{
+  "Cluster": {
+    "About": {
+      "copies": [
+        "shop-117",
+        "shop-118"
+      ],
+      "disks": [
+        "shop-119",
+        "shop-120"
+      ],
+      "heard": 115,
+      "node": {
+        "address": "shop-107",
+        "boot": "shop-108",
+        "copies": 102,
+        "cpu_milli": [
+          103,
+          104
+        ],
+        "fingerprint": "shop-109",
+        "id": "shop-94",
+        "labels": {
+          "shop-100": "shop-101",
+          "shop-98": "shop-99"
+        },
+        "left": [
+          "shop-110",
+          "shop-111"
+        ],
+        "memory_bytes": [
+          105,
+          106
+        ],
+        "name": "shop-93",
+        "program": {
+          "format": 114,
+          "name": "shop-113",
+          "release": 112
+        },
+        "since": 97,
+        "state": "shop-95",
+        "why": "shop-96"
+      },
+      "now": 116,
+      "seen": true
+    }
+  }
+}

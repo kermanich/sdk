@@ -2,6 +2,8 @@
 pub mod approval;
 pub mod backup;
 pub mod care;
+#[cfg(feature = "cases")]
+pub mod cases;
 pub mod change;
 pub mod ci;
 pub mod client;
@@ -27,6 +29,7 @@ pub mod tls;
 pub mod version;
 pub mod web;
 pub mod wire;
+pub mod words;
 
 use serde::{Deserialize, Serialize};
 

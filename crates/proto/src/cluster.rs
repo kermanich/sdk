@@ -89,18 +89,74 @@ pub enum ClusterRequest {
     },
     /// From a machine that wants to become a member. Asking again is the same request.
     JoinMember(Box<JoinMember>),
-    /// Refused if two or four voting members would remain.
+    /// Refused if two or four voting members would remain, and while another one that votes is away or has not got
+    /// the newest list of members.
     RetireMember {
         name: String,
     },
+    /// Several in one order, because one that is away stands in the way of the others that go. A core of the release
+    /// before does not know this.
+    RetireMembers {
+        names: Vec<String>,
+    },
     /// Another member takes the lead.
     HandOver,
+    /// This member takes the lead and no other. Answered with `Lead`, after it has it. A core of the release before
+    /// does not know this.
+    HandOverTo {
+        name: String,
+        /// Only looks whether it could.
+        plan: bool,
+    },
     /// Answered by the member on this machine itself, after reading everything that it has.
     Content,
     /// For the backup: the member on this machine writes down everything that it has, if it leads.
     SaveStore,
     /// A backup is complete, and was read back.
     BackedUp(BackupView),
+    /// `member` goes on alone, after the others were lost. For the audit log. `reason`: why it did so although
+    /// secrets are missing, or nobody could tell. Empty if none is.
+    WentAlone {
+        member: String,
+        missing: Vec<String>,
+        reason: String,
+    },
+    /// An upgrade began without a good backup, because a person said so. For the audit log.
+    WithoutBackup {
+        reason: String,
+    },
+    /// Which volumes have backups in this place, such as `s3://example-backup/a`.
+    BackupsIn {
+        place: String,
+    },
+    /// For the member that leads: the next thing to do in the backups of volumes. It names itself.
+    BackupChore {
+        member: String,
+        /// The place from before, if this member can read there. Empty: none.
+        #[serde(default)]
+        before: String,
+    },
+    BackupChoreDone(crate::backup::ChoreDone),
+    /// The member that leads reads everything that is in the place for this volume.
+    CheckBackups {
+        namespace: String,
+        label: String,
+    },
+    /// The passwords of the backups of a volume, for this member. Only for an hour after a person has signed that.
+    BackupKeys {
+        namespace: String,
+        label: String,
+        member: String,
+    },
+    /// The backups of a namespace that was deleted may be read by the one that has its name now.
+    AdoptBackups {
+        namespace: String,
+        /// The ID of the old one, if there were several.
+        old: Option<kermanich_model::Id>,
+        reason: String,
+        /// What the person has seen and agreed to. `None`: only show it. With other facts nothing happens.
+        seen: Option<crate::backup::Adoption>,
+    },
     /// After a restore: a person states that the machines from before are gone. Until then nothing that
     /// runs, and nothing in a cloud, is touched.
     Release {
@@ -166,6 +222,17 @@ pub enum ClusterRequest {
     /// Removes the keys before the one that signs.
     DropIssuerKeys {
         now: bool,
+    },
+    /// Who signs the certificates of pages that no public authority has signed.
+    Authorities,
+    /// Makes the next one. It signs nothing until somebody says so, unless it is the first.
+    NewAuthority {
+        /// The names below which it counts. Empty: everywhere.
+        only: Vec<String>,
+    },
+    /// Signs with this one from now on.
+    UseAuthority {
+        number: u64,
     },
     /// What needs a person now, who is told, and whether that works.
     Alerts,
@@ -335,6 +402,17 @@ pub struct QuietView {
     pub by: String,
     pub reason: String,
 }
+/// An authority of the installation for web pages.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AuthorityView {
+    pub number: u64,
+    /// PEM.
+    pub root: String,
+    pub only: Vec<String>,
+    /// In milliseconds.
+    pub made: u64,
+    pub signs: bool,
+}
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IssuerView {
     /// Empty: nobody has set one, and no copy gets a token.
@@ -419,6 +497,8 @@ pub enum Role {
     Planner,
     /// Sees everything that is no secret, but plans nothing.
     Viewer,
+    /// Takes environments for tests, and may do everything in one as long as it has it.
+    Tester,
     /// Changes what runs.
     Developer,
     /// Permits, answers, drains.
@@ -427,9 +507,10 @@ pub enum Role {
     Owner,
 }
 impl Role {
-    pub const ALL: [(&'static str, Role); 5] = [
+    pub const ALL: [(&'static str, Role); 6] = [
         ("planner", Role::Planner),
         ("viewer", Role::Viewer),
+        ("tester", Role::Tester),
         ("developer", Role::Developer),
         ("operator", Role::Operator),
         ("owner", Role::Owner),
@@ -567,6 +648,14 @@ pub enum ClusterReply {
         changed: bool,
         last: Option<BackupView>,
     },
+    /// `None`: nothing to do now.
+    BackupChore(Option<crate::backup::Chore>),
+    /// What would be given to whom, or was.
+    Adoption(Box<crate::backup::Adoption>),
+    /// The oldest first.
+    BackupKeys(Vec<crate::backup::HandedKey>),
+    /// Such as `/shop/Volume/uploads`.
+    BackupsIn(Vec<String>),
     Noted,
     CiRules {
         rules: Vec<crate::ci::RuleView>,
@@ -575,6 +664,11 @@ pub enum ClusterReply {
         token: Option<String>,
     },
     People(Box<PeopleView>),
+    /// Who led before, and who leads now, or would after a plan. Both the same: it led already.
+    Lead {
+        before: String,
+        now: String,
+    },
     /// What the new member will have to know.
     Joined {
         installation: String,
@@ -584,12 +678,16 @@ pub enum ClusterReply {
     Format {
         now: u32,
         members: Vec<MemberView>,
+        /// Members, agents and engines that cannot read the newest format of the program that answers, in words.
+        #[serde(default)]
+        behind: Vec<String>,
     },
     Grants(Vec<GrantView>),
     Shares(Vec<Share>),
     Keys(Vec<KeyView>),
     Limits(Vec<LimitView>),
     Issuer(IssuerView),
+    Authorities(Vec<AuthorityView>),
     Alerts(AlertsView),
     Health(Vec<HealthView>),
     Power(Vec<PowerView>),
@@ -705,6 +803,9 @@ pub struct NodeView {
     /// Of its agent, when it last said hello.
     #[serde(default)]
     pub program: Program,
+    /// `amd64` or `arm64`. Empty: not known.
+    #[serde(default)]
+    pub processor: String,
 }
 /// Before a person says that a machine is off.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -732,6 +833,48 @@ pub struct MemberView {
     /// `None`: it has not said it since the member that answers has started.
     #[serde(default)]
     pub program: Option<Program>,
+    /// Whether it has the secrets too. `None`: the member that answers does not know about that.
+    #[serde(default)]
+    pub secrets: Option<SecretsOf>,
+}
+/// The secrets of a member are in its OpenBao, which has votes and a last record of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SecretsOf {
+    /// It has a vote there, and everything that is older than a few seconds.
+    Whole,
+    /// It has joined a short time ago. It gets its vote after about ten seconds, when it has caught up.
+    NoVote,
+    /// So many records are missing.
+    Behind(u64),
+    /// Its OpenBao does not answer.
+    Silent,
+    /// Its OpenBao runs and does not reach the one that leads, so it gets nothing new.
+    CutOff,
+    /// Nobody leads there, so nobody knows.
+    NoLeader,
+    /// Its program is too old to say it.
+    Unknown,
+}
+impl std::fmt::Display for SecretsOf {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            SecretsOf::Whole => write!(f, "has all secrets"),
+            SecretsOf::NoVote => write!(f, "OpenBao: no vote yet"),
+            SecretsOf::Behind(n) => write!(f, "OpenBao: {n} records behind"),
+            SecretsOf::Silent => write!(f, "OpenBao: silent"),
+            SecretsOf::CutOff => write!(f, "OpenBao: cut off"),
+            SecretsOf::NoLeader => write!(f, "OpenBao: nobody leads"),
+            SecretsOf::Unknown => write!(f, "OpenBao: not known"),
+        }
+    }
+}
+/// What the core of each member tells the others about the OpenBao beside it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Beside {
+    /// `None`: it does not answer.
+    pub now: Option<crate::secrets::Standing>,
+    /// Its last record some seconds ago. Who has this one lacks nothing older.
+    pub before: Option<u64>,
 }
 
 /// What `kermanich member add` prints, as `kc1.` and base64 of CBOR.

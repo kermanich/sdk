@@ -1,0 +1,9 @@
+{
+  "Cluster": {
+    "Drain": {
+      "for_ms": 64,
+      "name": "shop-62",
+      "reason": "shop-63"
+    }
+  }
+}

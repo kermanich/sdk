@@ -1,0 +1,12 @@
+{
+  "Cluster": {
+    "BackedUp": {
+      "member": "shop-111",
+      "name": "shop-109",
+      "revision": 113,
+      "size": 114,
+      "time": 112,
+      "to": "shop-110"
+    }
+  }
+}

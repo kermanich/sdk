@@ -1,0 +1,22 @@
+{
+  "Cluster": {
+    "AcceptMember": {
+      "code": "shop-28",
+      "keys": {
+        "bound_to": [
+          33,
+          34
+        ],
+        "ciphertext": [
+          31,
+          32
+        ],
+        "encapsulated": [
+          29,
+          30
+        ]
+      },
+      "name": "shop-27"
+    }
+  }
+}

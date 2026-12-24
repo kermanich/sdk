@@ -1,0 +1,23 @@
+{
+  "Generate": {
+    "keys": [
+      [
+        "shop-90",
+        {
+          "Base64": 91
+        }
+      ],
+      [
+        "shop-92",
+        {
+          "Bytes": 93
+        }
+      ]
+    ],
+    "what": {
+      "namespace": "01jfk3v8m2000000000000002q",
+      "secret": "01jfk3v8m2000000000000002r",
+      "version": 89
+    }
+  }
+}

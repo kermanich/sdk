@@ -10,6 +10,33 @@ use serde::{Deserialize, Serialize};
 pub const COPIES: &str = "test-copies";
 /// The number of the copy that becomes the base, with which all others of an environment begin.
 pub const BASE: u64 = 1;
+/// From here on a machine makes no new environment and no snapshot, in percent of its room for volumes.
+pub const CROWDED: u8 = 70;
+/// From here on environments that nobody has go, then the oldest snapshots of volumes that ask for them, and people are
+/// told.
+pub const NEARLY_FULL: u8 = 80;
+/// From here on the lent environment that was taken first ends.
+pub const FULL: u8 = 85;
+/// From here on nothing new is promised there, also where more was promised than there is.
+pub const CLOSED: u8 = 90;
+
+/// How LVM names the disk of a capture, the base of a volume of an environment, and one of its copies.
+pub fn capture(is: &Id) -> String {
+    format!("cap-{is}")
+}
+pub fn base(volume: &Id) -> String {
+    format!("base-{volume}")
+}
+pub fn copy(volume: &Id, number: u64) -> String {
+    format!("copy-{volume}-{number}")
+}
+
+/// What a machine promises for a copy or a base: 10 % of the disk and at least 1 GiB, but not more than the disk. It shares
+/// the rest with the others that began with the same data.
+pub fn share(bytes: u64) -> u64 {
+    (bytes / 10).max(1 << 30).min(bytes)
+}
+
 const TAG: &str = "kermanich.copy=";
 
 /// Whose copy a disk is. It is written with the disk, in the same step, and never onto a disk that exists.

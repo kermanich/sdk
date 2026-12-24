@@ -1,0 +1,16 @@
+{
+  "Run": {
+    "job": "shop-33",
+    "namespace": "shop-32",
+    "parameters": [
+      [
+        "shop-34",
+        "shop-35"
+      ],
+      [
+        "shop-36",
+        "shop-37"
+      ]
+    ]
+  }
+}

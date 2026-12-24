@@ -1,0 +1,11 @@
+{
+  "Applied": {
+    "edge": 110,
+    "left_out": {
+      "shop-112": "shop-113",
+      "shop-114": "shop-115"
+    },
+    "network": 111,
+    "services": 109
+  }
+}

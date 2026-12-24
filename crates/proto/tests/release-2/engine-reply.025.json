@@ -1,0 +1,30 @@
+{
+  "Plan": [
+    {
+      "action": "Change",
+      "after": "Null",
+      "before": "Null",
+      "certainty": {
+        "UnknownUntil": "shop-63"
+      },
+      "downtime_seconds": 65,
+      "loss": "Nothing",
+      "object": "shop-61",
+      "path": "shop-62",
+      "why": "shop-64"
+    },
+    {
+      "action": "Restart",
+      "after": "Null",
+      "before": "Null",
+      "certainty": {
+        "CannotCheck": "shop-68"
+      },
+      "downtime_seconds": 70,
+      "loss": "Nothing",
+      "object": "shop-66",
+      "path": "shop-67",
+      "why": "shop-69"
+    }
+  ]
+}

@@ -125,6 +125,7 @@ impl Driver {
             now: self.cloud.now(),
             cloud: None,
             machine: None,
+            copied_from: None,
         }
     }
     /// Runs until `end`, starting again after every crash with what the store remembers.

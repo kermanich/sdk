@@ -1,0 +1,12 @@
+{"ask": {"call": "hello"}, "is": {"protocol": 1, "version": "*"}}
+{"ask": {"call": "take", "pool": "shop", "wait": "5s"}, "is": {"env": "/test/shop-1", "name": "shop-1", "commit": "c"}}
+{"ask": {"call": "patch", "env": "/test/shop-1", "object": "Service/web", "set": {"copies": 2, "env.LOG": "debug"}}, "is": {}}
+{"ask": {"call": "patch", "env": "/test/shop-1", "object": "Service/web", "set": {"wrong": 1}}, "error": {"code": "BadSpec", "text": "there is no field wrong", "fix": ""}}
+{"ask": {"call": "address", "env": "/test/shop-2", "object": "Service/web"}, "error": {"code": "NotTaken", "text": "this process does not have /test/shop-2", "fix": "take one first"}}
+{"ask": {"call": "address", "env": "/test/shop-1", "object": "Service/web"}, "is": {"host": "127.0.0.1", "port": "*"}}
+{"ask": {"call": "secret", "env": "/test/shop-1", "object": "Secret/word", "key": "word"}, "is": {"value": "open sesame"}}
+{"ask": {"call": "logs", "env": "/test/shop-1", "object": "Service/web"}, "is": {"text": "it began\n"}}
+{"ask": {"call": "reset", "env": "/test/shop-1"}, "is": {}}
+{"ask": {"call": "give", "env": "/test/shop-1"}, "is": {}}
+{"ask": {"call": "give", "env": "/test/shop-1"}, "is": {}}
+{"ask": {"call": "address", "env": "/test/shop-1", "object": "Service/web"}, "error": {"code": "NotTaken", "text": "this process does not have /test/shop-1", "fix": "take one first"}}

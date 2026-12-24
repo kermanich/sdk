@@ -1,0 +1,9 @@
+{
+  "Cluster": {
+    "Grant": {
+      "namespace": "shop-94",
+      "person": "shop-93",
+      "role": "Viewer"
+    }
+  }
+}

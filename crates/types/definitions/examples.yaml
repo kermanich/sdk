@@ -193,3 +193,38 @@ name: shop
 spec:
   targets: TargetSet/shop
   watch: 1h
+---
+# Certificates that browsers trust. `rehearse` is the test service, which is asked first. Read the terms of the
+# service before you write `agreeToTerms: true`.
+kind: Authority
+name: letsencrypt
+spec:
+  acme:
+    directory: https://acme-v02.api.letsencrypt.org/directory
+    rehearse: https://acme-staging-v02.api.letsencrypt.org/directory
+    agreeToTerms: true
+---
+# A DNS zone in which kermanich may write its proofs. `kermanich secret set Secret/dns-key --key key`
+kind: Zone
+name: example
+spec:
+  dnsName: example.com
+  rfc2136:
+    server: 192.0.2.53:53
+    key: kermanich-proof
+    secret: Secret/dns-key
+---
+kind: Secret
+name: dns-key
+spec:
+  source: {import: {keys: [key]}}
+  access:
+    - {to: Zone/example}
+---
+kind: TestPool
+name: shop
+spec:
+  capture: seeded
+  ready: 2
+  most: 6
+  hosts: "{name}-{env}.test.example.com"

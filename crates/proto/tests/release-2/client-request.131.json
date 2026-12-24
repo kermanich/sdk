@@ -1,0 +1,11 @@
+{
+  "Env": {
+    "Serves": {
+      "objects": [
+        "shop-5",
+        "shop-6"
+      ],
+      "target": "shop-4"
+    }
+  }
+}

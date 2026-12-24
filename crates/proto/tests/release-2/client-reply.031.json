@@ -1,0 +1,37 @@
+{
+  "Cloud": {
+    "Price": {
+      "after": [
+        {
+          "cost": "Free",
+          "note": "shop-61",
+          "object": "shop-60"
+        },
+        {
+          "cost": "Unknown",
+          "note": "shop-63",
+          "object": "shop-62"
+        }
+      ],
+      "now": [
+        {
+          "cost": {
+            "Month": 56
+          },
+          "note": "shop-57",
+          "object": "shop-55"
+        },
+        {
+          "cost": "ByUse",
+          "note": "shop-59",
+          "object": "shop-58"
+        }
+      ],
+      "place": {
+        "account": "shop-53",
+        "cloud": "shop-52",
+        "region": "shop-54"
+      }
+    }
+  }
+}

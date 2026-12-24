@@ -1,0 +1,136 @@
+{
+  "Operations": [
+    {
+      "answers": [
+        "shop-18",
+        "shop-19"
+      ],
+      "details": {
+        "asked": {
+          "by": "shop-21",
+          "from": "Controller",
+          "reason": "shop-22"
+        },
+        "created": 33,
+        "ended": 34,
+        "expires": 32,
+        "input": "Null",
+        "lost": [
+          {
+            "kind": "shop-37",
+            "name": "shop-38",
+            "namespace": "shop-36",
+            "object": "01jfk3v8m20000000000000013",
+            "what": "shop-39"
+          },
+          {
+            "kind": "shop-42",
+            "name": "shop-43",
+            "namespace": "shop-41",
+            "object": "01jfk3v8m20000000000000018",
+            "what": "shop-44"
+          }
+        ],
+        "name": "shop-20",
+        "phase": "Planned",
+        "result": "shop-31",
+        "signed_by": [
+          "shop-45",
+          "shop-46"
+        ],
+        "steps": [
+          {
+            "ended": 25,
+            "id": "shop-23",
+            "phase": "Planned",
+            "started": 24,
+            "text": "shop-26"
+          },
+          {
+            "ended": 29,
+            "id": "shop-27",
+            "phase": "Planned",
+            "started": 28,
+            "text": "shop-30"
+          }
+        ]
+      },
+      "id": "shop-10",
+      "loses": [
+        "shop-14",
+        "shop-15"
+      ],
+      "object": "shop-11",
+      "plan_hash": "shop-13",
+      "question": "shop-17",
+      "state": "shop-16",
+      "step": "shop-12"
+    },
+    {
+      "answers": [
+        "shop-55",
+        "shop-56"
+      ],
+      "details": {
+        "asked": {
+          "by": "shop-58",
+          "from": "Person",
+          "reason": "shop-59"
+        },
+        "created": 70,
+        "ended": 71,
+        "expires": 69,
+        "input": "Null",
+        "lost": [
+          {
+            "kind": "shop-74",
+            "name": "shop-75",
+            "namespace": "shop-73",
+            "object": "01jfk3v8m20000000000000028",
+            "what": "shop-76"
+          },
+          {
+            "kind": "shop-79",
+            "name": "shop-80",
+            "namespace": "shop-78",
+            "object": "01jfk3v8m2000000000000002d",
+            "what": "shop-81"
+          }
+        ],
+        "name": "shop-57",
+        "phase": "Planned",
+        "result": "shop-68",
+        "signed_by": [
+          "shop-82",
+          "shop-83"
+        ],
+        "steps": [
+          {
+            "ended": 62,
+            "id": "shop-60",
+            "phase": "Planned",
+            "started": 61,
+            "text": "shop-63"
+          },
+          {
+            "ended": 66,
+            "id": "shop-64",
+            "phase": "Planned",
+            "started": 65,
+            "text": "shop-67"
+          }
+        ]
+      },
+      "id": "shop-47",
+      "loses": [
+        "shop-51",
+        "shop-52"
+      ],
+      "object": "shop-48",
+      "plan_hash": "shop-50",
+      "question": "shop-54",
+      "state": "shop-53",
+      "step": "shop-49"
+    }
+  ]
+}

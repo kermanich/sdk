@@ -1,56 +1,19 @@
 //! The requests that restic 0.20.0 makes, in their order, against a place in memory.
-use kermanich_gate::{Bytes, Gate, Place, Said, Trouble};
+mod common;
+
+use common::Memory;
+use kermanich_gate::Gate;
 use kermanich_proto::backup::{File, Kind, Rights};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::BTreeMap,
     path::PathBuf,
-    sync::{Arc, Mutex, atomic::*},
+    sync::{Arc, atomic::*},
     time::Duration,
 };
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{UnixListener, UnixStream},
 };
-
-#[derive(Clone, Default)]
-struct Memory {
-    files: Arc<Mutex<BTreeMap<File, Bytes>>>,
-    /// It does not answer any more.
-    hangs: Arc<AtomicBool>,
-    away: Arc<AtomicBool>,
-}
-impl Memory {
-    fn does<T: Send + 'static>(&self, f: impl FnOnce(&mut BTreeMap<File, Bytes>) -> T) -> Said<'_, T> {
-        let r = f(&mut self.files.lock().unwrap());
-        let (hangs, away) = (self.hangs.load(Ordering::Relaxed), self.away.load(Ordering::Relaxed));
-        Box::pin(async move {
-            if hangs {
-                std::future::pending::<()>().await;
-            }
-            if away { Err(Trouble::Away("the line is cut".into())) } else { Ok(r) }
-        })
-    }
-}
-impl Place for Memory {
-    fn list(&self, kind: Kind) -> Said<'_, Vec<(String, u64)>> {
-        self.does(|m| {
-            m.iter().filter(|f| f.0.kind == kind).map(|(f, b)| (f.name.clone(), b.len() as u64)).collect()
-        })
-    }
-    fn size(&self, file: File) -> Said<'_, Option<u64>> {
-        self.does(|m| m.get(&file).map(|b| b.len() as u64))
-    }
-    fn read(&self, file: File, from: u64, to: Option<u64>) -> Said<'_, Option<Bytes>> {
-        self.does(|m| m.get(&file).map(|b| b.slice(from as usize..to.map_or(b.len(), |t| t as usize))))
-    }
-    fn write(&self, file: File, _: String, content: Bytes) -> Said<'_, ()> {
-        self.does(|m| _ = m.insert(file, content))
-    }
-    fn remove(&self, file: File) -> Said<'_, ()> {
-        self.does(|m| _ = m.remove(&file))
-    }
-}
 
 struct Open {
     gate: Arc<Gate<Memory>>,
@@ -208,5 +171,27 @@ async fn a_place_that_is_away_is_not_empty() {
         trouble.store(false, Ordering::Relaxed);
         assert_eq!(g.status("HEAD", "/config", b"").await, 200);
         assert_eq!(g.gate.seen().away, None);
+    }
+}
+
+/// restic uses a connection again, and sends content also where nobody needs it.
+#[tokio::test]
+async fn every_answer_arrives_whatever_was_sent() {
+    let m = Memory::default();
+    let g = open(&m, Rights::Read);
+    let mut s = UnixStream::connect(&g.socket).await.unwrap();
+    for (path, status) in
+        [("/?create=true".to_owned(), "200"), (at("data", b"new"), "403"), ("/x/y".into(), "403")]
+    {
+        let head = format!("POST {path} HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n");
+        s.write_all(head.as_bytes()).await.unwrap();
+        for _ in 0..3 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            s.write_all(b"3\r\nnew\r\n").await.expect(&path);
+        }
+        s.write_all(b"0\r\n\r\n").await.expect(&path);
+        let mut b = [0; 1000];
+        let n = s.read(&mut b).await.unwrap();
+        assert_eq!(String::from_utf8_lossy(&b[..n]).get(9..12), Some(status), "{path}");
     }
 }

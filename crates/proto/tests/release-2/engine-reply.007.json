@@ -1,0 +1,34 @@
+{
+  "Inventory": {
+    "found": [
+      {
+        "handle": "shop-67",
+        "identifier": "shop-68",
+        "kind": "shop-66"
+      },
+      {
+        "handle": "shop-70",
+        "identifier": "shop-71",
+        "kind": "shop-69"
+      }
+    ],
+    "not_listed": [
+      [
+        "shop-72",
+        {
+          "code": "shop-73",
+          "fix": "shop-75",
+          "text": "shop-74"
+        }
+      ],
+      [
+        "shop-76",
+        {
+          "code": "shop-77",
+          "fix": "shop-79",
+          "text": "shop-78"
+        }
+      ]
+    ]
+  }
+}

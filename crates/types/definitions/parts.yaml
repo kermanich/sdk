@@ -107,6 +107,7 @@ spec:
             audience: {type: text, form: audience, required: true, about: "Whoever checks it, such as sts.amazonaws.com."}
             file: {type: text, form: file, required: true, about: A name in /run/identity.}
   logins: {type: list, of: {type: ref, kinds: [Secret]}, about: "Logins for private registries, such as Secret/ghcr."}
+  processors: {type: list, of: {type: enum, values: [amd64, arm64]}, about: "Its images exist only for these, so it runs only on machines that have one of them. kermanich fills this in for images of its own. Without it the core looks at no processor."}
 ---
 definition: part/Check
 version: 1.0.0

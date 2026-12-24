@@ -1,0 +1,26 @@
+{
+  "Plan": [
+    {
+      "action": "Move",
+      "after": "Null",
+      "before": "Null",
+      "certainty": "Exact",
+      "downtime_seconds": 82,
+      "loss": "Nothing",
+      "object": "shop-79",
+      "path": "shop-80",
+      "why": "shop-81"
+    },
+    {
+      "action": "Detach",
+      "after": "Null",
+      "before": "Null",
+      "certainty": "Exact",
+      "downtime_seconds": 86,
+      "loss": "Nothing",
+      "object": "shop-83",
+      "path": "shop-84",
+      "why": "shop-85"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "Env": {
+    "Patch": {
+      "for_ms": 14,
+      "plan": true,
+      "what": {
+        "Files": {
+          "files": [
+            [
+              "shop-7",
+              [
+                8,
+                9
+              ]
+            ],
+            [
+              "shop-10",
+              [
+                11,
+                12
+              ]
+            ]
+          ],
+          "target": "shop-13"
+        }
+      }
+    }
+  }
+}

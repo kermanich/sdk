@@ -5,6 +5,7 @@ pub mod package;
 pub mod pod;
 pub mod policy;
 pub mod schema;
+pub mod words;
 pub mod workflow;
 
 use kermanich_file::parse;
@@ -16,7 +17,7 @@ use std::{
     sync::{Arc, LazyLock, RwLock},
 };
 
-const FILES: [(&str, &str); 20] = [
+const FILES: [(&str, &str); 23] = [
     ("service.yaml", include_str!("../definitions/service.yaml")),
     ("job.yaml", include_str!("../definitions/job.yaml")),
     ("config.yaml", include_str!("../definitions/config.yaml")),
@@ -31,10 +32,13 @@ const FILES: [(&str, &str); 20] = [
     ("network-policy.yaml", include_str!("../definitions/network-policy.yaml")),
     ("identity.yaml", include_str!("../definitions/identity.yaml")),
     ("domain.yaml", include_str!("../definitions/domain.yaml")),
+    ("authority.yaml", include_str!("../definitions/authority.yaml")),
+    ("zone.yaml", include_str!("../definitions/zone.yaml")),
     ("bucket.yaml", include_str!("../definitions/bucket.yaml")),
     ("telemetry.yaml", include_str!("../definitions/telemetry.yaml")),
     ("alert.yaml", include_str!("../definitions/alert.yaml")),
     ("upkeep.yaml", include_str!("../definitions/upkeep.yaml")),
+    ("test-pool.yaml", include_str!("../definitions/test-pool.yaml")),
     ("sim.yaml", include_str!("../definitions/sim.yaml")),
     ("node-group.yaml", include_str!("../definitions/node-group.yaml")),
 ];
@@ -190,7 +194,7 @@ mod tests {
 
     #[test]
     fn all_definitions_load() {
-        assert_eq!(all().len(), 24);
+        assert_eq!(all().len(), 27);
         let s = get("Service").unwrap();
         assert_eq!(s.name, "core/Service");
         let Type::Object(f) = &s.spec.ty else { panic!() };

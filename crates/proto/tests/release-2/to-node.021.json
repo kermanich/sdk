@@ -1,0 +1,370 @@
+{
+  "Assign": {
+    "certificate": true,
+    "containers": [
+      {
+        "after": [
+          "shop-42",
+          "shop-43"
+        ],
+        "args": [
+          "shop-47",
+          "shop-48"
+        ],
+        "command": [
+          "shop-45",
+          "shop-46"
+        ],
+        "cpu_max_milli": 71,
+        "cpu_milli": 70,
+        "env": [
+          [
+            "shop-52",
+            {
+              "Text": "shop-53"
+            }
+          ],
+          [
+            "shop-54",
+            {
+              "Text": "shop-55"
+            }
+          ]
+        ],
+        "files": [
+          {
+            "content": {
+              "Plain": [
+                57
+              ]
+            },
+            "path": "shop-56"
+          },
+          {
+            "content": {
+              "Plain": [
+                59
+              ]
+            },
+            "path": "shop-58"
+          }
+        ],
+        "image": "shop-44",
+        "memory_bytes": 72,
+        "name": "shop-41",
+        "ports": [
+          {
+            "name": "shop-60",
+            "number": 61,
+            "udp": true
+          },
+          {
+            "name": "shop-62",
+            "number": 63,
+            "udp": true
+          }
+        ],
+        "processes": 73,
+        "ready": {
+          "every_ms": 82,
+          "failures": 84,
+          "probe": {
+            "Http": {
+              "path": "shop-81",
+              "port": 80
+            }
+          },
+          "timeout_ms": 83,
+          "within_ms": 85
+        },
+        "relax": [
+          "shop-93",
+          "shop-94"
+        ],
+        "role": "Main",
+        "scratch": [
+          {
+            "bytes": 66,
+            "memory": true,
+            "name": "shop-65",
+            "path": "shop-64"
+          },
+          {
+            "bytes": 69,
+            "memory": true,
+            "name": "shop-68",
+            "path": "shop-67"
+          }
+        ],
+        "started": {
+          "every_ms": 76,
+          "failures": 78,
+          "probe": {
+            "Http": {
+              "path": "shop-75",
+              "port": 74
+            }
+          },
+          "timeout_ms": 77,
+          "within_ms": 79
+        },
+        "stop_signal": "shop-92",
+        "stuck": {
+          "every_ms": 88,
+          "failures": 90,
+          "probe": {
+            "Http": {
+              "path": "shop-87",
+              "port": 86
+            }
+          },
+          "timeout_ms": 89,
+          "within_ms": 91
+        },
+        "user": [
+          50,
+          51
+        ],
+        "workdir": "shop-49"
+      },
+      {
+        "after": [
+          "shop-96",
+          "shop-97"
+        ],
+        "args": [
+          "shop-101",
+          "shop-102"
+        ],
+        "command": [
+          "shop-99",
+          "shop-100"
+        ],
+        "cpu_max_milli": 5,
+        "cpu_milli": 4,
+        "env": [
+          [
+            "shop-106",
+            {
+              "Text": "shop-107"
+            }
+          ],
+          [
+            "shop-108",
+            {
+              "Text": "shop-109"
+            }
+          ]
+        ],
+        "files": [
+          {
+            "content": {
+              "Plain": [
+                111
+              ]
+            },
+            "path": "shop-110"
+          },
+          {
+            "content": {
+              "Plain": [
+                113
+              ]
+            },
+            "path": "shop-112"
+          }
+        ],
+        "image": "shop-98",
+        "memory_bytes": 6,
+        "name": "shop-95",
+        "ports": [
+          {
+            "name": "shop-114",
+            "number": 115,
+            "udp": true
+          },
+          {
+            "name": "shop-116",
+            "number": 117,
+            "udp": true
+          }
+        ],
+        "processes": 7,
+        "ready": {
+          "every_ms": 16,
+          "failures": 18,
+          "probe": {
+            "Http": {
+              "path": "shop-15",
+              "port": 14
+            }
+          },
+          "timeout_ms": 17,
+          "within_ms": 19
+        },
+        "relax": [
+          "shop-27",
+          "shop-28"
+        ],
+        "role": "Setup",
+        "scratch": [
+          {
+            "bytes": 120,
+            "memory": true,
+            "name": "shop-119",
+            "path": "shop-118"
+          },
+          {
+            "bytes": 3,
+            "memory": true,
+            "name": "shop-2",
+            "path": "shop-1"
+          }
+        ],
+        "started": {
+          "every_ms": 10,
+          "failures": 12,
+          "probe": {
+            "Http": {
+              "path": "shop-9",
+              "port": 8
+            }
+          },
+          "timeout_ms": 11,
+          "within_ms": 13
+        },
+        "stop_signal": "shop-26",
+        "stuck": {
+          "every_ms": 22,
+          "failures": 24,
+          "probe": {
+            "Http": {
+              "path": "shop-21",
+              "port": 20
+            }
+          },
+          "timeout_ms": 23,
+          "within_ms": 25
+        },
+        "user": [
+          104,
+          105
+        ],
+        "workdir": "shop-103"
+      }
+    ],
+    "copy": "01jfk3v8m20000000000000012",
+    "grace_seconds": 52,
+    "host": {
+      "capabilities": [
+        "shop-68",
+        "shop-69"
+      ],
+      "devices": [
+        "shop-66",
+        "shop-67"
+      ],
+      "folders": [
+        {
+          "container": "shop-60",
+          "from": "shop-61",
+          "path": "shop-62",
+          "read_only": true
+        },
+        {
+          "container": "shop-63",
+          "from": "shop-64",
+          "path": "shop-65",
+          "read_only": true
+        }
+      ],
+      "grant": "shop-70",
+      "network": true
+    },
+    "lasting_address": "56.57.58.59",
+    "logins": [
+      {
+        "login_at": "shop-78",
+        "namespace": "01jfk3v8m2000000000000002c",
+        "registry": "shop-75",
+        "secret": "01jfk3v8m2000000000000002d"
+      },
+      {
+        "login_at": "shop-82",
+        "namespace": "01jfk3v8m2000000000000002g",
+        "registry": "shop-79",
+        "secret": "01jfk3v8m2000000000000002h"
+      }
+    ],
+    "name": "shop-55",
+    "namespace_path": "shop-38",
+    "needs": [
+      "shop-53",
+      "shop-54"
+    ],
+    "restart": {
+      "Never": {
+        "deadline_seconds": 40
+      }
+    },
+    "revision": 35,
+    "search_domain": "shop-51",
+    "secrets": [
+      {
+        "namespace": "01jfk3v8m2000000000000001d",
+        "secret": "01jfk3v8m2000000000000001e",
+        "version": 47
+      },
+      {
+        "namespace": "01jfk3v8m2000000000000001g",
+        "secret": "01jfk3v8m2000000000000001h",
+        "version": 50
+      }
+    ],
+    "shared": [
+      {
+        "container": "shop-36",
+        "from": "shop-39",
+        "path": "shop-37",
+        "read_only": true,
+        "server": "shop-38",
+        "volume": "01jfk3v8m20000000000000013"
+      },
+      {
+        "container": "shop-41",
+        "from": "shop-44",
+        "path": "shop-42",
+        "read_only": true,
+        "server": "shop-43",
+        "volume": "01jfk3v8m20000000000000018"
+      }
+    ],
+    "tokens": [
+      {
+        "audience": "shop-71",
+        "file": "shop-72"
+      },
+      {
+        "audience": "shop-73",
+        "file": "shop-74"
+      }
+    ],
+    "version": "shop-39",
+    "volumes": [
+      {
+        "container": "shop-30",
+        "path": "shop-31",
+        "read_only": true,
+        "volume": "01jfk3v8m2000000000000000x"
+      },
+      {
+        "container": "shop-33",
+        "path": "shop-34",
+        "read_only": true,
+        "volume": "01jfk3v8m20000000000000010"
+      }
+    ],
+    "workload": "shop-36",
+    "workload_id": "01jfk3v8m20000000000000015"
+  }
+}

@@ -1,0 +1,11 @@
+[package]
+name = "kermanich-env"
+description = "Environments of kermanich for tests: one of your own, as new, and given back whatever happens"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+[dependencies]
+serde_json.workspace = true
+[lints]
+workspace = true

@@ -1,0 +1,17 @@
+{
+  "Cluster": {
+    "SetPower": {
+      "name": "shop-75",
+      "to": {
+        "address": "shop-76",
+        "automatic": true,
+        "certificate": "shop-80",
+        "secret": [
+          "shop-78",
+          "shop-79"
+        ],
+        "system": "shop-77"
+      }
+    }
+  }
+}

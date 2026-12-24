@@ -1,0 +1,23 @@
+{
+  "ask": {
+    "healthy": {
+      "commit": "shop-19",
+      "forMs": 22,
+      "package": "shop-18",
+      "repository": "shop-17",
+      "targets": [
+        "shop-20",
+        "shop-21"
+      ]
+    }
+  },
+  "askedAt": 23,
+  "deadline": 24,
+  "number": 13,
+  "outcome": "WaitsForPerson",
+  "step": "shop-14",
+  "to": [
+    "shop-15",
+    "shop-16"
+  ]
+}

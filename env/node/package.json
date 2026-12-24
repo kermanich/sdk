@@ -1,0 +1,11 @@
+{
+  "name": "@kermanich/env",
+  "version": "0.1.0",
+  "description": "Environments of kermanich for tests: one of your own, as new, and given back whatever happens",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "exports": { ".": { "types": "./index.d.ts", "default": "./index.js" } },
+  "files": ["index.js", "index.d.ts"],
+  "scripts": { "test": "node --test" }
+}

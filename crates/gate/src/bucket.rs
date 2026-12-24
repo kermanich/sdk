@@ -19,6 +19,7 @@ pub trait Sender: Send + Sync + 'static {
     /// `Err` only if there was no answer at all.
     fn send(&self, q: Signed, body: Bytes) -> Said<'_, Answer>;
 }
+#[derive(Clone)]
 pub struct Bucket<S>(pub S);
 
 /// The text of every `<name>`. Enough for answers whose content we wrote ourselves.
@@ -174,7 +175,7 @@ mod tests {
         fn sign(&self, ask: Ask) -> Said<'_, Signed> {
             self.1.lock().unwrap().push(ask);
             let (method, host, target) = (String::new(), String::new(), String::new());
-            Box::pin(async move { Ok(Signed { method, host, tls: true, target, headers: vec![] }) })
+            Box::pin(async move { Ok(Signed { method, host, tls: true, target, headers: vec![], ca: None }) })
         }
         fn send(&self, _: Signed, _: Bytes) -> Said<'_, Answer> {
             let mut l = self.0.lock().unwrap();

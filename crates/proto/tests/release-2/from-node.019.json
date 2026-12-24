@@ -1,0 +1,15 @@
+{
+  "Copy": {
+    "address": "82.83.84.85",
+    "at": 91,
+    "copy": "01jfk3v8m2000000000000002g",
+    "exit_code": 87,
+    "last_output": "shop-90",
+    "phase": "Gone",
+    "ready": true,
+    "reason": "shop-88",
+    "restarts": 86,
+    "revision": 81,
+    "text": "shop-89"
+  }
+}

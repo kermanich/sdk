@@ -1,0 +1,15 @@
+{
+  "Copy": {
+    "address": "46.47.48.49",
+    "at": 55,
+    "copy": "01jfk3v8m2000000000000001c",
+    "exit_code": 51,
+    "last_output": "shop-54",
+    "phase": "Running",
+    "ready": true,
+    "reason": "shop-52",
+    "restarts": 50,
+    "revision": 45,
+    "text": "shop-53"
+  }
+}

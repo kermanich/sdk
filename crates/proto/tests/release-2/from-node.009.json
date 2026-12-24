@@ -1,0 +1,64 @@
+{
+  "Numbers": {
+    "agent_started": 2,
+    "at": 3,
+    "versions": [
+      {
+        "connections": {
+          "Known": {
+            "answered": 16,
+            "opened": 15,
+            "refused": 17,
+            "since": 14
+          }
+        },
+        "http": {
+          "Known": {
+            "active": 11,
+            "client_errors": 10,
+            "errors": 9,
+            "millis": [
+              [
+                12,
+                13
+              ]
+            ],
+            "requests": 8,
+            "since": 7
+          }
+        },
+        "port": 5,
+        "service": "01jfk3v8m20000000000000004",
+        "version": "shop-6"
+      },
+      {
+        "connections": {
+          "Known": {
+            "answered": 30,
+            "opened": 29,
+            "refused": 31,
+            "since": 28
+          }
+        },
+        "http": {
+          "Known": {
+            "active": 25,
+            "client_errors": 24,
+            "errors": 23,
+            "millis": [
+              [
+                26,
+                27
+              ]
+            ],
+            "requests": 22,
+            "since": 21
+          }
+        },
+        "port": 19,
+        "service": "01jfk3v8m2000000000000000j",
+        "version": "shop-20"
+      }
+    ]
+  }
+}

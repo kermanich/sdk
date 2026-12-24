@@ -1,0 +1,48 @@
+{
+  "Volume": {
+    "revision": 98,
+    "volume": "01jfk3v8m20000000000000031",
+    "want": {
+      "Image": {
+        "bytes": 108,
+        "filesystem": "shop-109",
+        "first": true,
+        "from": {
+          "at": 117,
+          "key": {
+            "namespace": "01jfk3v8m2000000000000003p",
+            "secret": "01jfk3v8m2000000000000003q",
+            "version": 120
+          },
+          "volume": "01jfk3v8m2000000000000003m"
+        },
+        "is": {
+          "cluster": "shop-99",
+          "login": {
+            "namespace": "01jfk3v8m20000000000000039",
+            "secret": "01jfk3v8m2000000000000003a",
+            "version": 107
+          },
+          "monitors": [
+            "shop-100",
+            "shop-101"
+          ],
+          "pool": "shop-102",
+          "space": "shop-103",
+          "user": "shop-104"
+        },
+        "key": {
+          "namespace": "01jfk3v8m2000000000000003e",
+          "secret": "01jfk3v8m2000000000000003f",
+          "version": 112
+        },
+        "over": "No",
+        "snapshots": {
+          "every": 113,
+          "keep": 114
+        },
+        "take": 115
+      }
+    }
+  }
+}

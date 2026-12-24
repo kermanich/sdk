@@ -1,0 +1,116 @@
+{
+  "ServicesChange": {
+    "checksum": "shop-30",
+    "from": 82,
+    "on_purpose_empty": true,
+    "services": {
+      "put": [
+        {
+          "address": "87.88.89.90",
+          "id": "01jfk3v8m2000000000000002m",
+          "names": [
+            "shop-85",
+            "shop-86"
+          ],
+          "no_targets_because": "shop-111",
+          "ports": [
+            {
+              "port": 91,
+              "protocol": "shop-92",
+              "targets": [
+                {
+                  "address": "94.95.96.97",
+                  "copy": "01jfk3v8m2000000000000002x",
+                  "node": "01jfk3v8m20000000000000034",
+                  "port": 98,
+                  "version": "shop-99"
+                }
+              ],
+              "udp": true
+            },
+            {
+              "port": 101,
+              "protocol": "shop-102",
+              "targets": [
+                {
+                  "address": "104.105.106.107",
+                  "copy": "01jfk3v8m20000000000000037",
+                  "node": "01jfk3v8m2000000000000003e",
+                  "port": 108,
+                  "version": "shop-109"
+                }
+              ],
+              "udp": true
+            }
+          ],
+          "same_node_only": true,
+          "split": [
+            {
+              "version": "shop-112",
+              "weight": 113
+            },
+            {
+              "version": "shop-114",
+              "weight": 115
+            }
+          ]
+        },
+        {
+          "address": "119.120.1.2",
+          "id": "01jfk3v8m2000000000000003m",
+          "names": [
+            "shop-117",
+            "shop-118"
+          ],
+          "no_targets_because": "shop-23",
+          "ports": [
+            {
+              "port": 3,
+              "protocol": "shop-4",
+              "targets": [
+                {
+                  "address": "6.7.8.9",
+                  "copy": "01jfk3v8m20000000000000005",
+                  "node": "01jfk3v8m2000000000000000c",
+                  "port": 10,
+                  "version": "shop-11"
+                }
+              ],
+              "udp": true
+            },
+            {
+              "port": 13,
+              "protocol": "shop-14",
+              "targets": [
+                {
+                  "address": "16.17.18.19",
+                  "copy": "01jfk3v8m2000000000000000f",
+                  "node": "01jfk3v8m2000000000000000p",
+                  "port": 20,
+                  "version": "shop-21"
+                }
+              ],
+              "udp": true
+            }
+          ],
+          "same_node_only": true,
+          "split": [
+            {
+              "version": "shop-24",
+              "weight": 25
+            },
+            {
+              "version": "shop-26",
+              "weight": 27
+            }
+          ]
+        }
+      ],
+      "remove": [
+        "shop-28",
+        "shop-29"
+      ]
+    },
+    "to": 83
+  }
+}

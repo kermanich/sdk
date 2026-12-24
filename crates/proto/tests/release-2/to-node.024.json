@@ -1,0 +1,19 @@
+{
+  "Volume": {
+    "revision": 88,
+    "volume": "01jfk3v8m2000000000000002q",
+    "want": {
+      "Attached": {
+        "bytes": 90,
+        "disk": "shop-89",
+        "filesystem": "shop-91",
+        "first": true,
+        "key": {
+          "namespace": "01jfk3v8m2000000000000002w",
+          "secret": "01jfk3v8m2000000000000002x",
+          "version": 94
+        }
+      }
+    }
+  }
+}

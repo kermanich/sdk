@@ -1,6 +1,6 @@
 //! What the courier offers. Secret bytes travel only in these messages.
 use crate::Fault;
-use kermanich_model::Id;
+use kermanich_model::{Id, Object, Value};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use zeroize::Zeroizing;
@@ -53,6 +53,27 @@ pub struct VersionRef {
     pub secret: Id,
     pub version: u64,
 }
+impl VersionRef {
+    /// The version whose value an object of the kind `Secret` gives now, once it has one. This is what `Use` takes. A
+    /// `Connection` names the object itself, and the core finds the value.
+    pub fn of(secret: &Object) -> Option<VersionRef> {
+        let version = secret.status.get("version")?.as_int()?;
+        let version = u64::try_from(version).ok().filter(|v| *v > 0)?;
+        let own = VersionRef { namespace: secret.namespace.clone(), secret: secret.id.clone(), version };
+        Some(VersionRef::held(secret).unwrap_or(own))
+    }
+    /// In a test environment a secret has no value of its own. The core wrote here which one of the capture it gives.
+    pub fn held(secret: &Object) -> Option<VersionRef> {
+        secret.engine_state.get("from")?.parse().ok()
+    }
+    pub fn hold(&self, secret: &mut Object) {
+        let to = Value::from_typed(self).expect("a reference is plain data");
+        match &mut secret.engine_state {
+            Value::Map(m) => drop(m.insert("from".into(), to)),
+            none => *none = Value::map([("from", to)]),
+        }
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Recipe {
@@ -72,6 +93,8 @@ pub enum KeyUse {
     /// Belongs to a certificate. A node gets it in an envelope.
     Certificate,
 }
+/// The chain of a certificate that a person brought, as PEM.
+pub const CERTIFICATE_CHAIN: &str = "tls.crt";
 /// Under these names a version holds the keys, as PEM.
 pub const ACCOUNT_KEY: &str = "account.key";
 pub const CERTIFICATE_KEY: &str = "tls.key";
@@ -87,6 +110,17 @@ pub enum Request {
     Store {
         what: VersionRef,
         keys: Vec<(String, Hidden)>,
+    },
+    /// Only in test installations: `to` gets the values of `from`, for a capture. Nobody sees them, and no permission
+    /// follows from it. Repeating it changes nothing. From the core only.
+    Copy {
+        from: VersionRef,
+        to: VersionRef,
+    },
+    /// Only in test installations: the values, for whoever has the environment that uses them. The core looks at who that
+    /// is. From the core only.
+    Show {
+        what: VersionRef,
     },
     /// For an engine, bound to the object it is working on. The courier checks `access`.
     Use {
@@ -140,8 +174,14 @@ pub enum Request {
     /// The OpenBao at this IP address is gone for good and counts no more. From the core only.
     RetireMember {
         address: String,
+        /// Where OpenBao takes connections now: the courier has no network to find out. It refuses if the votes that
+        /// remain have no majority there. `None`: from an older core, and nothing is checked.
+        #[serde(default)]
+        up: Option<Vec<String>>,
     },
     Health,
+    /// How far this member's OpenBao is. From the core or root. It says so also when nobody leads there.
+    Standing,
     /// Makes a key pair (ECDSA P-256) as this version. Repeating it gives the same one. From the core only,
     /// like the next two.
     KeyPair {
@@ -166,8 +206,46 @@ pub enum Request {
     },
     /// The authority for the names of workloads. AWS is told to trust it. Nothing in the answer is secret.
     Authority,
+    /// Makes an authority for web pages as this version, once. Its key never leaves the courier. From the core
+    /// only, like the next one.
+    PageAuthority {
+        what: VersionRef,
+        name: String,
+        /// The names below which it counts. Empty: everywhere.
+        only: Vec<String>,
+    },
+    /// A certificate of this authority for the certificate key `what`.
+    SignPage {
+        authority: VersionRef,
+        what: VersionRef,
+        hosts: Vec<String>,
+        days: u32,
+    },
+    /// Whether a certificate that a person brought (`tls.crt` and `tls.key` in this version) can serve `name`. The
+    /// table has to say that `object` may use it. What is wrong with it comes back as `BadCertificate`.
+    CheckPage {
+        what: VersionRef,
+        object: Id,
+        name: String,
+    },
+    /// HMAC with the value `key` of this version (base64), for a signed message to a name server. The table has to say
+    /// that `object` may use it. `algorithm`: `hmac-sha256`, `hmac-sha384` or `hmac-sha512`.
+    Mac {
+        what: VersionRef,
+        object: Id,
+        algorithm: String,
+        text: Vec<u8>,
+    },
     /// Whether this is an installation for tests, as OpenBao and the file here say it.
     Mode,
+    /// For a node: one request about one file in the backups of a volume, signed with the login of the place, which the
+    /// node never gets. `Placements` says whether it may.
+    BackupFile {
+        node: Id,
+        volume: Id,
+        number: u32,
+        ask: crate::backup::Ask,
+    },
 }
 /// Name of the program that lends credentials of AWS. No workload can have it: their names are IDs.
 pub const BROKER: &str = "kermanich-broker-aws";
@@ -194,7 +272,33 @@ pub enum Reply {
         /// The full name in certificates for [`BROKER`].
         broker: String,
     },
+    PageAuthority {
+        /// PEM: what callers have to trust.
+        root: String,
+        /// As it was made, which may be longer ago.
+        only: Vec<String>,
+    },
+    Issued(Issued),
+    /// PEM: the chain as the person brought it, and nothing else of the version.
+    Page(String),
+    Mac(Vec<u8>),
     Mode(crate::mode::Says),
+    Standing(Standing),
+    BackupFile(crate::backup::Signed),
+}
+
+/// What OpenBao says about itself.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Standing {
+    /// It is the one that writes.
+    pub active: bool,
+    /// The last record that it has applied. The same number means the same content on every member.
+    pub applied: u64,
+    /// IP addresses of those with a vote. Only the active one says it: the others may have an old list.
+    pub votes: Vec<String>,
+    /// It reaches one that leads, or is that one. One that is cut off goes on calling itself a good standby.
+    #[serde(default)]
+    pub led: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -203,6 +307,16 @@ pub struct Certificate {
     pub chain: String,
     /// PEM: every authority that callers have to trust, the next one as well while it changes.
     pub ca: String,
+    /// In milliseconds, by the courier's clock.
+    pub from: u64,
+    pub until: u64,
+}
+
+/// For a web page.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Issued {
+    /// PEM.
+    pub chain: String,
     /// In milliseconds, by the courier's clock.
     pub from: u64,
     pub until: u64,
@@ -259,6 +373,21 @@ pub struct Placements {
     /// `None`: no tokens are signed.
     #[serde(default)]
     pub tokens: Option<TokenIssuer>,
+    /// Which node may do what with the backups of which volume.
+    #[serde(default)]
+    pub backups: Vec<PlacedBackup>,
+}
+/// It stands there only as long as the core wants this work.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlacedBackup {
+    pub node: Id,
+    pub volume: Id,
+    /// Counts the histories of this volume. Each has a repository of its own.
+    pub number: u32,
+    pub rights: crate::backup::Rights,
+    /// Where that one lies, such as `s3://example-backup/a`. Empty: a core from before this, so where new ones go.
+    #[serde(default)]
+    pub place: String,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlacedCopy {

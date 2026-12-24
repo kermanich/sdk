@@ -1,0 +1,98 @@
+{
+  "Cloud": {
+    "Import": {
+      "cannot_check": [
+        [
+          "shop-28",
+          "shop-29"
+        ],
+        [
+          "shop-30",
+          "shop-31"
+        ]
+      ],
+      "files": [
+        [
+          "shop-2",
+          "shop-3"
+        ],
+        [
+          "shop-4",
+          "shop-5"
+        ]
+      ],
+      "imported": [
+        {
+          "identifier": "shop-8",
+          "kind": "shop-6",
+          "name": "shop-7"
+        },
+        {
+          "identifier": "shop-11",
+          "kind": "shop-9",
+          "name": "shop-10"
+        }
+      ],
+      "made_by_cloud": [
+        [
+          "shop-20",
+          "shop-21"
+        ],
+        [
+          "shop-22",
+          "shop-23"
+        ]
+      ],
+      "not_empty": [
+        [
+          "shop-32",
+          "shop-33"
+        ],
+        [
+          "shop-34",
+          "shop-35"
+        ]
+      ],
+      "not_listed": [
+        [
+          "shop-16",
+          "shop-17"
+        ],
+        [
+          "shop-18",
+          "shop-19"
+        ]
+      ],
+      "others": [
+        [
+          "shop-24",
+          "shop-25"
+        ],
+        [
+          "shop-26",
+          "shop-27"
+        ]
+      ],
+      "secrets": [
+        [
+          "shop-36",
+          "shop-37"
+        ],
+        [
+          "shop-38",
+          "shop-39"
+        ]
+      ],
+      "unreadable": [
+        [
+          "shop-12",
+          "shop-13"
+        ],
+        [
+          "shop-14",
+          "shop-15"
+        ]
+      ]
+    }
+  }
+}

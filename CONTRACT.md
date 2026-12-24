@@ -36,6 +36,7 @@ The types are in `crates/proto`. This file holds what types cannot say. A change
 - `Refused` and `Throttled` speak only about this attempt. If an earlier attempt of the same create was unclear, the intent stays, with its token and name. Any other call is decided afresh. (The simulator lost objects for both reasons.)
 - **Shared children** (`Child.shared`): the first parent that names one creates it, later ones find it. It appears in `Subject.children` of each. It is planned as a delete only when no object names it any more.
 - **A parent may use the values of its child `Secret` objects** (`Placements.uses`), without `access`. Deleting a `Secret` with `onLoss: reissue` loses nothing.
+- **In a test environment** the core names the captured object in `Subject.copied_from`. The disks there are copies, and what an engine wrote on them has the mark of that object. An engine may take over exactly that without a question. The field is empty everywhere else. Its `Secret` objects have no value of their own: each gives one that the capture holds. So an engine asks with `VersionRef::of`, and names the object itself in a `Connection`.
 - A stray found by `list` (owner mark of an object that does not know this handle) is removed through the engine as well: the core asks `next` for a copy of the object with `state: Retiring`, no `engine_state` and the stray's handle. The gate sees the call like any other.
 
 ## Copies and traffic

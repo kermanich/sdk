@@ -1,0 +1,40 @@
+{
+  "Cloud": {
+    "Doctor": [
+      {
+        "missing": [
+          "shop-42",
+          "shop-43"
+        ],
+        "place": {
+          "account": "shop-37",
+          "cloud": "shop-36",
+          "region": "shop-38"
+        },
+        "problem": {
+          "code": "shop-39",
+          "fix": "shop-41",
+          "text": "shop-40"
+        },
+        "role": "Reader"
+      },
+      {
+        "missing": [
+          "shop-50",
+          "shop-51"
+        ],
+        "place": {
+          "account": "shop-45",
+          "cloud": "shop-44",
+          "region": "shop-46"
+        },
+        "problem": {
+          "code": "shop-47",
+          "fix": "shop-49",
+          "text": "shop-48"
+        },
+        "role": "Writer"
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "Claim": {
+    "for_ms": 15,
+    "kind": "Freeze",
+    "label": "shop-13",
+    "namespace": "shop-12",
+    "reason": "shop-16",
+    "value": 14
+  }
+}

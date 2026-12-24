@@ -1,0 +1,30 @@
+{
+  "Look": {
+    "Machine": [
+      {
+        "copy": "shop-29",
+        "created": 31,
+        "namespace": "shop-27",
+        "object": "shop-28",
+        "ready": true,
+        "state": "shop-30",
+        "volumes": [
+          "shop-32",
+          "shop-33"
+        ]
+      },
+      {
+        "copy": "shop-36",
+        "created": 38,
+        "namespace": "shop-34",
+        "object": "shop-35",
+        "ready": true,
+        "state": "shop-37",
+        "volumes": [
+          "shop-39",
+          "shop-40"
+        ]
+      }
+    ]
+  }
+}

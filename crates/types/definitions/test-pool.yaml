@@ -1,0 +1,11 @@
+definition: core/TestPool
+version: 1.0.0
+about: Test environments that are made ahead from a capture. Whoever takes one has it alone, and it is reset before anybody else gets it. Only in installations that were set up with `--test`.
+spec:
+  of: {type: text, max: 200, about: "The namespace that was captured, such as /test/shop. It has to belong to the same target. Without it the namespace of the pool."}
+  capture: {type: text, required: true, max: 63, about: "Its name, as `kermanich env captures` shows it. Another name replaces every environment as soon as nobody has it."}
+  ready: {type: int, min: 0, max: 20, default: 1, about: So many are kept ready for whoever comes next.}
+  most: {type: int, min: 1, max: 50, default: 4, about: "Never more than this, whoever waits."}
+  longest: {type: duration, default: 4h, about: "So long one person may have one, however often they renew it."}
+  hosts: {type: text, max: 200, about: "Public names, such as `{name}-{env}.test.example.com`: the name of the Route and that of the environment. Needed if there is a Route."}
+  schedules: {type: bool, default: false, about: "Jobs run at their times. Without it a job runs only when a test starts it."}
